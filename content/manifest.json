@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "fccec0727cb675a758ae01710c5baf8fc0343ab5706c5ebf9bbf7d67c42ca656",
- "files": 767,
- "bytes": 18712847,
+ "content_hash": "da3bb6e27e4df2b4b67bb873b88958f977099bdb6e80d075c952d6e9b927a804",
+ "files": 768,
+ "bytes": 18730609,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -26,6 +26,7 @@
   "difficulty": 1,
   "ecg": 41,
   "endstate": 1,
+  "equipment": 1,
   "eval": 1,
   "events": 1,
   "extension": 1,
@@ -2124,6 +2125,10 @@
   "endstate/end_states.json": {
    "bytes": 1716,
    "sha256": "e127d1732379b022b03391f54e4dd0b1ec655464dfdd85549cfb686b04295539"
+  },
+  "equipment/equipment_states.json": {
+   "bytes": 17762,
+   "sha256": "18dbe4e6409a989592cea6cdd3bbee1ea286374efa9caf817258a9867f16fe5b"
   },
   "eval/quiz_candidates.json": {
    "bytes": 18889,

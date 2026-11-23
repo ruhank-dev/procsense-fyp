@@ -15705,6 +15705,64 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3000853004164369235, guid: 2e6293a237251fd4392bf75cdacbf51a, type: 3}
   m_PrefabInstance: {fileID: 368062939}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &657531733
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.8098578
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.5931003
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9729081
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.23119238
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3709520083985778338, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4049031216628112408, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+      propertyPath: m_Name
+      value: Doctor at the bay
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 2325521242510671498, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5ff0a05f333abb24fac13a168955c903, type: 3}
 --- !u!1 &673054099
 GameObject:
   m_ObjectHideFlags: 0
@@ -17457,6 +17515,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6529730661627309443, guid: b802c4029e1ecd048825030facefad12, type: 3}
       insertIndex: -1
       addedObject: {fileID: 690274347}
+    - targetCorrespondingSourceObject: {fileID: 6529730661627309443, guid: b802c4029e1ecd048825030facefad12, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 690274352}
+    - targetCorrespondingSourceObject: {fileID: 6529730661627309443, guid: b802c4029e1ecd048825030facefad12, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 690274353}
   m_SourcePrefab: {fileID: 100100000, guid: b802c4029e1ecd048825030facefad12, type: 3}
 --- !u!4 &690274345 stripped
 Transform:
@@ -17488,6 +17552,12 @@ MonoBehaviour:
   gazeOffset: {x: 0, y: 0}
   headEuler: {x: 0, y: 0, z: 0}
   blinkHold: 0
+  expressionSeconds: 0.6
+  previewMode: 
+  guardTarget: {x: 0.17, y: 0.06, z: 0.18}
+  offerTarget: {x: 0.36, y: 0.2, z: 0.06}
+  lookAt: {fileID: 0}
+  lookWeight: 1
 --- !u!4 &690274348 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7908423821115560280, guid: b802c4029e1ecd048825030facefad12, type: 3}
@@ -17503,6 +17573,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2846092135491210294, guid: b802c4029e1ecd048825030facefad12, type: 3}
   m_PrefabInstance: {fileID: 690274344}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &690274352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 690274346}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fec92cd08ee5dc040adea9fe4b884bdd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProcSense.VR::ProcSense.VR.Views.PatientSkin
+  pallor: 0
+  flush: 0
+  jaundice: 0
+  cyanosis: 0
+  sweat: 0
+  blendSeconds: 0.6
+--- !u!114 &690274353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 690274346}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 899f37c87b5a22941a619f238e912149, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProcSense.VR::ProcSense.VR.Views.PatientReactions
+  player: {fileID: 0}
 --- !u!1 &697808477
 GameObject:
   m_ObjectHideFlags: 0
@@ -24188,6 +24289,9 @@ MonoBehaviour:
   ClipboardPrefab: {fileID: 5048948312511090484, guid: 52612950f3faf1d4fa3d5e2e559d77c7, type: 3}
   BandPrefab: {fileID: 2941267321977563215, guid: 2c620f316675de04f8b09555d45d088c, type: 3}
   AllergyPrefab: {fileID: 58741521228075856, guid: cfae1e5b3e1120348b6fafd8e9b0e412, type: 3}
+  Model: {fileID: 9186113402276628650, guid: 98869869b8839854391a8d1cd6374dc1, type: 3}
+  IdleController: {fileID: 9100000, guid: eddcfce5802046048a1e894b31aaf83c, type: 2}
+  WalkController: {fileID: 9100000, guid: 70b51b28b917fe642bea73b39efcfb23, type: 2}
 --- !u!4 &819738915
 Transform:
   m_ObjectHideFlags: 0
@@ -41937,6 +42041,14 @@ MonoBehaviour:
   BayStart: {x: 1.35, y: 0, z: -0.8}
   CorridorClear: {x: 4.25, y: 0, z: -0.8}
   BedsidePatient: {fileID: 2071650337}
+  Staff:
+    Patient: {fileID: 6529730661627309443, guid: b802c4029e1ecd048825030facefad12, type: 3}
+    Porter: {fileID: 4452341158148257524, guid: cb38d34c81fafcb4cb043eb221ecc6c3, type: 3}
+    Nurse: {fileID: 1637448675119706520, guid: 81106361322d5aa47a1054eddab8890a, type: 3}
+    Doctor: {fileID: 72344538419746929, guid: b67ff6198546a46488f67cfb1f55532e, type: 3}
+    Idle: {fileID: 9100000, guid: eddcfce5802046048a1e894b31aaf83c, type: 2}
+    Walk: {fileID: 9100000, guid: 70b51b28b917fe642bea73b39efcfb23, type: 2}
+    Sit: {fileID: 9100000, guid: 62fde146ea099034e81bb36ed589e8e7, type: 2}
   AdditionalBedsideVisuals:
   - {fileID: 690274345}
 --- !u!1 &2036133545
@@ -45230,3 +45342,4 @@ SceneRoots:
   - {fileID: 2054212656}
   - {fileID: 819738915}
   - {fileID: 838845075}
+  - {fileID: 657531733}
