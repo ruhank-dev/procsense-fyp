@@ -45,6 +45,9 @@ namespace ProcSense.VR.Settings
         // Interaction
         public InteractionModeSetting interactionMode = InteractionModeSetting.Menu;
         public bool voiceFeedback = true;
+        // Training only (Quest test 23 Nov): steps in order, a wrong step goes back to the last correct one; an arrow to where the next step is done
+        public bool guidedPractice = true;
+        public bool guidanceArrow = true;
 
         // Audio, 0 to 1
         public float masterVolume = 1f, voiceVolume = 1f, musicVolume = .6f, effectsVolume = 1f, ambienceVolume = .7f, uiVolume = .8f;

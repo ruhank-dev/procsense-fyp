@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using ProcSense.VR.Bridge;
+using ProcSense.VR.Interaction;
+using ProcSense.VR.Settings;
+using ProcSense.VR.UI.Theme;
+using TMPro;
+using UnityEngine;
+
+namespace ProcSense.VR.UI.Training
+{
+    /// <summary>
+    /// The guidance arrow (owner's request after the Quest test of 23 November 2026; training only): there are many panels, so an arrow in front of the trainee points to where the next step is
+    /// done, a marker bobs above that person or thing, and a line under the arrow names the step ("Next: Ask permission to examine · the patient"). The target comes from content: the step's
+    /// how-to in the training guide ("Assess tab: Ask permission to examine…") names a tablet tab and an action; the interaction catalogue knows which person or thing carries that action; the
+    /// nearest such <see cref="Interactable"/> is the target. When it is not in a loaded room the arrow stays hidden and the line says so. Close to the target, or with its panel open, the arrow
+    /// steps aside and only the marker stays. Never in the examination.
+    /// </summary>
+    public sealed class GuidanceArrow : MonoBehaviour
+    {
+        public const float AheadMetres = .8f, BelowEyes = .45f, ArriveMetres = 1.3f, MarkerAbove = .35f;
+
+        public Func<Transform> Head = () => Camera.main != null ? Camera.main.transform : null;
+        public Func<string> Objective = () => GuidedPractice.Instance != null ? GuidedPractice.Instance.Current : "";
+        public Func<bool> Playing = () => ProcSense.VR.Flow.MenuFlow.Current != null && ProcSense.VR.Flow.MenuFlow.Current.Phase == ProcSense.VR.Flow.MenuPhase.Playing;
+        public TrainingGuide Guide;
+        public InteractionCatalogue Catalogue;
+
+        public Interactable Target { get; private set; }
+        public string TargetType { get; private set; } = "";
+        public string Line { get; private set; } = "";
+        public bool ArrowShown => _arrow != null && _arrow.activeSelf;
+        public bool MarkerShown => _marker != null && _marker.activeSelf;
+
+        private GameObject _arrow, _marker;
+        private TMP_Text _label;
+        private Canvas _labelCanvas;
+
+        // ------------------------------------------------------------- the target, from content
+
+        /// <summary>The entity type where a guide step is done: the catalogue action named in its how-to, else the person or thing carrying most of that tab's actions (ward items: the nurse;
+        /// theatre checks: the theatre team). Null when the step is not done at a person or thing (debrief).</summary>
+        public static string EntityFor(GuideEntry step, InteractionCatalogue catalogue)
+        {
+            if (step == null || catalogue == null || string.IsNullOrEmpty(step.HowMenu)) return null;
+            var m = Regex.Match(step.HowMenu, @"^\s*([A-Za-z ]+?) tab");
+            if (!m.Success) return null;
+            string tab = m.Groups[1].Value.Trim().ToLowerInvariant();
+            if (tab == "debrief") return null;
+            if (tab == "checklist") return (step.Section ?? "").Contains("theatre") || (step.Section ?? "").Contains("who") ? "theatre_team" : "nurse";
+            var owners = new Dictionary<string, string>();
+            foreach (var e in catalogue.Entities.Values) foreach (var g in e.Groups) foreach (var id in g.Entries) if (!owners.ContainsKey(id)) owners[id] = e.Id;
+            var named = catalogue.Entries.Values.Where(x => x.Tab == tab && x.Label.Length > 3 && step.HowMenu.IndexOf(x.Label.TrimEnd('.', '…', ' '), StringComparison.OrdinalIgnoreCase) >= 0)
+                                         .OrderByDescending(x => x.Label.Length).FirstOrDefault();
+            if (named != null && owners.TryGetValue(named.Id, out var who)) return who;
+            return catalogue.Entries.Values.Where(x => x.Tab == tab && owners.ContainsKey(x.Id)).GroupBy(x => owners[x.Id]).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+        }
+
+        /// <summary>The nearest live interactable of a type to a point, or null.</summary>
+        public static Interactable Nearest(string type, Vector3 from, IEnumerable<Interactable> all) =>
+            all.Where(i => i != null && i.isActiveAndEnabled && i.EntityType == type).OrderBy(i => (i.PanelAnchor.position - from).sqrMagnitude).FirstOrDefault();
+
+        public static string Who(string type)
+        {
+            switch (type)
+            {
+                case "patient": return "the patient";
+                case "nurse": return "the nurse";
+                case "doctor": return "the doctor";
+                case "anaesthetist": return "the anaesthetist";
+                case "porter": return "reception";
+                case "monitor": return "the monitor";
+                case "records": return "the notes and results";
+                case "theatre_team": return "the theatre team";
+                default: return type ?? "";
+            }
+        }
+
+        // ------------------------------------------------------------- showing it
+
+        private void Build()
+        {
+            if (_arrow != null) return;
+            var colour = UiTheme.Current.Action;
+            _arrow = new GameObject("Guidance arrow", typeof(MeshFilter), typeof(MeshRenderer));
+            _arrow.transform.SetParent(transform, false);
+            _arrow.GetComponent<MeshFilter>().sharedMesh = ArrowMesh(.22f);
+            var r = _arrow.GetComponent<MeshRenderer>(); r.sharedMaterial = Material(colour); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            _marker = new GameObject("Guidance marker", typeof(MeshFilter), typeof(MeshRenderer));
+            _marker.transform.SetParent(transform, false);
+            _marker.GetComponent<MeshFilter>().sharedMesh = ArrowMesh(.14f);
+            var mr = _marker.GetComponent<MeshRenderer>(); mr.sharedMaterial = r.sharedMaterial; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _labelCanvas = ProcSense.VR.UI.Kit.Kit.Canvas("Guidance line", transform, new Vector2(560, 64), AheadMetres);
+            ProcSense.VR.UI.Kit.Kit.Panel(_labelCanvas.transform, "Panel", Vector2.zero, new Vector2(560, 64), GlassPanel.Style.Dark, null, 32);
+            _label = ProcSense.VR.UI.Kit.Kit.Text(_labelCanvas.transform, "Text", "", new Vector2(16, 0), new Vector2(528, 64), ProcSense.VR.UI.Kit.TextStyle.Caption, UiTheme.Current.TextPrimary, TextAlignmentOptions.Center);
+            _label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            _label.enableAutoSizing = true; _label.fontSizeMin = 12; _label.fontSizeMax = _label.fontSize;
+            Show(false, false);
+        }
+
+        private static Material _material;
+        private static Material Material(Color c)
+        {
+            if (_material != null) return _material;
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            _material = new Material(shader) { name = "Guidance arrow" };
+            _material.color = c;
+            if (_material.HasProperty("_BaseColor")) _material.SetColor("_BaseColor", c);
+            return _material;
+        }
+
+        /// <summary>A flat arrow pointing along +Z, length <paramref name="length"/>, drawn from both sides.</summary>
+        public static Mesh ArrowMesh(float length)
+        {
+            float w = length * .28f, head = length * .45f, hw = length * .42f, t = length * .06f;
+            var outline = new[] { new Vector2(-w / 2, 0), new Vector2(w / 2, 0), new Vector2(w / 2, length - head), new Vector2(hw, length - head), new Vector2(0, length), new Vector2(-hw, length - head), new Vector2(-w / 2, length - head) };
+            var v = new List<Vector3>();
+            var tris = new List<int>();
+            foreach (float y in new[] { t / 2, -t / 2 }) foreach (var p in outline) v.Add(new Vector3(p.x, y, p.y - length / 2));
+            int n = outline.Length;
+            int[] caps = { 0, 1, 2, 0, 2, 6, 3, 4, 5 };
+            for (int i = 0; i < caps.Length; i += 3) { tris.AddRange(new[] { caps[i], caps[i + 2], caps[i + 1] }); tris.AddRange(new[] { n + caps[i], n + caps[i + 1], n + caps[i + 2] }); }
+            for (int i = 0; i < n; i++) { int a = i, b = (i + 1) % n; tris.AddRange(new[] { a, b, n + b, a, n + b, n + a }); }
+            var m = new Mesh { name = "Guidance arrow" };
+            m.SetVertices(v); m.SetTriangles(tris, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        private void Show(bool arrow, bool marker)
+        {
+            if (_arrow.activeSelf != arrow) _arrow.SetActive(arrow);
+            if (_marker.activeSelf != marker) _marker.SetActive(marker);
+            if (_labelCanvas.gameObject.activeSelf != (arrow || Line.Length > 0 && marker)) _labelCanvas.gameObject.SetActive(arrow || Line.Length > 0 && marker);
+        }
+
+        private void LateUpdate() => Step(Time.unscaledTime);
+
+        /// <summary>Finds the target and places the arrow, marker and line (LateUpdate calls it; tests call it directly).</summary>
+        public void Step(float time)
+        {
+            Build();
+            Transform head = null;
+            try { head = Head?.Invoke(); } catch (Exception) { }   // a head that no longer exists means no arrow, never an error every frame
+            bool on = GameSettings.Current.guidanceArrow && ModeGate.PracticeAids && (Playing?.Invoke() ?? false) && head != null;
+            string objective = on ? Objective?.Invoke() ?? "" : "";
+            if (string.IsNullOrEmpty(objective)) { Target = null; TargetType = ""; Line = ""; Show(false, false); return; }
+            if (Guide == null) { try { Guide = TrainingGuide.Load(ProcSense.VR.Content.UnityContentReader.ForThisPlatform()); } catch (Exception) { } }
+            if (Catalogue == null) { try { Catalogue = InteractionCatalogue.Current; } catch (Exception) { } }
+            var step = Guide?.Find(objective);
+            TargetType = EntityFor(step, Catalogue) ?? "";
+            Target = TargetType.Length > 0 ? Nearest(TargetType, head.position, Interactable.All) : null;
+            string label = step != null && !string.IsNullOrEmpty(step.Label) ? step.Label : objective;
+            Line = "Next: " + label + (TargetType.Length > 0 ? " · " + Who(TargetType) + (Target == null ? " (in another room)" : "") : "");
+            _label.text = Line;
+            if (Target == null) { Show(false, false); _labelCanvas.gameObject.SetActive(TargetType.Length > 0 || label.Length > 0); PlaceLine(head); return; }
+
+            var to = Target.PanelAnchor.position;
+            float distance = Vector3.ProjectOnPlane(to - head.position, Vector3.up).magnitude;
+            bool arrived = distance < ArriveMetres || (ContextPanel.Open != null && ContextPanel.Open.Entity == Target);
+            Show(!arrived, true);
+            _marker.transform.position = to + Vector3.up * (MarkerAbove + Mathf.Sin(time * 3f) * .04f);
+            _marker.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.ProjectOnPlane(head.position - to, Vector3.up).normalized + Vector3.forward * 1e-3f);
+            if (!arrived)
+            {
+                var fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+                if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+                fwd.Normalize();
+                var at = head.position + fwd * AheadMetres + Vector3.down * BelowEyes;
+                var dir = Vector3.ProjectOnPlane(to - at, Vector3.up);
+                _arrow.transform.SetPositionAndRotation(at, Quaternion.LookRotation(dir.sqrMagnitude < 1e-4f ? fwd : dir.normalized, Vector3.up));
+            }
+            PlaceLine(head);
+        }
+
+        private void PlaceLine(Transform head)
+        {
+            var fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+            fwd.Normalize();
+            _labelCanvas.transform.SetPositionAndRotation(head.position + fwd * AheadMetres + Vector3.down * (BelowEyes + .12f), Quaternion.LookRotation(fwd, Vector3.up));
+        }
+    }
+}

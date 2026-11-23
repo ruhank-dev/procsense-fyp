@@ -5,6 +5,7 @@ using System.Linq;
 using ProcSense.Core;
 using ProcSense.Core.Actions;
 using ProcSense.Core.Content;
+using ProcSense.Core.Flow;
 using ProcSense.Core.Observation;
 using ProcSense.Core.Pipeline;
 using ProcSense.Core.Replay;
@@ -147,6 +148,22 @@ namespace ProcSense.VR.Bridge
             Paused = false;
             PauseReason = "";
             Refresh();
+        }
+
+        /// <summary>
+        /// Guided practice: goes back to before the last <paramref name="count"/> actions (Core's SessionRewind), keeping this session's id, content, package and pause state, so the upload, the
+        /// results and every view simply carry on from the earlier state. Practice only; returns false (nothing changes) when the session may not go back.
+        /// </summary>
+        public bool Rewind(int count = 1)
+        {
+            if (Session == null || _ended) return false;
+            Session back;
+            try { back = SessionRewind.WithoutLast(Session, count); }
+            catch (InvalidOperationException) { return false; }
+            Session = back;
+            SimFeedback.Default.Continue(back);   // the same session continued: nothing it already did is announced again
+            Refresh();
+            return true;
         }
 
         /// <summary>The patient as the session leaves them (plan p2-ai-advanced-simulation-s02): what a follow-up encounter starts from. Null without a session.</summary>

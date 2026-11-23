@@ -101,6 +101,8 @@ namespace ProcSense.VR.UI.SettingsUi
                     Row(at => Choice("Interaction", new[] { "Menus", "Voice" }, (int)s.interactionMode, at, i => { InteractionMode.Set((InteractionModeSetting)i); if (_explain != null) _explain.text = ModeText(); }));
                     Row(at => _explain = Explain(ModeText(), at));
                     Row(at => Switch("Spoken feedback when voice fails", s.voiceFeedback, at, v => GameSettings.Update(d => d.voiceFeedback = v)));
+                    Row(at => Switch("Training: go back after a wrong step", s.guidedPractice, at, v => GameSettings.Update(d => d.guidedPractice = v)));
+                    Row(at => Switch("Training: arrow to the next step", s.guidanceArrow, at, v => GameSettings.Update(d => d.guidanceArrow = v)));
                     break;
                 case Tab.Audio:
                     Row(at => Volume("Master", s.masterVolume, at, v => GameSettings.Update(d => d.masterVolume = v)));

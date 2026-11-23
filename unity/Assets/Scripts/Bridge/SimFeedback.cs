@@ -90,6 +90,19 @@ namespace ProcSense.VR.Bridge
         }
 
         /// <summary>Looks for what changed since the last call: a new session, new case-graph entries, the end state, the flow phase.</summary>
+        /// <summary>
+        /// Guided practice went back to an earlier state (SimulationHost.Rewind): the rebuilt session is the same session continued, not a new one, so what it has already done is not raised
+        /// again (no second tick, chime or toast for a goal done before the mistake) and the history is kept.
+        /// </summary>
+        public void Continue(Session s)
+        {
+            if (s == null) return;
+            _session = s;
+            _graphSeen = s.GraphHistory.Count;
+            _endState = s.EndStates != null ? s.EndStates.Resolved ?? "" : "";
+            s.Events.Subscribe<EventFired>(OnEventFired);
+        }
+
         public void Poll()
         {
             var s = _sessionOf();

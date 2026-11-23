@@ -352,6 +352,9 @@ namespace ProcSense.VR.Flow
             Slot(2, "Main menu", _flow.BackToMenu);
             Slot(3, _debrief != null ? "Hide details" : "Review details", ToggleDebrief);
             Slot(4, "Quit", Application.Quit, -1f, ButtonKind.Danger);   // P3-RES-06
+            var guided = ProcSense.VR.UI.Training.GuidedPractice.Instance;   // guided practice: how often the trainee was sent back (Quest test 23 Nov)
+            if (guided != null && guided.Mistakes.Count > 0 && _flow.Mode == SessionMode.Practice)
+                _status.text = "Guided practice: " + guided.Mistakes.Count + (guided.Mistakes.Count == 1 ? " step was" : " steps were") + " corrected. First: " + guided.Mistakes[0].StepLabel + ".";
         }
 
         private ProcSense.Core.Flow.ResultSummary _rewordedFrom, _rewordedShown;
