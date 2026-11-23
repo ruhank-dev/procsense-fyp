@@ -7,7 +7,7 @@
   {"id": "ask_identity", "verb": "ask_identity", "label": "Ask name and date of birth", "means": "The trainee asks the patient to say their full name and their date of birth."},
   {"id": "ask_allergies", "verb": "ask_allergies", "label": "Ask about allergies", "means": "The trainee asks whether the patient has any allergies."},
   {"id": "ask_allergy_reaction", "verb": "ask_allergy_reaction", "label": "Ask what happened", "means": "The trainee asks what happened when the patient had an allergic reaction, or what the reaction was like."},
-  {"id": "ask_reason_for_admission", "verb": "ask_reason_for_admission", "label": "Ask why she is here", "means": "The trainee asks why the patient has come in, or what the operation is for."},
+  {"id": "ask_reason_for_admission", "verb": "ask_reason_for_admission", "label": "Ask why they are here", "means": "The trainee asks why the patient has come in, or what the operation is for."},
   {"id": "ask_responsible_adult", "verb": "ask_responsible_adult", "label": "Ask about home support", "means": "The trainee asks who will take the patient home or look after them at home after the operation."},
   {"id": "ask:complaint", "verb": "ask", "key": "topic", "value": "complaint", "label": "Main problem (pain)", "means": "The trainee asks about the main problem or pain: where it is, when it started, what it is like."},
   {"id": "ask:red_flags", "verb": "ask", "key": "topic", "value": "red_flags", "label": "Red flags", "means": "The trainee asks about warning symptoms such as fever, yellow eyes, dark urine, pale stools, vomiting or itching."},

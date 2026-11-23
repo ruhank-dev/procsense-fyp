@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "da3bb6e27e4df2b4b67bb873b88958f977099bdb6e80d075c952d6e9b927a804",
+ "content_hash": "cff8e361d4fb414003ca142cd28bfc755669d275f25706edcf53469b7a4972a3",
  "files": 768,
- "bytes": 18730609,
+ "bytes": 18730621,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -107,8 +107,8 @@
    "sha256": "4919423b0ed05600bf6556e38d82edb3677aba63ef9ce55d74b6c4ae17f2b324"
   },
   "ai/spoken_actions.json": {
-   "bytes": 6911,
-   "sha256": "a75e153252330c18cd48cad60202a55d925e63a7d7533693492f789c1891a314"
+   "bytes": 6913,
+   "sha256": "2c3113e53098184583d0b5119cf66af016aec07a5dfc53de1b74baada72cfad0"
   },
   "ai/staff_exam_policy.json": {
    "bytes": 4692,
@@ -2819,20 +2819,20 @@
    "sha256": "576f62bb6f01bc27aac520962bf104fd88d02ea8cf4995d92241cdc4e34e775c"
   },
   "ui/interactions.json": {
-   "bytes": 54397,
-   "sha256": "431eaa6a4217971e9e2aa450f4f46cc19c31f0d7fcca6b1a40ceab495ec9187b"
+   "bytes": 54403,
+   "sha256": "3d625155f828dc5e9a05ac7d4d8a441d0d1de8a00575a638b4a3b4d5f53f458a"
   },
   "ui/monitor.json": {
    "bytes": 1218,
    "sha256": "60cf916e58e63ab637d96fbe8de2e97b9ccf2570ac2dd7115fbccd38e802da60"
   },
   "ui/tablet.json": {
-   "bytes": 63006,
-   "sha256": "e60f1fb14a7b539a4f5838729a93a136753f6c437eebee42e48461a3fad703d2"
+   "bytes": 63008,
+   "sha256": "7f3090676327dcc76027ff928e53466668b40cb633f50ea1c18c4b9f2063c011"
   },
   "ui/training_guide.json": {
-   "bytes": 36726,
-   "sha256": "bf2046072fb41b30092c4e91699cbe2e4664375d0426976ac6ef5d394c1b98fc"
+   "bytes": 36728,
+   "sha256": "869cf9c495e6646b24f8e7246092575500bc6e3f77cb85acedcc6e5818babf0c"
   },
   "ui/ui_messages.json": {
    "bytes": 6315,

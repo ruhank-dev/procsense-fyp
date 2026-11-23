@@ -27,6 +27,7 @@ namespace ProcSense.VR.Flow
     public static class ResultsCardText
     {
         public const string VerifiedText = "Verified by the server";
+        public const int MaxMissed = 4;
 
         public static string Verdict(ResultSummary s)
         {
@@ -53,6 +54,18 @@ namespace ProcSense.VR.Flow
 
         public static string Minutes(double m) => m.ToString("0.#", CultureInfo.InvariantCulture) + " min";
 
+        /// <summary>How a goal id is shown: its label from the case graph when known (set by the panel from the running session), else the id made readable. Quest test 23 Nov: raw ids were shown.</summary>
+        public static System.Func<string, string> GoalLabel = id => id;
+
+        /// <summary>A debrief sentence without its rule id and register source ("... Rule RUBRIC.x [SR-1]."), which belong in the written report, not on the headset.</summary>
+        public static string Clean(string sentence)
+        {
+            if (string.IsNullOrEmpty(sentence)) return "";
+            var s = System.Text.RegularExpressions.Regex.Replace(sentence, @"\s*Rule\s+\S+\s*(\[[^\]]*\])?\.?\s*$", "");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\s*\[SR-\d+\]", "").Trim();
+            return s.EndsWith(".") || s.Length == 0 ? s : s + ".";
+        }
+
         public static List<ResultSection> Sections(ResultSummary s)
         {
             var list = new List<ResultSection>();
@@ -64,11 +77,12 @@ namespace ProcSense.VR.Flow
             if (s.MissedGoals.Count > 0 && s.Mode != "assessment")
             {
                 var m = new ResultSection { Heading = "Missed" };
-                m.Lines.Add(string.Join(", ", s.MissedGoals));
+                foreach (var g in s.MissedGoals.Take(MaxMissed)) m.Lines.Add(GoalLabel(g));                // by name, at most four so the card never overflows
+                if (s.MissedGoals.Count > MaxMissed) m.Lines.Add("and " + (s.MissedGoals.Count - MaxMissed) + " more (Review details)");
                 list.Add(m);
             }
             var r = new ResultSection { Heading = "Recommendations" };
-            r.Lines.AddRange(s.Recommendations);
+            r.Lines.AddRange(s.Recommendations.Select(Clean).Where(x => x.Length > 0));
             if (r.Lines.Count > 0) list.Add(r);
             var f = new ResultSection { Heading = "Session" };
             f.Lines.Add("Points +" + s.CreditPoints + " / -" + s.PenaltyPoints);

@@ -116,7 +116,37 @@ namespace ProcSense.VR.Boot
                 * _closed * Quaternion.Euler(0, Angle, 0));
         }
 
-        private void OnDisable() { _hand = null; _npcOwners.Clear(); _legacyNpcPassage = _npcPassage = false; _target = Angle; }
+        // ------------------------------------------------------------- Quest test 23 Nov: a white closed door stood in the doorway behind the opened one
+
+        /// <summary>The parts of a dressed doorway that belong to the leaf (as ContinuousHospitalSetup moves them onto the hinge).</summary>
+        public static bool LeafPart(string name) => name == "Door leaf" || name == "Kick plate" || name.StartsWith("Observation ") || name == "Frosted observation inset"
+            || name.StartsWith("Handle ") || name == "Pull handle" || name == "Door identity plate" || name == "Access notice" || name == "Hinge";
+
+        /// <summary>
+        /// Each doorway is dressed once in each of the two rooms it joins; the grabbable door uses one copy and the other copy's leaf must not stay standing in the opening. Hides the leaf parts
+        /// of every other dressed doorway within <see cref="TwinRadius"/> of this one that has no working door of its own. Returns how many parts it hid.
+        /// </summary>
+        public int HideStaticTwins()
+        {
+            var mine = transform.parent;
+            if (mine == null) return 0;
+            int hidden = 0;
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (t == mine || !t.name.EndsWith(" architecture") || (t.position - mine.position).sqrMagnitude > TwinRadius * TwinRadius) continue;
+                if (t.GetComponentInChildren<SwingDoor>() != null) continue;                        // a twin that is itself a working door keeps its leaf
+                foreach (Transform part in t)
+                    if (LeafPart(part.name) && part.gameObject.activeSelf) { part.gameObject.SetActive(false); hidden++; }
+            }
+            return hidden;
+        }
+
+        public const float TwinRadius = .4f;
+
+        private void OnEnable() { UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnRoomLoaded; HideStaticTwins(); }
+        private void OnRoomLoaded(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m) => HideStaticTwins();
+
+        private void OnDisable() { UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnRoomLoaded; _hand = null; _npcOwners.Clear(); _legacyNpcPassage = _npcPassage = false; _target = Angle; }
         private void OnDestroy()
         {
             if (_grab == null) return;

@@ -33,7 +33,7 @@ GOAL_SECTION = {"G-S1-IDENTITY": "identity", "G-S1-ALLERGY": "identity", "G-S1-R
 GOALS = {
     "G-S1-IDENTITY": ("Admission tab: Ask name and date of birth, Read wristband (tablet), Open notes, then Confirm identity.", "Can you tell me your full name and date of birth?", "Two identifiers must agree before anything else is done."),
     "G-S1-ALLERGY": ("Admission tab: Ask about allergies.", "Do you have any allergies, and what happened when you had a reaction?", "An unrecorded allergy is a common avoidable harm."),
-    "G-S1-REASON": ("Admission tab: Ask why she is here.", "What operation are you here for today?", "The patient's own account must match the booking."),
+    "G-S1-REASON": ("Admission tab: Ask why they are here.", "What operation are you here for today?", "The patient's own account must match the booking."),
     "G-S1-ADULT": ("Admission tab: Ask about home support.", "Is there an adult who can take you home and stay with you tonight?", "Day-case discharge needs a responsible adult."),
     "G-FASTING": ("Ask tab: Last food, then Last drink.", "When did you last eat, and when did you last drink?", "Fasting times are compared with the time of anaesthesia."),
     "G-EXAM-PERMISSION": ("Assess tab: Ask permission to examine (and Offer a chaperone).", "May I examine you now? I can ask a chaperone to be present.", "Permission is asked before touching the patient."),

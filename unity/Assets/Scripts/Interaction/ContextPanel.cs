@@ -26,7 +26,7 @@ namespace ProcSense.VR.Interaction
     /// </summary>
     public static class PanelPlacement
     {
-        public const float Beside = .15f, MinHeight = 1.1f, MaxHeight = 1.6f, MinDistance = .6f, MaxDistance = 1.2f, WallGap = .05f, FollowAfter = 1.5f;
+        public const float Beside = .15f, MinHeight = 1.1f, MaxHeight = 1.6f, MinDistance = .6f, MaxDistance = 1.2f, WallGap = .05f, FollowAfter = 1.5f, CloseBeyond = 3f;
 
         /// <param name="wall">Distance along a ray from the head to the first wall, or null when nothing is hit (Physics.Raycast in the game).</param>
         public static (Vector3 position, Quaternion rotation) Place(Vector3 anchor, Vector3 head, Func<Vector3, Vector3, float, float?> wall = null)
@@ -138,8 +138,14 @@ namespace ProcSense.VR.Interaction
         {
             if (Entity == null || !Entity.isActiveAndEnabled) { Close(); return; }   // the entity left (another room, the patient taken to CT)
             var head = HeadSource?.Invoke();
-            if (head != null && Vector3.ProjectOnPlane(head.position - OpenedFrom, Vector3.up).magnitude > PanelPlacement.FollowAfter) Place();
+            if (head == null) return;
+            // Quest test 23 Nov: a panel that followed the trainee into other rooms. It belongs to its entity: walking away from it, or through a wall from it, closes it.
+            if (TooFar(head.position, Entity.PanelAnchor.position)) { Close(); return; }
+            if (Vector3.ProjectOnPlane(head.position - OpenedFrom, Vector3.up).magnitude > PanelPlacement.FollowAfter) Place();
         }
+
+        /// <summary>True when the trainee has walked away from the entity (more than <see cref="PanelPlacement.CloseBeyond"/> metres on the floor; leaving the room always is).</summary>
+        public static bool TooFar(Vector3 head, Vector3 anchor) => Vector3.ProjectOnPlane(anchor - head, Vector3.up).magnitude > PanelPlacement.CloseBeyond;
 
         private void Build()
         {
@@ -147,7 +153,7 @@ namespace ProcSense.VR.Interaction
             var t = _canvas.transform;
             Kit.Panel(t, "Background", Vector2.zero, new Vector2(Width, Height));
             var entity = _catalogue.Entities.TryGetValue(Entity.EntityType, out var e) ? e : null;
-            Kit.Header(t, entity != null ? entity.Label : Entity.name, ReferenceCard ? "You can ask by voice" : "Say or choose what to do", new Vector2(24, 20), Width - 48, null);
+            Kit.Header(t, entity != null ? entity.Label : Entity.name, ReferenceCard ? "You can ask by voice" : "Say or choose what to do", new Vector2(24, 20), Width - 48 - 80, null);   // leaves room for the close button
             Kit.Button(t, null, new Vector2(Width - 24 - 64, 20), new Vector2(64, 64), ButtonKind.Icon, UiIcons.Cancel, Close).name = "Button Close";
             var go = new GameObject("Body", typeof(RectTransform));
             go.transform.SetParent(t, false);
@@ -211,7 +217,7 @@ namespace ProcSense.VR.Interaction
                 {
                     var check = host.Session.Check(new SimAction(entry.Verb, "patient", Channel.Vr, new Dictionary<string, string>(entry.Params)));
                     row.Available = check.Accepted;
-                    row.Reason = check.Accepted ? "" : HintTexts.For(check.Reason);
+                    row.Reason = check.Accepted ? "" : HintTexts.Readable(check.Reason);
                 }
                 catch (InvalidOperationException) { }   // no checker in this session: leave it available, the engine still decides on press
             }
@@ -252,7 +258,7 @@ namespace ProcSense.VR.Interaction
             if (outcome.Accepted) { Say("", false); if (row.Button != null) KitFeedback.Draw(KitFeedback.Tick(row.Button.transform, new Vector2(Width - 48 - 56, 12), 40)); }
             else
             {
-                Say(ModeGate.PracticeAids ? HintTexts.For(outcome.RejectReason) : "Not now.", true);
+                Say(ModeGate.PracticeAids ? HintTexts.Readable(outcome.RejectReason) : "Not now.", true);
                 if (row.Button != null) KitFeedback.Error((RectTransform)row.Button.transform, _status);
             }
             if (this != null && Open == this) Invoke(nameof(Redraw), 0f);

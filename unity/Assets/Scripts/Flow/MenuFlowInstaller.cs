@@ -76,6 +76,16 @@ namespace ProcSense.VR.Flow
             return BitConverter.ToUInt64(b, 0) & 0x7FFFFFFFFFFFFFFFUL;
         }
 
+        /// <summary>
+        /// How far in front of the eyes a panel can stand: the wanted distance, or just in front of the first wall, curtain or cupboard on the way (never nearer than 0.6 m), so world geometry never
+        /// covers a menu (Quest test 23 Nov: the results panel behind the bay curtain). Triggers are ignored.
+        /// </summary>
+        public static float ClearDistance(Vector3 eyes, Vector3 forward, float wanted, float nearest = .6f, float gap = .12f)
+        {
+            if (Physics.Raycast(eyes, forward, out var hit, wanted + gap, ~0, QueryTriggerInteraction.Ignore)) return Mathf.Max(nearest, hit.distance - gap);
+            return wanted;
+        }
+
         private void Place()
         {
             _placedFor = Flow.Phase;
@@ -87,7 +97,7 @@ namespace ProcSense.VR.Flow
             forward.Normalize();
             // while the patient is being prepared the panel steps to the left so the bay stays visible
             if (Flow.Phase == MenuPhase.Playing) forward = Quaternion.Euler(0f, -35f, 0f) * forward;
-            var pos = cam.transform.position + forward * Distance;
+            var pos = cam.transform.position + forward * ClearDistance(cam.transform.position, forward, Distance);
             pos.y = cam.transform.position.y - 0.1f;
             _panelRoot.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(forward, Vector3.up));
             _panelRoot.SetActive(Flow.Phase != MenuPhase.Login);

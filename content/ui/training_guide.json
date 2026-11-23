@@ -116,7 +116,7 @@
     "S2"
    ],
    "how_to": {
-    "menu": "Admission tab: Ask why she is here.",
+    "menu": "Admission tab: Ask why they are here.",
     "voice": {
      "text": "Ask the patient what operation they are here for.",
      "example": "What operation are you here for today?"

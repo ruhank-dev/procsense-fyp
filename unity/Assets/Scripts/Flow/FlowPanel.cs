@@ -292,16 +292,19 @@ namespace ProcSense.VR.Flow
             _title.text = "Briefing";
             if (_flow.SourceLine.Length == 0 && !_flow.Fetching && _flow.Source == ProcSense.Core.Flow.CaseSource.Generated && isActiveAndEnabled) StartCoroutine(_flow.Generate());   // P3-SCN-06
             _body.text = b.Name + ", " + b.Age + " (" + b.Sex + ")\nSetting: " + b.Setting + "\nReason for admission: " + b.Reason
-                + "\n\nScenario " + _flow.Plan.CaseId + ", seed " + _flow.Plan.Seed + " (shown again on the results)." + (_flow.SourceLine.Length > 0 ? "\n" + _flow.SourceLine : "");
+                + "\n\nScenario " + _flow.Plan.CaseId + " · code " + ShortCode(_flow.Plan.Seed) + " (shown again on the results)." + (_flow.SourceLine.Length > 0 ? "\n" + _flow.SourceLine : "");
             Slot(0, "Begin", () => _flow.Begin(), -1f, ButtonKind.Primary);
             _buttons[0].interactable = !_flow.Fetching;
             Slot(1, "Back", _flow.BackToMenu);
         }
 
+        /// <summary>A short, readable code for a seed (its last six digits, grouped) for the trainee to quote; the full seed stays in the log and on the results (Quest test 23 Nov).</summary>
+        public static string ShortCode(ulong seed) { var s = (seed % 1000000UL).ToString("D6"); return s.Substring(0, 3) + "-" + s.Substring(3); }
+
         private void DrawPlaying()
         {
             var host = _flow.Host;
-            var last = host != null && host.Session != null ? host.Session.LastHint : null;
+            var last = host != null && host.Session != null ? HintPanel.Live(host.Session) : null;   // a hint about a finished step is not shown
             int used = host != null && host.Session != null ? host.Session.Hints.Count : 0;
             _title.text = "Patient preparation";
             _body.text = last == null ? "Prepare the patient for theatre, then submit them." : "Hint " + used + " of " + host.Session.HintLimit + ": " + last.Text;
@@ -321,7 +324,7 @@ namespace ProcSense.VR.Flow
         private void DrawResults()
         {
             var s = _flow.Summary;
-            _title.text = s.Headline;
+            _title.text = s.Abandoned ? "Not completed" : s.Grade != null ? (s.Grade.Passed ? "Passed" : "Not passed") + " · grade " + s.Grade.Letter : ResultsCardText.Verdict(s);   // the score is on the ring
             RequestRewording(s);
             bool reworded = _reworded != null && _reworded.Reworded && ReferenceEquals(_rewordFor, s);
             // the card draws from the engine's summary; AI wording only replaces the recommendation lines, always labelled (P3-RES-07)
@@ -338,6 +341,8 @@ namespace ProcSense.VR.Flow
             sb.Append("Scenario: ").Append(_flow.Briefing != null ? _flow.Briefing.Name : "");
             _resultsText = sb.ToString();
             if (reworded && !ReferenceEquals(_rewordedFrom, s)) { _rewordedFrom = s; _rewordedShown = s with { Recommendations = new List<string>(_reworded.Lines) }; }
+            var graph = _flow.Host != null && _flow.Host.Session != null ? _flow.Host.Session.Graph : null;   // goal names for the card instead of ids
+            ResultsCardText.GoalLabel = id => { var g = graph?.Goals.FirstOrDefault(x => x.Id == id); return g != null && !string.IsNullOrEmpty(g.Label) ? g.Label : id; };
             if (_card == null) _card = ResultsCard.Create(_canvas.transform, new Vector2(32, 96), new Vector2(Width - 64, 268));
             _card.Show(reworded ? _rewordedShown : s);
             _body.text = reworded ? DebriefRewriteClient.LabelLine : "";

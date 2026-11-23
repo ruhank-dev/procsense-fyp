@@ -73,7 +73,7 @@
      "enabled": "always"
     },
     {
-     "label": "Ask why she is here",
+     "label": "Ask why they are here",
      "verb": "ask_reason_for_admission",
      "params": {},
      "enabled": "always"

@@ -74,5 +74,21 @@ namespace ProcSense.VR.Bridge
             if (string.IsNullOrEmpty(reason)) return "";
             return Texts.TryGetValue(reason, out var text) ? text : reason;
         }
+
+        public const string NotNow = "This can't be done right now.";
+
+        /// <summary>
+        /// The words a trainee may see for a reason: the hint text when there is one, otherwise a plain sentence; never a code such as NOT_ALLOWED or a rule id (Quest test 23 Nov).
+        /// <see cref="For"/> keeps returning the code for logs and tests.
+        /// </summary>
+        public static string Readable(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return "";
+            return Texts.TryGetValue(reason, out var text) ? text : LooksLikeCode(reason) ? NotNow : reason;
+        }
+
+        /// <summary>UPPER_SNAKE codes, dotted rule ids and bracketed register ids are for logs, not for people.</summary>
+        public static bool LooksLikeCode(string s) =>
+            !string.IsNullOrEmpty(s) && (System.Text.RegularExpressions.Regex.IsMatch(s, @"^[A-Z][A-Z0-9_]{2,}(:\S*)?$") || System.Text.RegularExpressions.Regex.IsMatch(s, @"\b[A-Z]+\.[a-z_]+\b|\[SR-\d+\]"));
     }
 }

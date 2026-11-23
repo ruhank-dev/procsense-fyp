@@ -159,10 +159,22 @@ namespace ProcSense.VR.Flow
             Kit.Header(c, "Paused", "The clock is stopped until you resume.", new Vector2(pad, pad), w, UiIcons.Pause);
             float y = 200;
             Kit.Button(c, "Resume", new Vector2(pad, y), new Vector2(w, h), ButtonKind.Primary, UiIcons.Play, () => Resume()); y += gap;
-            Kit.Button(c, "Settings", new Vector2(pad, y), new Vector2(w, h), ButtonKind.Secondary, UiIcons.Settings, () => SettingsPanel.Toggle(root, 1.1f)); y += gap;
+            Kit.Button(c, "Settings", new Vector2(pad, y), new Vector2(w, h), ButtonKind.Secondary, UiIcons.Settings, () => OpenSettings(root)); y += gap;
             if (!Examination) { Kit.Button(c, "Restart scenario", new Vector2(pad, y), new Vector2(w, h), ButtonKind.Secondary, UiIcons.Retry, () => Confirm("Restart this case?", "restart", "Restart", () => Restart())); y += gap; }
             Kit.Button(c, "Return to main menu", new Vector2(pad, y), new Vector2(w, h), ButtonKind.Secondary, UiIcons.Back, () => Confirm("Return to the main menu?", "return", "Return", () => ReturnToMenu())); y += gap;
             Kit.Button(c, "Quit ProcSense", new Vector2(pad, y), new Vector2(w, h), ButtonKind.Danger, UiIcons.Quit, () => Confirm("Quit ProcSense?", "quit", "Quit", Quit));
+        }
+
+        /// <summary>Settings open in the pause panel's place, and the pause panel comes back when they close (Quest test 23 Nov: the two panels overlapped).</summary>
+        public void OpenSettings(Transform root)
+        {
+            if (SettingsPanel.Open != null) { SettingsPanel.Open.Close(); return; }
+            var settings = SettingsPanel.Toggle(root, 0f);
+            if (settings == null || Canvas == null) return;
+            settings.transform.rotation = root.rotation;
+            var pause = Canvas.gameObject;
+            pause.SetActive(false);
+            settings.Closed += () => { if (pause != null) pause.SetActive(true); };
         }
 
         private void Confirm(string title, string way, string yes, Action then)

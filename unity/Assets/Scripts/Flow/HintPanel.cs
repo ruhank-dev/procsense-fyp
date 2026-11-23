@@ -99,10 +99,20 @@ namespace ProcSense.VR.Flow
             if (!playing) return;
             int used = Session.Hints.Count;
             Counter.text = "Hints used: " + used + " of " + Session.HintLimit + "\n" + (Examination ? Cost + " points each" : "Free in training");
-            var last = Session.LastHint;
+            var last = Live(Session);
             if (last != null) Card.text = last.Text;
-            else if (used == 0 && string.IsNullOrEmpty(Card.text)) Card.text = Examination ? "Stuck? A hint gives a nudge, not the answer." : "Press the lightbulb for a nudge towards the next step.";
+            else if (used == 0) Card.text = Examination ? "Stuck? A hint gives a nudge, not the answer." : "Press the lightbulb for a nudge towards the next step.";
+            else Card.text = "Done. Press the lightbulb for a nudge towards the next step.";   // the hinted step is complete: its hint no longer shows (Quest test 23 Nov)
             Lightbulb.interactable = used < Session.HintLimit;
+        }
+
+        /// <summary>The last hint while the goal it pointed to is still open; null once that goal is complete (a hint about a finished step only misleads).</summary>
+        public static ProcSense.Core.HintGiven Live(ProcSense.Core.Session s)
+        {
+            var last = s?.LastHint;
+            if (last == null) return null;
+            foreach (var e in s.GraphHistory) if (e.Kind == "goal_complete" && e.Id == last.GoalId) return null;
+            return last;
         }
 
         private static void DestroyNow(GameObject go) { if (Application.isPlaying) Destroy(go); else DestroyImmediate(go); }

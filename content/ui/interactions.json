@@ -440,15 +440,15 @@
    "tab": "admission",
    "verb": "ask_reason_for_admission",
    "params": {},
-   "label": "Ask why she is here",
+   "label": "Ask why they are here",
    "icon": "speech",
    "confirm": false,
    "has_form": false,
    "voice": {
     "spoken": true,
     "examples": [
-     "Ask why she is here",
-     "Please ask why she is here"
+     "Ask why they are here",
+     "Please ask why they are here"
     ]
    }
   },

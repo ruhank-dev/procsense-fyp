@@ -38,6 +38,7 @@ namespace ProcSense.VR.UI.Kit
             ((RectTransform)go.transform).sizeDelta = size;
             go.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 8f;
             go.AddComponent<GraphicRaycaster>();
+            go.AddComponent<FrontOnly>();   // never shown mirrored from behind (Quest test 23 Nov)
             var a = AccessibleCanvas.Attach(canvas, T.MetresPerUnit(distance));
             a.ViewingDistance = distance;
             a.Apply();
@@ -112,7 +113,8 @@ namespace ProcSense.VR.UI.Kit
             var r = Place(Node(parent, "Header"), topLeft, new Vector2(width, h));
             float x = 0;
             if (!string.IsNullOrEmpty(icon)) { Icon(r, icon, new Vector2(0, 4), T.Title, T.ActionText); x = T.Title + T.Spacing[1]; }
-            Text(r, "Title", title, new Vector2(x, 0), new Vector2(width - x, T.Title * 1.4f), TextStyle.Title);
+            var titleText = Text(r, "Title", title, new Vector2(x, 0), new Vector2(width - x, T.Title * 1.4f), TextStyle.Title);
+            titleText.enableAutoSizing = true; titleText.fontSizeMin = T.Heading; titleText.fontSizeMax = titleText.fontSize; titleText.overflowMode = TextOverflowModes.Ellipsis;   // a long name fits instead of being cut (Quest test 23 Nov)
             if (!string.IsNullOrEmpty(subtitle)) Text(r, "Subtitle", subtitle, new Vector2(x, T.Title * 1.4f), new Vector2(width - x, T.Body * 1.6f), TextStyle.Body, T.TextSecondary);
             var line = Node(r, "Divider", typeof(Image)).GetComponent<Image>();
             line.color = new Color(1, 1, 1, .12f);
