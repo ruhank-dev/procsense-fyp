@@ -1,0 +1,36 @@
+{
+  "case": "SC-16",
+  "seed": "42",
+  "mode": "practice",
+  "log_hash": "fc176450bbd9bdef28f1b4a65d29c32573ebbe761a1abd773c9b009e9696acd4",
+  "state_hash": "3a6d9de2a427341170671bd17111463cbafc930ad615c815e9c9d95baf89f7f3",
+  "facts": {
+    "identity_confirmed": true,
+    "allergies_known": true,
+    "nurse": "",
+    "allergy_band": false,
+    "disclosed_topics": ["identity", "allergies", "reason_for_admission", "responsible_adult"],
+    "vitals": {},
+    "flags": [
+      "allergy_reaction_asked",
+      "condition.diabetes",
+      "decision.declared",
+      "endstate.resolved",
+      "identity_asked_open",
+      "pregnancy.status_required"
+    ],
+    "rejections": [],
+    "trust": 0,
+    "anxiety": 5,
+    "understanding": 0,
+    "last_rejection": "",
+    "end_state": "SAFE_BUT_DELAYED"
+  },
+  "score": {
+    "result": "SUCCESS_WITH_DELAY",
+    "credits": 2,
+    "minor": ["minor.no_introduction"],
+    "major": [],
+    "critical": []
+  }
+}

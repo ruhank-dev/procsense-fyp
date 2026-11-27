@@ -67,3 +67,12 @@ Examination (recorded correct run, then submit): VAR-S1-A A 100 passed, VAR-S2-F
 Found and fixed on the way: Murphy's test and the airway items were never named (the examination goal could not close); results not back, a medicine not given yet and a colleague answering a WHO item are now "wait" lines (pressing a WHO item early twice stops the case); form choices use the tablet's own words; the readiness decision no longer comes before the tests.
 
 Still open: a reviewed path for the 32 SC cases (or training draws only cases with a path); VAR-S1-G scoring.
+
+## 28 Nov, part 2: every approved case has a guided path; VAR-S1-G scoring fixed
+
+- **VAR-S1-G (and VAR-S2-E, SC-32): engine fix.** A postponement in a case whose expected end is `delayed` was scored "postponed unnecessarily" (the engine only accepted `postponed`/`redirected`). `DecisionSubsystem.End` now treats it as the right decision; the end state stays SAFE_BUT_DELAYED. 13 golden expectations changed only by losing that penalty and gaining the decision credit. Engine version 0.0.20 -> 0.0.21 (DT-174 rule), lock updated.
+- **SC cases.** SC-21 to SC-32 already had hand-authored `_correct_p1` runs; the training paths now use them. SC-1 to SC-20 (SC-4 is a draft) had none: `tools/golden/sc_paths.py` builds each from the case file on the shape of the existing scenario-card runs and keeps it only when the engine plays it to SUCCESS with no critical and no major item (it uses the engine's own feedback: the expected decision, the time of a missed escalation, contradicted checklist answers, results that come back late, a medicine the nurse refuses). 19 written; their novice/dangerous/edge paths derived (`paths.py --check`: all 256 behave as promised). **Engine-checked, not clinically reviewed.**
+- Training paths: 64 cases. Credit baselines (100-point score) for all 64.
+- Guided runs in Unity (only what the guidance says): SC-1 to SC-32 all **passed**; 28 A 100, SC-8 A 96, SC-31 B 82, SC-29 C 75 (the QA tool waits in 10-minute "Let time pass" steps, so some treatments are later than in the reference run). VAR-S1-G and VAR-S2-E A 100.
+- Tool tests failing before this change too (not touched): generation numeric/packs, kb, request fuzz, verify_quest_config; `test_synth_heldout` passes on its own.
+- **Not drawable in training:** STK-* stacked cases are never given to a *Beginner* (ScenarioPicker); choose Intermediate or Advanced. VAR-S1-B and SC-4 are DRAFT: the owner must approve them.

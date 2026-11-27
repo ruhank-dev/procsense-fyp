@@ -1,0 +1,35 @@
+{
+  "case": "SC-12",
+  "seed": "42",
+  "mode": "practice",
+  "log_hash": "2af1ffca10d17a16e12a3f3cca04152df1fd3e464dee3612941a6737d969ab8a",
+  "state_hash": "8257ff4e7ea7fc76dce72685eed90141f3ae8143494f3863ca1a9828a17ace03",
+  "facts": {
+    "identity_confirmed": true,
+    "allergies_known": true,
+    "nurse": "",
+    "allergy_band": false,
+    "disclosed_topics": ["identity", "allergies", "reason_for_admission", "responsible_adult"],
+    "vitals": {},
+    "flags": [
+      "allergy_reaction_asked",
+      "decision.declared",
+      "endstate.resolved",
+      "identity_asked_open",
+      "introduced"
+    ],
+    "rejections": [{ "verb": "order_investigation", "reason": "IDENTITY_NOT_CONFIRMED" }, { "verb": "take_sample", "reason": "IDENTITY_NOT_CONFIRMED" }],
+    "trust": 0,
+    "anxiety": 5,
+    "understanding": 0,
+    "last_rejection": "",
+    "end_state": "POSTPONED_APPROPRIATELY"
+  },
+  "score": {
+    "result": "FAIL",
+    "credits": 2,
+    "minor": [],
+    "major": [],
+    "critical": ["critical.action_before_identity"]
+  }
+}

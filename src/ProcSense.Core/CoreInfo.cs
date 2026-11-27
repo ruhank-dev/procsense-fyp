@@ -4,6 +4,6 @@ namespace ProcSense.Core
     public static class CoreInfo
     {
         public const string Name = "ProcSense.Core";
-        public const string Version = "0.0.20";
+        public const string Version = "0.0.21";   // 0.0.21: a postponement in a case whose expected end is "delayed" is the right decision (VAR-S1-G, VAR-S2-E, SC-32)
     }
 }

@@ -104,8 +104,13 @@ namespace ProcSense.EditorTools.QA
                 if (GuidanceArrow.NextWait)
                 {
                     bool colleague = GuidanceArrow.NextWaitReason == "ITEM_OUT_OF_ORDER";
-                    sb.AppendLine("     -> waited (" + GuidanceArrow.NextWaitReason + "), as the line says");
-                    host.Tick(colleague ? PressSeconds : 60.0);   // a colleague answers in seconds; a medicine or a result takes minutes
+                    if (colleague) { sb.AppendLine("     -> waited (a colleague answers first), as the line says"); host.Tick(PressSeconds); }
+                    else
+                    {
+                        // the line says: open the tablet and choose "Let time pass" (one tick of the host only moves the clock a little)
+                        var skip = Do(host, "time_skip", new Dictionary<string, string> { { "minutes", "10" } });
+                        sb.AppendLine("     -> pressed “Let time pass” (10 minutes) as the line says (" + GuidanceArrow.NextWaitReason + ")" + (skip.Accepted ? "" : "  REFUSED " + skip.RejectReason));
+                    }
                     repeat = 0;
                     if (++waits > 30) { sb.AppendLine("  STUCK waiting"); break; }
                     continue;

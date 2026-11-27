@@ -18,12 +18,22 @@ OUT = ROOT / "content" / "ui" / "training_paths.json"
 SUFFIX = "_correct.actions.json"
 
 
+SUFFIX_P1 = "_correct_p1.actions.json"   # the case library's other correct runs (P1 cases, the scenario cards): used when a case has no `_correct` run
+
+
+def runs() -> dict[str, Path]:
+    found: dict[str, Path] = {}
+    for suffix in (SUFFIX_P1, SUFFIX):   # `_correct` last, so it wins over `_correct_p1`
+        for path in GOLDEN.glob("*" + suffix):
+            case = path.name[: -len(suffix)]
+            if "-" in case and case[0].isupper() and (ROOT / "content" / "case_files" / f"{case}.json").exists():
+                found[case] = path
+    return dict(sorted(found.items()))
+
+
 def build() -> str:
     cases = {}
-    for path in sorted(GOLDEN.glob("*" + SUFFIX)):
-        case = path.name[: -len(SUFFIX)]
-        if "-" not in case or not case[0].isupper() or not (ROOT / "content" / "case_files" / f"{case}.json").exists():
-            continue   # skeleton runs and anything that is not a playable case
+    for case, path in runs().items():
         steps = []
         for a in json.loads(path.read_text(encoding="utf-8")):
             step = {"verb": a["verb"]}

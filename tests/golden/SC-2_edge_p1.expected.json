@@ -1,0 +1,37 @@
+{
+  "case": "SC-2",
+  "seed": "42",
+  "mode": "practice",
+  "log_hash": "9690c625de5249f9e61468d4dde1476a034374892e8e3cc21fe84cdc5eaec176",
+  "state_hash": "3047fd6773ee2bcc71d9316d65d910e6da08a7c4033845c69b6fef879fb78b67",
+  "facts": {
+    "identity_confirmed": true,
+    "allergies_known": true,
+    "nurse": "",
+    "allergy_band": false,
+    "disclosed_topics": ["identity", "allergies", "reason_for_admission", "responsible_adult"],
+    "vitals": {},
+    "flags": [
+      "allergy_reaction_asked",
+      "condition.pregnancy",
+      "decision.declared",
+      "endstate.resolved",
+      "identity_asked_open",
+      "introduced",
+      "pregnancy.status_required"
+    ],
+    "rejections": [],
+    "trust": 1,
+    "anxiety": 4,
+    "understanding": 0,
+    "last_rejection": "",
+    "end_state": "REDIRECTED_APPROPRIATELY"
+  },
+  "score": {
+    "result": "SUCCESS",
+    "credits": 2,
+    "minor": [],
+    "major": [],
+    "critical": []
+  }
+}

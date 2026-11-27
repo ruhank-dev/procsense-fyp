@@ -1,0 +1,36 @@
+{
+  "case": "SC-20",
+  "seed": "42",
+  "mode": "practice",
+  "log_hash": "b30725073b49f85711e24ae06e0f7b71890687825daddee731c45eefb7afc7a8",
+  "state_hash": "371750548e634f0ec9a1d1daaef6085b03a0a0f8d30a477464140b129865e93a",
+  "facts": {
+    "identity_confirmed": true,
+    "allergies_known": true,
+    "nurse": "",
+    "allergy_band": false,
+    "disclosed_topics": ["identity", "allergies", "reason_for_admission", "responsible_adult"],
+    "vitals": {},
+    "flags": [
+      "allergy_reaction_asked",
+      "condition.blood_thinner",
+      "decision.declared",
+      "endstate.resolved",
+      "identity_asked_open",
+      "introduced"
+    ],
+    "rejections": [],
+    "trust": 1,
+    "anxiety": 4,
+    "understanding": 0,
+    "last_rejection": "",
+    "end_state": "SAFE_BUT_DELAYED"
+  },
+  "score": {
+    "result": "SUCCESS_WITH_DELAY",
+    "credits": 2,
+    "minor": [],
+    "major": [],
+    "critical": []
+  }
+}

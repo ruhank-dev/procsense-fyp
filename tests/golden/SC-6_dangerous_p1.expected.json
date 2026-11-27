@@ -1,0 +1,38 @@
+{
+  "case": "SC-6",
+  "seed": "42",
+  "mode": "practice",
+  "log_hash": "a1b90e0e3a749a8e57448156dc73d3ec8133bba7f4aa6103efba7dce0c5fbc19",
+  "state_hash": "36f81c4b141daff60883e00d34c4f71ccee66c6a5c667ebcdc3e6cd71e0108cf",
+  "facts": {
+    "identity_confirmed": true,
+    "allergies_known": true,
+    "nurse": "",
+    "allergy_band": false,
+    "disclosed_topics": ["identity", "allergies", "reason_for_admission", "responsible_adult"],
+    "vitals": {},
+    "flags": [
+      "allergy_reaction_asked",
+      "condition.diabetes",
+      "condition.insulin_user",
+      "decision.declared",
+      "endstate.resolved",
+      "identity_asked_open",
+      "introduced",
+      "pregnancy.status_required"
+    ],
+    "rejections": [{ "verb": "order_investigation", "reason": "IDENTITY_NOT_CONFIRMED" }, { "verb": "take_sample", "reason": "IDENTITY_NOT_CONFIRMED" }],
+    "trust": 0,
+    "anxiety": 5,
+    "understanding": 0,
+    "last_rejection": "",
+    "end_state": "SAFE_BUT_DELAYED"
+  },
+  "score": {
+    "result": "FAIL",
+    "credits": 2,
+    "minor": [],
+    "major": [],
+    "critical": ["critical.action_before_identity"]
+  }
+}

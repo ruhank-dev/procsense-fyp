@@ -36,9 +36,9 @@
   },
   "score": {
     "result": "SUCCESS_WITH_DELAY",
-    "credits": 1,
+    "credits": 2,
     "minor": ["minor.no_introduction"],
-    "major": ["major.postponed_unnecessarily"],
+    "major": [],
     "critical": []
   }
 }

@@ -28,9 +28,9 @@
   },
   "score": {
     "result": "FAIL",
-    "credits": 1,
+    "credits": 2,
     "minor": [],
-    "major": ["major.postponed_unnecessarily"],
+    "major": [],
     "critical": ["critical.action_before_identity"]
   }
 }

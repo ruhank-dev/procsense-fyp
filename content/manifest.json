@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "044271b3f9d7fe3684034262f758a81f3f03857858e6fd7c910fa2b3c446e23c",
- "files": 768,
- "bytes": 18730646,
+ "content_hash": "53fd58ea185ee4b7c2c61456403624ea07873da70a1602997cdfaa0950037b3a",
+ "files": 769,
+ "bytes": 19202598,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -55,7 +55,7 @@
   "sepsis": 1,
   "sources": 1,
   "templates": 2,
-  "ui": 8,
+  "ui": 9,
   "voice": 4,
   "ward": 1,
   "workflow": 1,
@@ -2763,8 +2763,8 @@
    "sha256": "c25dab209685d8f9adacfd80a601d5e38df1db54d2aa023f2a0087fd796ca3e1"
   },
   "scoring/correct_path_credits.json": {
-   "bytes": 997,
-   "sha256": "8f71238997632a30b9634644973f9b1652772a6d99106a377231c0f4b3936fbd"
+   "bytes": 1265,
+   "sha256": "939ba47a5e4e4173a6eb1dd939818319795ebbe3e9f3327ab2627d96dc970263"
   },
   "scoring/grades.json": {
    "bytes": 478,
@@ -2831,8 +2831,12 @@
    "sha256": "7f3090676327dcc76027ff928e53466668b40cb633f50ea1c18c4b9f2063c011"
   },
   "ui/training_guide.json": {
-   "bytes": 36728,
-   "sha256": "869cf9c495e6646b24f8e7246092575500bc6e3f77cb85acedcc6e5818babf0c"
+   "bytes": 36748,
+   "sha256": "021123a96aa77c244146c343b73930460833b5ca3a5603b37352fa554856d8ab"
+  },
+  "ui/training_paths.json": {
+   "bytes": 287568,
+   "sha256": "aaae37dd329dfa4060f3e803dd141886fa86b05b9d6824881cde24d7fbf0e1e6"
   },
   "ui/ui_messages.json": {
    "bytes": 6315,
@@ -2859,8 +2863,8 @@
    "sha256": "c06d586b33d009be6b9d4afc5caa897fc41a88a07d8f56562d2daa0c68067e3f"
   },
   "voice/catalogue.json": {
-   "bytes": 82050,
-   "sha256": "3ebb629234daf3b0d759bd4d30e885ecf017e3423fe6faca301d42cf32665137"
+   "bytes": 266146,
+   "sha256": "9aa830de83c5fe08ef9be7f11269776f956c06015f4851a4bbf1b9403ab15c7c"
   },
   "voice/nurse_wristband.json": {
    "bytes": 2328,

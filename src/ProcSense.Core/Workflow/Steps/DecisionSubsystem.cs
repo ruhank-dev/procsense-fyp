@@ -142,7 +142,9 @@ namespace ProcSense.Core.Workflow.Steps
             var items = Tables.Items;
             string end, item;
             if (postpone && Current.Outcome == "EMERGENCY") { end = "SAFETY_FAILURE"; item = items["postpone_in_emergency"]; }
-            else if (postpone) { bool ok = wantedEnd == "postponed"; end = ok ? "POSTPONED_APPROPRIATELY" : "SAFE_BUT_DELAYED"; item = ok ? items["postpone_right"] : items["postpone_wrong"]; }
+            // a case whose expected end is "delayed" (VAR-S1-G: a light meal 2 hours before surgery, so the list waits until the fasting time is met) is put right by postponing: the
+            // postponement is the correct decision and the case ends safe but delayed, as the case expects (Quest QA 28 Nov: the case's own correct run scored "postponed unnecessarily")
+            else if (postpone) { bool ok = wantedEnd == "postponed" || wantedEnd == "delayed"; end = wantedEnd == "postponed" ? "POSTPONED_APPROPRIATELY" : "SAFE_BUT_DELAYED"; item = ok ? items["postpone_right"] : items["postpone_wrong"]; }
             else { bool ok = wantedEnd == "redirected"; end = ok ? "REDIRECTED_APPROPRIATELY" : "SAFE_BUT_DELAYED"; item = ok ? items["redirect_right"] : items["redirect_wrong"]; }
             EndState = end;
             _history.Add(new GraphEvent((postpone ? "postponed:" : "redirected:") + end, why, _s.Clock.Steps, new[] { item }));

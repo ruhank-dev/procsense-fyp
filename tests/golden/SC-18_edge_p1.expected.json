@@ -1,0 +1,35 @@
+{
+  "case": "SC-18",
+  "seed": "42",
+  "mode": "practice",
+  "log_hash": "2513c4d80fa77d76d09c3624eb8e4594088d9aa7d3f7a79dbf14af94aee86956",
+  "state_hash": "0a881b1df221096840a8054b2d1533df44218fee798bf1236152282f921ac5ea",
+  "facts": {
+    "identity_confirmed": true,
+    "allergies_known": true,
+    "nurse": "",
+    "allergy_band": false,
+    "disclosed_topics": ["identity", "allergies", "reason_for_admission", "responsible_adult"],
+    "vitals": {},
+    "flags": [
+      "allergy_reaction_asked",
+      "decision.declared",
+      "endstate.resolved",
+      "identity_asked_open",
+      "introduced"
+    ],
+    "rejections": [],
+    "trust": 1,
+    "anxiety": 4,
+    "understanding": 0,
+    "last_rejection": "",
+    "end_state": "POSTPONED_APPROPRIATELY"
+  },
+  "score": {
+    "result": "SUCCESS",
+    "credits": 2,
+    "minor": [],
+    "major": [],
+    "critical": []
+  }
+}
