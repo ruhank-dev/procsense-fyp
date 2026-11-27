@@ -23,11 +23,11 @@ Every clip or state each character type and equipment item needs, where it comes
 | Skin signs: pallor, flush, jaundice, cyanosis, sweat | material property block | done; rash mask not done; not tested on darker skin tones; Core does not report these signs yet |
 | Look at the player | procedural | component hook done; nothing sets the target yet |
 | Speaking (jaw and visemes) | `PatientSpeechFace` | exists |
-| Examination flinch and wince | procedural head, face and hand | missing (P3-ANI-06); must only play when the engine's finding says so |
-| Offer arm for the cuff | procedural two-bone solve (reuse the guarding hand solve) | missing |
-| Nod for consent | procedural head nod | missing |
-| Sign the form | own keyframes or procedural hand and arm | missing |
-| Sit up for examination | own keyframes (lying to sitting and back) | missing |
+| Examination flinch and wince | procedural head, face and hand | done: plays only when the engine's reaction effect says so |
+| Offer arm for the cuff | procedural two-bone solve (reuse the guarding hand solve) | done: held out while the cuff is attached; not seen live |
+| Nod for consent | procedural head nod | done |
+| Sign the form | own keyframes or procedural hand and arm | done: the hand comes over the chest for 3 s after an accepted consent; not seen live |
+| Sit up for examination | procedural: the trunk rises from the lower spine (`PatientMotion.SitUp`), the bed backrest (`BedBackrest`) rises with it | done: starts on an accepted examination of the chest, back, lungs or heart, 12 s, then lies back; seen live on the female adult profile only |
 
 ## 3. Gestures UAL does not cover (the gaps)
 
@@ -56,10 +56,10 @@ One standard look-at for every character: eyes first (up to 25 degrees yaw and 1
 
 | Item | Needed | Source | Status |
 |---|---|---|---|
-| BP cuff | inflate and deflate | own keyframes or scale driven by the monitor | missing |
+| BP cuff | inflate and deflate | `CuffInflate` | exists |
 | Monitor | screen states, alarm | screen rendering | exists (`MonitorView`) |
-| Bed | back rise (head up) | needs a Core verb and a rigged bed | blocked (see the handoff open list) |
-| Trolley | wheels turn | procedural from movement | missing |
+| Bed | back rise (head up) | `BedBackrest`, rises with the patient's sit-up | exists (a trainee-driven head-up verb still needs Core) |
+| Trolley and wheelchair | wheels turn | procedural from movement (`WheelSpin`) | exists |
 | Curtain | pull | `CurtainCloth` | exists |
 | Doors | swing | door scripts | exists |
 

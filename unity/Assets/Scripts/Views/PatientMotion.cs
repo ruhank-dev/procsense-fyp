@@ -29,7 +29,7 @@ namespace ProcSense.VR.Views
         private Transform spine1, spine2, head, neck, footL, footR;
         private Quaternion spine1Rest, spine2Rest, headRest, footLRest, footRRest;
         private Vector3 spine1Scale, spine2Scale, neckScale, neckRestPos, neckWrotePos; private Quaternion neckRestRot, neckWroteRot; private int apAxis1, apAxis2, apAxisNeck; private Vector3 breathAxis1, breathAxis2, headAxisYaw, headAxisRoll, headAxisTilt, footAxis;
-        private Transform armUpper, armFore, armHand, armLeft, pelvis; private Quaternion armUpperRest, armForeRest;
+        private Transform armUpper, armFore, armHand, armLeft, armForeL, armHandL, pelvis; private Quaternion armUpperRest, armForeRest, armLeftRest, armForeLRest;
         private float breathSign = 1f, nextBlink, blinkStart = -10f, seed, nextFoot = 12f, footStart = -10f; private int footSide;
         private readonly Dictionary<Transform, (Quaternion rest, Vector3 euler)> manual = new Dictionary<Transform, (Quaternion, Vector3)>();
 
@@ -57,11 +57,19 @@ namespace ProcSense.VR.Views
             breathAxis1 = spine1.InverseTransformDirection(lateral); breathAxis2 = spine2.InverseTransformDirection(lateral);
             // which way is "chest up"? rotate the upper body by +1 degree about the lateral axis and see whether the head goes up or down (world +y)
             float y0 = head.position.y; spine1.localRotation = spine1Rest * Quaternion.AngleAxis(1f, breathAxis1); float y1 = head.position.y; spine1.localRotation = spine1Rest; breathSign = y1 >= y0 ? 1f : -1f;
+            spineBase = Find(transform, "Bip01 Spine");
+            if (spineBase != null)
+            {
+                spineBaseRest = spineBase.localRotation; sitAxis = spineBase.InverseTransformDirection(lateral);
+                float h0 = head.position.y; spineBase.localRotation = spineBaseRest * Quaternion.AngleAxis(1f, sitAxis); float h1 = head.position.y; spineBase.localRotation = spineBaseRest; sitSign = h1 >= h0 ? 1f : -1f;
+            }
             headAxisYaw = head.InverseTransformDirection((head.position - neck.position).normalized); headAxisRoll = head.InverseTransformDirection(lateral);
             footAxis = footL != null ? footL.InverseTransformDirection(lateral) : Vector3.right;
             headAxisTilt = Vector3.Cross(headAxisYaw, headAxisRoll).normalized;
             armUpper = Find(transform, "Bip01 R UpperArm"); armFore = Find(transform, "Bip01 R Forearm"); armHand = Find(transform, "Bip01 R Hand"); pelvis = Find(transform, "Bip01 Pelvis"); armLeft = Find(transform, "Bip01 L UpperArm");
             if (armUpper != null && armFore != null && armHand != null) { armUpperRest = armUpper.localRotation; armForeRest = armFore.localRotation; }
+            armForeL = Find(transform, "Bip01 L Forearm"); armHandL = Find(transform, "Bip01 L Hand");
+            if (armLeft != null && armForeL != null && armHandL != null) { armLeftRest = armLeft.localRotation; armForeLRest = armForeL.localRotation; }
             nextBlink = Time.time + Random.Range(1.5f, 4f);
         }
 
@@ -118,8 +126,22 @@ namespace ProcSense.VR.Views
         public void SetMood(string mode, bool force = false)
         {
             if (!force && previewMode.Length > 0) return;
-            expressionTarget = PatientExpression.For(mode);
-            poseTarget = PatientPose.For(mode);
+            lastMode = mode ?? "";
+            var shown = flinching || flinchSeconds > 0f ? "IN_PAIN" : mode;                // a flinch shows the pain mood on top of whatever the session says, until it is over
+            expressionTarget = PatientExpression.For(shown);
+            poseTarget = PatientPose.For(shown);
+        }
+
+        // ---- flinch: an examination that hurts (P3-ANI-06). Only the engine's finding starts it, through PatientReactions; the mood underneath comes back afterwards ----
+        private bool flinching; private float flinchSeconds, flinchUntil; private string lastMode = "";
+        /// <summary>True from the moment a flinch is asked for until it ends.</summary>
+        public bool Flinching => flinching || flinchSeconds > 0f;
+        /// <summary>The patient winces for this long: the face and guarding hand of the pain mood, then back to the session's mood.</summary>
+        public void Flinch(float seconds = 1.8f) { flinchSeconds = Mathf.Max(.1f, seconds); SetMood(lastMode); }
+        private void StepFlinch(float t)
+        {
+            if (flinchSeconds > 0f) { flinchUntil = t + flinchSeconds; flinchSeconds = 0f; flinching = true; }
+            if (flinching && t >= flinchUntil) { flinching = false; SetMood(lastMode); }
         }
 
         /// <summary>How far into the mood's pose the patient is right now. For tests and review.</summary>
@@ -128,11 +150,51 @@ namespace ProcSense.VR.Views
         // The right hand comes to the lower right abdomen: the forearm bends at the elbow (two-bone solve), blended in by the pose's Guard weight.
         // The same solve brings the arm out to the side when the trainee asks for it (offer 0 to 1 moves the target from the abdomen to offerTarget).
         [Tooltip("Where the right hand goes when the arm is offered for the cuff (metres from the pelvis, same axes as the guard target).")] public Vector3 offerTarget = new Vector3(.36f, .2f, .06f);
-        private float offerNow, offerGoal;
-        /// <summary>Holds the right arm out to the side (true) or lets it come back (false), e.g. for the blood pressure cuff.</summary>
-        public void OfferArm(bool offer) => offerGoal = offer ? 1f : 0f;
+        private float offerNow, offerGoal; private bool offerLeft;
+        [Tooltip("Where the offered arm is wanted (the cuff's patient target): the arm whose shoulder is nearest to it comes out. Empty: the right arm.")] public Transform offerNear;
+        /// <summary>The side an offered arm comes from: true for the left arm, the one nearer <see cref="offerNear"/>. Public for tests.</summary>
+        public static bool NearerLeft(Vector3 near, Vector3 leftShoulder, Vector3 rightShoulder) => (near - leftShoulder).sqrMagnitude < (near - rightShoulder).sqrMagnitude;
+        /// <summary>Holds an arm out to the side (true) or lets it come back (false), e.g. for the blood pressure cuff. The arm is the one nearer <see cref="offerNear"/> (the cuff goes on the left arm), else the right.</summary>
+        public void OfferArm(bool offer)
+        {
+            if (offer && offerNear != null && armLeft != null && armUpper != null) offerLeft = NearerLeft(offerNear.position, armLeft.position, armUpper.position);
+            offerGoal = offer ? 1f : 0f;
+        }
+        public bool OfferingLeft => offerLeft;
+
+        // The left arm's share of the offer: the same solve as the right arm, mirrored (its outward direction points the other way).
+        private void OfferLeftArm(float w)
+        {
+            if (armLeft == null || armForeL == null || armHandL == null || armUpper == null || pelvis == null || head == null) return;
+            armLeft.localRotation = armLeftRest; armForeL.localRotation = armForeLRest;
+            if (w < .001f) return;
+            var lateral = Vector3.ProjectOnPlane(armLeft.position - armUpper.position, Vector3.up).normalized;
+            var toHead = Vector3.ProjectOnPlane(head.position - pelvis.position, Vector3.up).normalized;
+            var target = pelvis.position + lateral * offerTarget.x + toHead * offerTarget.y + Vector3.up * offerTarget.z;
+            TwoBoneArm.Reach(armLeft, armForeL, armHandL, target, lateral + Vector3.up * .3f, w);
+        }
         /// <summary>How far the arm is out, 0 to 1. For tests and review.</summary>
         public float Offer => offerNow;
+
+        [Tooltip("Where the right hand goes while the patient signs a form (metres from the pelvis, same axes): up over the chest.")] public Vector3 signTarget = new Vector3(.12f, .3f, .22f);
+        private float signNow, signSeconds;
+        [Tooltip("How far the trunk rises when the patient sits up for an examination (degrees at the lower spine).")] public float sitUpDegrees = 55f;
+        private Transform spineBase; private Quaternion spineBaseRest; private Vector3 sitAxis; private float sitSign = 1f, sitNow, sitSeconds;
+        /// <summary>The patient sits up for a few seconds (the trunk rises from the lower spine) and then lies back (P3-ANI-06).</summary>
+        public void SitUp(float seconds = 12f) => sitSeconds = Mathf.Max(.1f, seconds);
+        /// <summary>How far the trunk rises while the trainee holds the bed head-up (a share of the full sit-up).</summary>
+        public const float HeadUpShare = .55f;
+        private bool headUpHeld;
+        /// <summary>The trainee raises the bed's head section (true) or lays it flat (false); the patient lies on it. Cosmetic: the engine decides nothing here.</summary>
+        public void SetHeadUp(bool up) => headUpHeld = up;
+        public bool HeadUp => headUpHeld;
+        /// <summary>How far up the patient is aiming: fully up while sitting for an examination, else the head-up share while the bed is raised, else flat.</summary>
+        public static float SitGoal(float sitSecondsLeft, bool headUp) => sitSecondsLeft > 0f ? 1f : headUp ? HeadUpShare : 0f;
+        /// <summary>How far up the patient is, 0 (lying) to 1 (sitting). The bed backrest follows it.</summary>
+        public float Sitting => sitNow;
+        /// <summary>The patient signs for a few seconds: the right hand comes up over the chest and back (P3-ANI-06).</summary>
+        public void Sign(float seconds = 3f) => signSeconds = Mathf.Max(.1f, seconds);
+        public float Signing => signNow;
 
         private void GuardArm(float w, float offer = 0f)
         {
@@ -141,7 +203,7 @@ namespace ProcSense.VR.Views
             if (w < .001f) return;
             var lateral = Vector3.ProjectOnPlane(armUpper.position - armLeft.position, Vector3.up).normalized;
             var toHead = Vector3.ProjectOnPlane(head.position - pelvis.position, Vector3.up).normalized;
-            var spot = Vector3.Lerp(guardTarget, offerTarget, offer);
+            var spot = Vector3.Lerp(Vector3.Lerp(guardTarget, offerTarget, offer), signTarget, signNow);
             var target = pelvis.position + lateral * spot.x + toHead * spot.y + Vector3.up * spot.z;
             TwoBoneArm.Reach(armUpper, armFore, armHand, target, lateral + Vector3.up * .3f, w);
         }
@@ -180,9 +242,12 @@ namespace ProcSense.VR.Views
         public void Step(float t, float dt)
         {
             if (previewMode.Length > 0 && previewMode != appliedPreview) { appliedPreview = previewMode; SetMood(previewMode, true); }
+            StepFlinch(t);
             poseNow = PatientPose.Lerp(poseNow, poseTarget, 1f - Mathf.Exp(-dt / Mathf.Max(.05f, expressionSeconds * .6f)));
             float breath = autoMotion ? Mathf.Sin(t * breathsPerMinute / 60f * Mathf.PI * 2f) : 0f;
             float rise = breath * (.75f + .25f * Mathf.Sin(t * .31f + seed));                                              // depth varies a little from breath to breath
+            sitSeconds = Mathf.Max(0f, sitSeconds - dt); sitNow = Mathf.MoveTowards(sitNow, SitGoal(sitSeconds, headUpHeld), dt / 1.4f);
+            if (spineBase != null) spineBase.localRotation = spineBaseRest * Quaternion.AngleAxis(sitSign * sitUpDegrees * sitNow * sitNow * (3f - 2f * sitNow), sitAxis);
             spine1.localRotation = spine1Rest; spine1.localScale = spine1Scale; spine2.localRotation = spine2Rest; spine2.localScale = spine2Scale;
             if (neck.localPosition != neckWrotePos || neck.localRotation != neckWroteRot) { neckRestPos = neck.localPosition; neckRestRot = neck.localRotation; neckScale = neck.localScale; }     // someone else moved the neck (the Animator): that pose is its rest now
             neck.localPosition = neckRestPos; neck.localRotation = neckRestRot; neck.localScale = neckScale;                // back to rest first: the pin below rewrites the neck each frame and must not build on itself
@@ -203,7 +268,10 @@ namespace ProcSense.VR.Views
             head.localRotation = headRest * Quaternion.AngleAxis(yaw + poseNow.Yaw + lookNow.z + gest.y, headAxisYaw) * Quaternion.AngleAxis(roll + poseNow.Nod + lookNow.w + gest.x, headAxisRoll) * Quaternion.AngleAxis(poseNow.Tilt, headAxisTilt) * Quaternion.Euler(headEuler);
             offerNow = Mathf.MoveTowards(offerNow, offerGoal, dt / .7f);
             float offerEase = offerNow * offerNow * (3f - 2f * offerNow);
-            GuardArm(Mathf.Max(poseNow.Guard, offerEase), offerEase);
+            signSeconds = Mathf.Max(0f, signSeconds - dt); signNow = Mathf.MoveTowards(signNow, signSeconds > 0f ? 1f : 0f, dt / .5f);
+            float signEase = signNow * signNow * (3f - 2f * signNow);
+            GuardArm(Mathf.Max(poseNow.Guard, offerLeft ? 0f : offerEase, signEase), offerLeft ? 0f : offerEase);
+            OfferLeftArm(offerLeft ? offerEase : 0f);
 
             if (autoMotion && t >= nextBlink) { blinkStart = t; nextBlink = t + Random.Range(2.2f, 6.5f); if (Random.value < .15f) nextBlink = t + .35f; }       // now and then a quick double blink
             float b = 0f; float k = t - blinkStart; if (k >= 0f && k < .18f) b = k < .06f ? k / .06f : 1f - (k - .06f) / .12f;

@@ -29,6 +29,7 @@ namespace ProcSense.VR.Views
             foreach (var c in body.GetComponentsInChildren<Collider>(true)) c.enabled = false;
             foreach (var b in body.GetComponentsInChildren<MonoBehaviour>(true)) b.enabled = false;
             _idle = idle; _walk = walk;
+            ProcSense.VR.Audio.MovingSound.Attach(gameObject, "foley_steps_vinyl", .4f);
             _animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
             _animator.applyRootMotion = false; _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; _animator.runtimeAnimatorController = idle;
             _spine = Find(body.transform, "Bip01 Spine"); _spine1 = Find(body.transform, "Bip01 Spine1"); _spine2 = Find(body.transform, "Bip01 Spine2"); Head = Find(body.transform, "Bip01 Head");
@@ -36,7 +37,7 @@ namespace ProcSense.VR.Views
             _leftThigh = Find(body.transform, "Bip01 L Thigh"); _leftCalf = Find(body.transform, "Bip01 L Calf"); _leftFoot = Find(body.transform, "Bip01 L Foot");
             _rightThigh = Find(body.transform, "Bip01 R Thigh"); _rightCalf = Find(body.transform, "Bip01 R Calf"); _rightFoot = Find(body.transform, "Bip01 R Foot");
             _rightUpper = Find(body.transform, "Bip01 R UpperArm"); _rightFore = Find(body.transform, "Bip01 R Forearm"); RightHand = Find(body.transform, "Bip01 R Hand");
-            gameObject.AddComponent<CharacterPresenter>().Setup("nurse", Head);
+            var presenter = gameObject.AddComponent<CharacterPresenter>(); presenter.turnsHead = false; presenter.Setup("nurse", Head);      // this actor already turns her head in LateUpdate
             _clipboard = ModelOnly(clipboard, "Held records", transform);
             _band = ModelOnly(band, "Replacement band", RightHand);
             if (_band != null) { _band.localPosition = Vector3.zero; _band.localRotation = Quaternion.identity; _band.localScale = new Vector3(.5f, 1, 1); }
@@ -53,6 +54,7 @@ namespace ProcSense.VR.Views
         /// <summary>Says what the nurse is doing; the bones follow in LateUpdate (after the Animator).</summary>
         public void Pose(string step, float seconds, float progress, Transform wrist, bool walking, bool bandPlaced)
         {
+            if (bandPlaced && !_bandPlaced) ProcSense.VR.Audio.SoundPlayer.Instance?.Play("foley_wristband_snap");   // the new band is fastened
             _step = step; _seconds = seconds; _progress = progress; _wrist = wrist; _walking = walking; _bandPlaced = bandPlaced;
             var want = walking ? _walk : _idle;
             if (_animator != null && _animator.runtimeAnimatorController != want) _animator.runtimeAnimatorController = want;

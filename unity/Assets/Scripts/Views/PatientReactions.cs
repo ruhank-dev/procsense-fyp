@@ -30,6 +30,7 @@ namespace ProcSense.VR.Views
         private void OnDestroy()
         {
             if (voice != null) voice.Started -= OnLine;
+            if (hostSeen != null) hostSeen.Applied -= OnApplied;
             ProcSense.VR.Interaction.AddresseeTarget.Chosen -= OnAddressee;
         }
 
@@ -63,8 +64,38 @@ namespace ProcSense.VR.Views
             }
         }
 
+        private ProcSense.VR.Bridge.SimulationHost hostSeen;
+
+        /// <summary>What the engine answered to an action (P3-ANI-06): a finding that hurts (the engine's own "reaction:" effect) makes the patient flinch, and an accepted permission or consent gets a nod. Nothing is shown before the engine says so,
+        /// so a reaction never gives away a finding the trainee has not examined for. Public for tests; the host's Applied event calls it.</summary>
+        public void OnApplied(ProcSense.Core.Actions.SimAction action, ProcSense.Core.Actions.ActionOutcome outcome)
+        {
+            if (outcome == null || motion == null) return;
+            if (outcome.Accepted && (action.Verb == "attach_sensor" || action.Verb == "detach_sensor") && action.Params.TryGetValue("sensor", out var sensor) && sensor == "nibp_cuff") motion.OfferArm(action.Verb == "attach_sensor");   // the arm is held out while the cuff is on it
+            if (outcome.Accepted && action.Verb == "examine" && action.Params.TryGetValue("region", out var region) && NeedsSittingUp(region)) motion.SitUp();   // the chest and back are examined sitting
+            if (System.Linq.Enumerable.Any(outcome.Effects, e => e.StartsWith("reaction:", System.StringComparison.Ordinal))) motion.Flinch();
+            else if (outcome.Accepted && (action.Verb == "ask_exam_permission" || action.Verb == "sign_consent")) { State.Reply(true); if (action.Verb == "sign_consent") motion.Sign(); }
+        }
+
+        /// <summary>Regions the patient is examined for sitting up (chest, back, lungs, heart). Public for tests.</summary>
+        public static bool NeedsSittingUp(string region)
+        {
+            region = (region ?? "").ToLowerInvariant();
+            foreach (var key in new[] { "chest", "back", "lung", "resp", "heart", "cardio", "thorax" }) if (region.Contains(key)) return true;
+            return false;
+        }
+
+        private void AttachHost()
+        {
+            var host = ProcSense.VR.Bridge.SimulationHost.Instance;
+            if (ReferenceEquals(host, hostSeen)) return;
+            if (hostSeen != null) hostSeen.Applied -= OnApplied;
+            hostSeen = host; if (host != null) host.Applied += OnApplied;
+        }
+
         private void Update()
         {
+            AttachHost();
             if (State.State == CharacterState.Speaking && (voice == null || voice.Current == null || voice.Current.Speaker != "patient")) State.EndSpeaking();     // the patient's line is over
             State.Step(Time.deltaTime);
         }

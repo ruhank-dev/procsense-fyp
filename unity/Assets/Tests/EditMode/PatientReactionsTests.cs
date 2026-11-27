@@ -49,5 +49,68 @@ namespace ProcSense.Tests.EditMode
             r.State.Step(CharacterEventState.GestureSeconds + .1f);
             r.Reply(false); Assert.AreEqual(HeadGestureKind.Shake, motion.GestureKind);
         }
+
+        private static ProcSense.Core.Actions.ActionOutcome Outcome(params string[] effects) { var o = new ProcSense.Core.Actions.ActionOutcome(); o.Effects.AddRange(effects); return o; }
+
+        [Test]
+        public void A_finding_that_hurts_makes_the_patient_flinch_and_the_session_mood_comes_back()
+        {
+            var r = patient.AddComponent<PatientReactions>(); r.Bind(); var motion = patient.GetComponent<PatientMotion>();
+            motion.SetMood("CONFUSED"); motion.Step(10f, .05f);
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("examine"), Outcome("finding:abdomen", "reaction:winces and tenses"));
+            Assert.IsTrue(motion.Flinching, "the engine's reaction effect starts the flinch");
+            motion.Step(10.05f, .05f); Assert.IsTrue(motion.Flinching);
+            motion.Step(13f, .05f); Assert.IsFalse(motion.Flinching, "the flinch ends");
+        }
+
+        [Test]
+        public void An_ordinary_finding_shows_no_flinch_so_it_gives_nothing_away()
+        {
+            var r = patient.AddComponent<PatientReactions>(); r.Bind(); var motion = patient.GetComponent<PatientMotion>();
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("examine"), Outcome("finding:abdomen"));
+            Assert.IsFalse(motion.Flinching);
+        }
+
+        [Test]
+        public void An_accepted_permission_gets_a_nod_and_a_refused_one_does_not()
+        {
+            var r = patient.AddComponent<PatientReactions>(); r.Bind(); var motion = patient.GetComponent<PatientMotion>();
+            var refused = Outcome(); refused.Reject("NOT_NOW");
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("ask_exam_permission"), refused); Assert.AreEqual(HeadGestureKind.None, motion.GestureKind);
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("ask_exam_permission"), Outcome("permission_asked")); Assert.AreEqual(HeadGestureKind.Nod, motion.GestureKind);
+        }
+
+        [Test]
+        public void The_arm_is_held_out_while_the_cuff_is_attached_and_comes_back_when_it_is_removed()
+        {
+            var r = patient.AddComponent<PatientReactions>(); r.Bind(); var motion = patient.GetComponent<PatientMotion>();
+            var p = new System.Collections.Generic.Dictionary<string, string> { ["sensor"] = "nibp_cuff" };
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("attach_sensor", "patient", ProcSense.Core.Actions.Channel.Vr, p), Outcome());
+            motion.Step(1f, 1f); Assert.AreEqual(1f, motion.Offer, 1e-3f);
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("detach_sensor", "patient", ProcSense.Core.Actions.Channel.Vr, p), Outcome());
+            motion.Step(2f, 1f); Assert.AreEqual(0f, motion.Offer, 1e-3f);
+        }
+
+        [Test]
+        public void Signing_consent_brings_the_hand_up_for_a_few_seconds_and_then_back()
+        {
+            var r = patient.AddComponent<PatientReactions>(); r.Bind(); var motion = patient.GetComponent<PatientMotion>();
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("sign_consent"), Outcome());
+            motion.Step(1f, 1f); Assert.AreEqual(1f, motion.Signing, 1e-3f);
+            motion.Step(6f, 1f); motion.Step(7f, 1f); Assert.AreEqual(0f, motion.Signing, 1e-3f);
+        }
+
+        [Test]
+        public void Examining_the_chest_sits_the_patient_up_and_the_abdomen_does_not()
+        {
+            var r = patient.AddComponent<PatientReactions>(); r.Bind(); var motion = patient.GetComponent<PatientMotion>();
+            var abdomen = new System.Collections.Generic.Dictionary<string, string> { ["region"] = "abdomen" };
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("examine", "patient", ProcSense.Core.Actions.Channel.Vr, abdomen), Outcome());
+            motion.Step(1f, 2f); Assert.AreEqual(0f, motion.Sitting, 1e-3f);
+            var chest = new System.Collections.Generic.Dictionary<string, string> { ["region"] = "chest" };
+            r.OnApplied(new ProcSense.Core.Actions.SimAction("examine", "patient", ProcSense.Core.Actions.Channel.Vr, chest), Outcome());
+            motion.Step(2f, 2f); Assert.AreEqual(1f, motion.Sitting, 1e-3f);
+            motion.Step(20f, 20f); motion.Step(25f, 5f); Assert.AreEqual(0f, motion.Sitting, 1e-3f, "lies back afterwards");
+        }
     }
 }
