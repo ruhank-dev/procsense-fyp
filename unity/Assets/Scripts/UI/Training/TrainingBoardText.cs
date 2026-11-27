@@ -177,6 +177,40 @@ namespace ProcSense.VR.UI.Training
             return rest.Length > 2 ? rest : "";
         }
 
+        /// <summary>
+        /// For the examination goals, the next finding this case still hides, as the button and the form choice that reveal it (Quest test 27 Nov: "Examine" stayed the next action for
+        /// ever because the goal also needed Murphy's test, which the guide never named). Regions away from the painful area come first, the painful one and Murphy's test last.
+        /// Null for any other step, or when nothing is left. The choice is a key of the form (region or item) and its value.
+        /// </summary>
+        public static ProcSense.VR.Interaction.CatalogueEntry ExamNext(string stepId, ProcSense.Core.Content.CaseFile file, ProcSense.VR.Interaction.InteractionCatalogue catalogue,
+                                                                      IEnumerable<ProcSense.Core.Logging.LogEntry> log, out string choiceKey, out string choice)
+        {
+            choiceKey = choice = "";
+            if (file == null || catalogue == null) return null;
+            string prefix = stepId == "G-EXAM-REGIONS" ? "examine:" : stepId == "G-EXAM-AIRWAY" ? "airway_check:" : null;
+            if (prefix == null) return null;
+            var done = (log ?? Enumerable.Empty<ProcSense.Core.Logging.LogEntry>()).Where(l => l.Accepted).ToList();
+            string param = prefix == "examine:" ? "region" : "item", verb = prefix.TrimEnd(':');
+            var keys = file.Examination
+                .SelectMany(x => x.DiscloseOn.Where(k => k.StartsWith(prefix)).Select(k => (what: k.Substring(prefix.Length), rank: k == "examine:murphy" ? 2 : x.Painful ? 1 : 0)))
+                .OrderBy(k => k.rank).Select(k => k.what).Distinct();
+            foreach (var what in keys)
+            {
+                if (what == "murphy")
+                {
+                    if (done.Any(l => l.Verb == "murphy_test")) continue;
+                    return catalogue.Entries.Values.FirstOrDefault(e => e.Verb == "murphy_test");
+                }
+                if (done.Any(l => l.Verb == verb && l.Params != null && l.Params.TryGetValue(param, out var v) && v == what)) continue;
+                choiceKey = param; choice = what;
+                return catalogue.Entries.Values.FirstOrDefault(e => e.Verb == verb);
+            }
+            return null;
+        }
+
+        /// <summary>A form value as words: "mouth_opening" gives "Mouth opening".</summary>
+        public static string Words(string value) => string.IsNullOrEmpty(value) ? "" : char.ToUpperInvariant(value[0]) + value.Substring(1).Replace('_', ' ');
+
         /// <summary>A label or how-to without "(tablet)" notes, the trailing dot or ellipsis, and doubled spaces.</summary>
         private static string Plain(string s) =>
             System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(s ?? "", @"\s*\((tablet|on the tablet)\)", ""), @"\s+", " ").Trim().TrimEnd('.', '…', ' ');

@@ -67,6 +67,50 @@ namespace ProcSense.Tests.EditMode
                 Assert.IsNotEmpty(TrainingBoardText.Actions(Guide, e.Id, Catalogue), e.Id + ": " + e.HowMenu);
         }
 
+        private static PathStep S(string verb, params (string, string)[] p)
+        {
+            var s = new PathStep { Verb = verb };
+            foreach (var (k, v) in p) s.Params[k] = v;
+            return s;
+        }
+
+        [Test]
+        public void Every_drawable_case_with_a_reviewed_run_has_a_whole_path_whose_every_step_is_a_button()
+        {
+            var paths = TrainingPaths.Current;
+            Assert.GreaterOrEqual(paths.Cases.Count, 17);
+            foreach (var kv in paths.Cases)
+                foreach (var step in kv.Value)
+                    Assert.IsNotNull(TrainingPaths.Button(step, Catalogue), kv.Key + ": no button for " + step.Verb + " " + string.Join(",", step.Params));
+        }
+
+        [Test]
+        public void The_path_moves_on_with_the_log_and_a_repeated_step_needs_as_many_matches()
+        {
+            var path = new List<PathStep> { S("introduce_self"), S("wait"), S("ask", ("topic", "complaint")), S("wait") };
+            Assert.AreEqual("introduce_self", TrainingPaths.Next(path, new List<LogEntry>(), out int i0).Verb);
+            Assert.AreEqual(1, i0);
+            var log = new List<LogEntry> { Did("introduce_self"), Did("wait"), Did("ask", new Dictionary<string, string> { { "topic", "complaint" } }) };
+            var next = TrainingPaths.Next(path, log, out int i);
+            Assert.AreEqual("wait", next.Verb, "the second wait is still to do");
+            Assert.AreEqual(4, i);
+            log.Add(Did("wait"));
+            Assert.IsNull(TrainingPaths.Next(path, log, out _), "the whole path is done");
+        }
+
+        [Test]
+        public void A_step_takes_the_most_specific_button_and_says_what_is_left_for_the_form()
+        {
+            var item = S("checklist_item", ("phase", "sign_in"), ("item", "sign_in.04"), ("response", "yes"));
+            var button = TrainingPaths.Button(item, Catalogue);
+            StringAssert.Contains("pulse oximeter", button.Label);
+            Assert.AreEqual("answer “Yes”", TrainingPaths.FormWords(item, button));
+            var vte = S("assess_vte", ("items", "age_over_60:no,bmi_over_30:yes"));
+            StringAssert.Contains("“Yes” for Bmi over 30", TrainingPaths.FormWords(vte, TrainingPaths.Button(vte, Catalogue)));
+            var abx = S("document_treatment", ("treatment", "TR-ABX-S2"));
+            StringAssert.Contains("Broad antibiotics", TrainingPaths.FormWords(abx, TrainingPaths.Button(abx, Catalogue)), "the tablet's own words, not the id");
+        }
+
         [Test]
         public void The_panel_takes_the_nearest_clear_spot_between_the_eyes_and_the_entity()
         {

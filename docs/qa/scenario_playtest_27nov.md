@@ -48,3 +48,22 @@ Full PlayMode run with the fixes: 370 passed, 9 failed, 3 skipped, 1 inconclusiv
 Editor-only, not a bug in the APK: "Place review panels on Play" was switched on in this PC's Editor settings (a review tool that puts every unplaced panel around the player); switched off for this test.
 
 Examination mode: correct — no arrow, no board, no going back.
+
+## Guided runs, 28 Nov (Unity Editor, `GuidedRun` QA tool)
+
+Training: the tool did only what the guidance line said (forms filled with what the line names; waited when it said wait); 4 s of simulated time per press.
+
+| Case | Result |
+|---|---|
+| VAR-S1-A, C, D, J (gallbladder, full path 92-97 steps) | A 100 passed, no refusals, no corrections |
+| VAR-S2-F, G, PC, PD (appendix, full path 77-86 steps) | A 100 passed, no refusals, no corrections |
+| VAR-S1-E, H, PB, VAR-S2-B, D (stop/redirect cases, 15-17 steps) | A 100 passed |
+| VAR-S1-G (fasting breach, postpone) | **Content issue**: the recorded correct run itself scores F 0 ("postponed unnecessarily") with end state SAFE_BUT_DELAYED |
+| STK-S1-D, STK-S2-B, VAR-S1-B | Not startable in training (not approved for practice) |
+| SC-21 (no recorded path, goal guidance) | Guided through identity, history, fasting, examination; the ASA grade now comes from the case file; VTE, tests and the final decision still need a reviewed path |
+
+Examination (recorded correct run, then submit): VAR-S1-A A 100 passed, VAR-S2-F A 100 passed; no arrow, no board, neutral text.
+
+Found and fixed on the way: Murphy's test and the airway items were never named (the examination goal could not close); results not back, a medicine not given yet and a colleague answering a WHO item are now "wait" lines (pressing a WHO item early twice stops the case); form choices use the tablet's own words; the readiness decision no longer comes before the tests.
+
+Still open: a reviewed path for the 32 SC cases (or training draws only cases with a path); VAR-S1-G scoring.

@@ -305,6 +305,24 @@ namespace ProcSense.VR.Flow
         /// The panel's words during a case (play test 27 Nov: "Prepare the patient for theatre, then submit them" gave no direction). In training: the next step as an instruction and where
         /// it is done, from the same board the arrow follows; in the examination the neutral sentence (no order is revealed).
         /// </summary>
+        /// <summary>The part of the preparation a tablet tab belongs to, and in one line why it matters, for a beginner.</summary>
+        public static (string part, string why) Section(string tab)
+        {
+            switch (tab)
+            {
+                case "admission": return ("check who the patient is", "Two identifiers and the allergies are checked before anything else is done.");
+                case "ask": return ("take the history", "The history finds the problems that change the plan, and the fasting times.");
+                case "assess": return ("observations, examination and risk", "Baseline signs, the examination and the risk scores tell the anaesthetist how fit the patient is.");
+                case "orders": return ("order tests", "Only the tests this patient needs: each one costs time.");
+                case "results": return ("read the results", "An ordered result is only useful once it has been read.");
+                case "treat": return ("treatment and waiting", "Some results and treatments need time before the next step.");
+                case "consent": return ("consent", "The patient has to understand the operation, its risks and the alternatives before signing.");
+                case "checklist": return ("checklists before theatre", "The ward and WHO checklists catch the errors that harm patients in theatre.");
+                case "handover": return ("decision and handover", "The decision and the handover follow from what was found.");
+                default: return ("", "");
+            }
+        }
+
         public string NextStepText()
         {
             const string neutral = "Prepare the patient for theatre, then submit them.";
@@ -312,7 +330,13 @@ namespace ProcSense.VR.Flow
             if (_flow.Mode != SessionMode.Practice || !ProcSense.VR.Bridge.ModeGate.PracticeAids) return neutral;
             var guided = ProcSense.VR.UI.Training.GuidedPractice.Instance;
             string id = guided != null ? guided.Current : "";
-            if (string.IsNullOrEmpty(id)) return ProcSense.VR.UI.Training.TrainingBoardText.AllDone;
+            if (string.IsNullOrEmpty(id)) return arrow != null && arrow.Line.Length > 0 ? arrow.Line : ProcSense.VR.UI.Training.TrainingBoardText.AllDone;   // a case's path goes on after its goals
+            // a case with a whole correct path: the part of the work the next button belongs to, what to do, and why that part matters
+            if (ProcSense.VR.UI.Training.GuidanceArrow.PathCount > 0 && arrow != null && arrow.Line.Length > 0)
+            {
+                var (part, reason) = Section(ProcSense.VR.UI.Training.GuidanceArrow.NextTab);
+                return (part.Length > 0 ? "Now: " + part + "\n" : "") + arrow.Line + (reason.Length > 0 ? "\nWhy: " + reason : "");
+            }
             // the goal being worked on, the one action to do now, and why it matters (Quest test 27 Nov: "I don't understand what to do")
             var entry = guided.Guide?.Find(id);
             string goal = entry != null ? "Goal: " + entry.Label + "\n" : "";

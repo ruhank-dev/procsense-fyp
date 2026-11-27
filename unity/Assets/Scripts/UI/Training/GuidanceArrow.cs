@@ -35,6 +35,31 @@ namespace ProcSense.VR.UI.Training
         public string Line { get; private set; } = "";
         /// <summary>The catalogue entry the trainee should press next (the contextual panel highlights it); empty when none.</summary>
         public static string NextEntryId { get; private set; } = "";
+        /// <summary>The form choice the guidance names for that entry (region or item, and its value); empty when it names none.</summary>
+        /// <summary>Everything the form of that entry should hold, as the guidance names it (the path step's parameters); empty when nothing.</summary>
+        public static Dictionary<string, string> NextParams { get; private set; } = new Dictionary<string, string>();
+        /// <summary>True when the next step must wait for a colleague (the trainee should press nothing yet).</summary>
+        public static bool NextWait { get; private set; }
+        /// <summary>The engine's reason for the wait (ITEM_OUT_OF_ORDER: a colleague answers first; NOT_GIVEN: the medicine is being given; NOT_READY: the result is not back).</summary>
+        public static string NextWaitReason { get; private set; } = "";
+        /// <summary>Why the engine would refuse the next step now, in words; empty when it would accept it.</summary>
+        public static string NextBlocked { get; private set; } = "";
+        /// <summary>The tablet tab of the next button ("ask", "consent", …), for the section the board shows.</summary>
+        public static string NextTab => NextEntryId.Contains(".") ? NextEntryId.Substring(0, NextEntryId.IndexOf('.')) : "";
+        /// <summary>Where the trainee stands on the case's correct path (1-based) and its length; 0 when the case has none.</summary>
+        public static int PathIndex, PathCount;
+        /// <summary>The cases' correct paths (content); tests may set their own.</summary>
+        public TrainingPaths Paths = TrainingPaths.Current;
+
+        private static string TestName(string id)
+        {
+            var host = ProcSense.VR.Bridge.SimulationHost.Instance;
+            var def = host?.InvestigationCatalogue.FirstOrDefault(t => t.Id == id);
+            return def != null && !string.IsNullOrEmpty(def.Label) ? def.Label : TrainingBoardText.Words(id);
+        }
+
+        public static string NextChoiceKey { get; private set; } = "";
+        public static string NextChoice { get; private set; } = "";
         public bool ArrowShown => _arrow != null && _arrow.activeSelf;
         public bool MarkerShown => _marker != null && _marker.activeSelf;
 
@@ -149,14 +174,67 @@ namespace ProcSense.VR.UI.Training
             try { head = Head?.Invoke(); } catch (Exception) { }   // a head that no longer exists means no arrow, never an error every frame
             bool on = GameSettings.Current.guidanceArrow && ModeGate.PracticeAids && (Playing?.Invoke() ?? false) && head != null;
             string objective = on ? Objective?.Invoke() ?? "" : "";
-            if (string.IsNullOrEmpty(objective)) { Target = null; TargetType = ""; Line = ""; NextEntryId = ""; Show(false, false); return; }
+            var hostNow = ProcSense.VR.Bridge.SimulationHost.Instance;
+            var log = hostNow?.Session?.Log?.Entries;
+            // the case's whole correct path when it has one (Quest test 27 Nov: a beginner has to be led through every step, not only the goals)
+            string caseId = hostNow?.Session?.Case.Id ?? "";
+            var path = on ? Paths?.For(caseId) : null;
+            var pathStep = path != null ? TrainingPaths.Next(path, log, out PathIndex) : null;
+            PathCount = path?.Count ?? 0;
+            if (path != null && pathStep == null) objective = "";   // the whole path is done: only the submission is left
+            if (string.IsNullOrEmpty(objective) && pathStep == null)
+            {
+                Target = null; TargetType = ""; NextEntryId = ""; NextParams = new Dictionary<string, string>();
+                Line = on && path != null ? "Next · the patient: everything is done. Point at the patient and choose “Submit patient to OT”." : "";
+                if (_label != null) _label.text = Line;
+                Show(false, false);
+                if (Line.Length > 0) { _labelCanvas.gameObject.SetActive(true); PlaceLine(head); }
+                return;
+            }
             if (Guide == null) { try { Guide = TrainingGuide.Load(ProcSense.VR.Content.UnityContentReader.ForThisPlatform()); } catch (Exception) { } }
             if (Catalogue == null) { try { Catalogue = InteractionCatalogue.Current; } catch (Exception) { } }
             var step = Guide?.Find(objective);
             TargetType = EntityFor(step, Catalogue) ?? "";
             // Quest test 27 Nov: one action at a time. The step's next action not yet done, and who carries that button.
-            var log = ProcSense.VR.Bridge.SimulationHost.Instance?.Session?.Log?.Entries;
             var next = TrainingBoardText.NextAction(Guide, objective, Catalogue, log, out int index, out int count);
+            // the examination goals: the next region or check this case still hides, named on the form
+            ProcSense.Core.Content.CaseFile file = null;
+            try { if (hostNow?.Session != null && hostNow.Content != null) hostNow.Content.CaseFiles.TryGetValue(caseId, out file); } catch (Exception) { }
+            var exam = TrainingBoardText.ExamNext(objective, file, Catalogue, log, out string choiceKey, out string choice);
+            if (exam != null) { next = exam; index = count = 0; }
+            string formWords = choice.Length > 0 ? "pick “" + TrainingBoardText.Words(choice) + "”" : "";
+            // a case with no recorded path: the ASA grade the case expects, with its reason (SC-21 left the beginner at "fill in the form")
+            if (exam == null && objective == "G-RISK-ASA" && file?.Risk?.Asa != null && next != null && next.Verb == "assess_risk")
+            {
+                var asa = file.Risk.Asa;
+                choiceKey = "asa"; choice = asa.Min.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                formWords = "pick ASA grade “" + choice + "”" + (asa.Emergency ? " and tick “Emergency”" : "") + " (" + asa.Why.TrimEnd('.') + ")";
+            }
+            NextParams = new Dictionary<string, string>();
+            if (choiceKey.Length > 0) NextParams[choiceKey] = choice;
+            if (choiceKey == "asa" && file?.Risk?.Asa != null && file.Risk.Asa.Emergency) NextParams["emergency"] = "true";
+            var pathButton = TrainingPaths.Button(pathStep, Catalogue);
+            NextWait = false; NextBlocked = ""; NextWaitReason = "";
+            if (pathButton != null)
+            {
+                next = pathButton; exam = null; index = count = 0;
+                NextParams = new Dictionary<string, string>(pathStep.Params);
+                formWords = TrainingPaths.FormWords(pathStep, pathButton, TestName);
+                // Quest test 27 Nov: never show a button the engine would refuse now. A colleague answering the checklist item before it is a wait (pressing early counts as a skipped
+                // item, twice stops the case); any other refusal is said in words.
+                try
+                {
+                    var check = hostNow.Session.Check(new ProcSense.Core.Actions.SimAction(pathStep.Verb, "patient", ProcSense.Core.Actions.Channel.Vr, new Dictionary<string, string>(pathStep.Params)));
+                    if (!check.Accepted)
+                    {
+                        NextWaitReason = check.Reason;
+                        if (check.Reason == "ITEM_OUT_OF_ORDER" || check.Reason == "NOT_GIVEN" || check.Reason == "NOT_READY") NextWait = true;   // only time is missing
+                        else NextBlocked = HintTexts.Readable(check.Reason);
+                    }
+                }
+                catch (Exception) { }
+            }
+            NextChoiceKey = choiceKey; NextChoice = choice;
             NextEntryId = next?.Id ?? "";
             if (next != null && Catalogue != null)
                 foreach (var ent in Catalogue.Entities.Values)
@@ -167,24 +245,42 @@ namespace ProcSense.VR.UI.Training
             {
                 string label = "“" + Regex.Replace(next.Label, @"\s*\((tablet|on the tablet)\)", "").TrimEnd('.', '…', ' ') + "”";
                 bool panelOpen = ContextPanel.Open != null && ContextPanel.Open.Entity != null && ContextPanel.Open.Entity.EntityType == TargetType;   // the patient has several pointable parts
-                string detail = TrainingBoardText.Detail(Guide, objective, next, Catalogue);
-                string form = (next.HasForm ? ", then fill in the form on the tablet" : "") + (detail.Length > 0 ? " (" + detail + ")" : "");
-                what = (count > 1 ? "action " + index + " of " + count + ": " : "")
+                string detail = exam != null || pathButton != null ? "" : TrainingBoardText.Detail(Guide, objective, next, Catalogue);
+                string form = (next.HasForm ? (formWords.Length > 0 ? ", then on the tablet form " + (formWords.StartsWith("pick") || formWords.StartsWith("answer") ? "" : "pick ") + formWords : ", then fill in the form on the tablet") : "")
+                              + (detail.Length > 0 ? " (" + detail + ")" : "");
+                if (pathButton != null && next.Verb == "time_skip") form = ": let " + (pathStep.Params.TryGetValue("minutes", out var m) ? m + " minutes" : "time") + " pass while the results come back";
+                what = (pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : count > 1 ? "action " + index + " of " + count + ": " : "")
                        + (panelOpen ? "choose " + label + form + "."
                           : Target != null ? "point at " + Who(TargetType) + " and pull the trigger, then choose " + label + form + "."
                           : "open the tablet (wrist button) and choose " + label + form + ".");
+                if (NextWait)
+                {
+                    string prefix = pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : "";
+                    what = prefix + (NextWaitReason == "NOT_GIVEN"
+                            ? "wait: the nurse is giving the medicine. When it has been given, choose " + label + ". (To wait less, open the tablet and choose “Let time pass”.)"
+                            : NextWaitReason == "NOT_READY"
+                            ? "wait: the result is not back yet. Open the tablet and choose “Let time pass”, then choose " + label + "."
+                            : "wait a moment and do not press anything: " + Who(TargetType) + " is answering the checklist item before " + label + ".");
+                }
+                else if (NextBlocked.Length > 0) what += " (Not yet: " + NextBlocked + ")";
             }
             // Where it is done when nobody of that kind is in the room (play test 27 Nov: no nurse stands in the bay): ward checklist lines on the ward checklist board, anything else on the tablet.
             string where = Who(TargetType);
             TargetPoint = Target != null ? Target.PanelAnchor : null;
             if (TargetPoint == null && TargetType.Length > 0)
             {
-                bool wardLine = objective.StartsWith("ward.") || (step != null && (step.Section ?? "").Contains("ward"));
+                bool wardLine = objective.StartsWith("ward.") || (step != null && (step.Section ?? "").Contains("ward")) || (next != null && (next.Verb == "tick_ward_item" || next.Verb == "sign_ward_checklist"));
                 var board = wardLine ? FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>() : null;
                 if (board != null && board.isActiveAndEnabled)
                 {
                     TargetPoint = board.transform; where = "the ward checklist board";
                     if (next == null && step != null) what = "walk to the board on the wall and tick “" + step.Label.TrimEnd('.', ' ') + "”.";
+                    else if (next != null)
+                    {
+                        string item = Regex.Replace(next.Label, @"^\s*Tick:\s*", "").TrimEnd('.', ' ');
+                        what = (pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : "")
+                               + (next.Verb == "sign_ward_checklist" ? "walk to the board on the wall and sign the ward checklist." : "walk to the board on the wall and tick “" + item + "”.");
+                    }
                 }
                 else { var tablet = FindAnyObjectByType<ProcSense.VR.Views.TabletView>(); if (tablet != null) { TargetPoint = tablet.transform; where = "the tablet (wrist button)"; } }
             }
