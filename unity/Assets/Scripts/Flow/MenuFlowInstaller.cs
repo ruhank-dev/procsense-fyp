@@ -15,7 +15,7 @@ namespace ProcSense.VR.Flow
     /// </summary>
     public sealed class MenuFlowInstaller : MonoBehaviour
     {
-        public const float Distance = 1.5f;
+        public const float Distance = 1.5f, PlayingDistance = 1.45f, PlayingBelowEyes = .62f, LowerEdge = .4f;
 
         /// <summary>Test hook: a seed source (default is a random one per scenario).</summary>
         public static Func<ulong> SeedSource { get; set; }
@@ -25,6 +25,7 @@ namespace ProcSense.VR.Flow
 
         private GameObject _panelRoot;
         private MenuPhase _placedFor = (MenuPhase)(-1);
+        private ProcSense.VR.Boot.RoomLoader _rooms;
         private readonly System.Random _random = new System.Random();
 
         private void Update() => Install();
@@ -56,7 +57,9 @@ namespace ProcSense.VR.Flow
                 if (FindAnyObjectByType<ProcSense.VR.Interaction.InteractableBinder>() == null) { var ib = new GameObject("Interactable binder"); ib.AddComponent<ProcSense.VR.Interaction.InteractableBinder>(); ib.AddComponent<ProcSense.VR.Interaction.InteractableSelector>(); ib.AddComponent<ProcSense.VR.Interaction.VoiceModeMenus>(); }   // selection (P3-CTX-03), voice mode hides the menus (P3-VOX-03)   // people, equipment and records can be pointed at (P3-CTX-02)
                 if (FindAnyObjectByType<ProcSense.VR.UI.Training.GuidedPractice>() == null)   // training: steps in order, a wrong step goes back to the last correct one, and an arrow to the next (Quest test 23 Nov)
                 { var guide = new GameObject("Guided practice"); guide.AddComponent<ProcSense.VR.UI.Training.GuidedPractice>(); guide.AddComponent<ProcSense.VR.UI.Training.GuidanceArrow>(); }
-                ProcSense.VR.Audio.SoundPlayer.Ensure();                                                 // music, stings, kit and feedback sounds (P3-SND-04/05, P3-MNU-10)
+                if (FindAnyObjectByType<PhasePanels>() == null) new GameObject("Phase panels").AddComponent<PhasePanels>();   // outside a case only the menu shows (play test 27 Nov)
+                ProcSense.VR.Views.RelaxedStanceScanner.Ensure();                                        // standing staff: arms at the sides, hands open (play test 27 Nov)
+                ProcSense.VR.Audio.SoundPlayer.Ensure();                                                // music, stings, kit and feedback sounds (P3-SND-04/05, P3-MNU-10)
                 if (FindAnyObjectByType<ProcSense.VR.UI.Training.CompletionFeedback>() == null) new GameObject("Completion feedback").AddComponent<ProcSense.VR.UI.Training.CompletionFeedback>();   // tick or toast per completed goal (P3-TRN-05)
                 ProcSense.VR.Auth.ServiceStatus.Ensure();                                                 // polls the laptop (P3-NET-08)
                 var chip = new GameObject("Connection chip");                                             // the status chip above the menu (P3-UIX-11)
@@ -67,6 +70,9 @@ namespace ProcSense.VR.Flow
                 Flow.SignedIn();                                     // sign-in finished before this object was made; the consent step (if any) comes next
                 Place();
             }
+            // play test 27 Nov: right after sign-in the menu floated in empty sky while the rooms were still loading; it waits for them, then is placed in the room
+            var rooms = _rooms != null ? _rooms : (_rooms = FindAnyObjectByType<ProcSense.VR.Boot.RoomLoader>());
+            if (rooms != null && rooms.Busy) { if (_panelRoot != null && _panelRoot.activeSelf) _panelRoot.SetActive(false); _placedFor = (MenuPhase)(-1); return true; }
             if (_placedFor != Flow.Phase) Place();
             return true;
         }
@@ -97,9 +103,19 @@ namespace ProcSense.VR.Flow
             var forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
             if (forward.sqrMagnitude < 1e-4f) forward = Vector3.forward;
             forward.Normalize();
-            // while the patient is being prepared the panel steps to the left so the bay stays visible
-            if (Flow.Phase == MenuPhase.Playing) forward = Quaternion.Euler(0f, -35f, 0f) * forward;
-            var pos = cam.transform.position + forward * ClearDistance(cam.transform.position, forward, Distance);
+            if (Flow.Phase == MenuPhase.Playing)
+            {
+                // During a case the panel is a low dashboard straight ahead, tilted to face the eyes: a glance down reads it and the bay stays in view. (It used to step 35° to the
+                // left, which put it half off screen and over the hint panel: play test 27 Nov.)
+                var low = cam.transform.position + forward * ClearDistance(cam.transform.position, forward, PlayingDistance);
+                low.y = cam.transform.position.y - PlayingBelowEyes;
+                _panelRoot.transform.SetPositionAndRotation(low, Quaternion.LookRotation(low - cam.transform.position, Vector3.up));
+                _panelRoot.SetActive(true);
+                return;
+            }
+            // play test 27 Nov: the results panel stood in the bed and the patient's feet came through it. Its lower edge is checked too, not only the eye line.
+            float clear = Mathf.Min(ClearDistance(cam.transform.position, forward, Distance), ClearDistance(cam.transform.position + Vector3.down * LowerEdge, forward, Distance, gap: .4f));   // a wider gap: the feet and the bedding stand out of the patient's collider
+            var pos = cam.transform.position + forward * clear;
             pos.y = cam.transform.position.y - 0.1f;
             _panelRoot.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(forward, Vector3.up));
             _panelRoot.SetActive(Flow.Phase != MenuPhase.Login);

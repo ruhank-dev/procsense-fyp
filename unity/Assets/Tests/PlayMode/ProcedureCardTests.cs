@@ -51,7 +51,7 @@ namespace ProcSense.Tests.PlayMode
         public void Training_shows_both_procedures_with_their_counts_and_wording()
         {
             Assert.IsTrue(_panel.Click("TRAINING MODE"));
-            foreach (var (name, procedure) in new[] { ("Gallbladder removal", "cholecystectomy"), ("Appendectomy", "appendicectomy") })
+            foreach (var (name, procedure) in new[] { ("Gallbladder removal", "cholecystectomy"), ("Appendix removal", "appendicectomy") })
             {
                 var card = Card(name);
                 string text = card.GetComponentInChildren<TMP_Text>().text;
@@ -68,7 +68,7 @@ namespace ProcSense.Tests.PlayMode
         public void An_empty_pool_shows_a_disabled_card_with_the_reason()
         {
             Assert.IsTrue(_panel.Click("TEST / EXAMINATION MODE"));
-            foreach (var (name, procedure) in new[] { ("Gallbladder removal", "cholecystectomy"), ("Appendectomy", "appendicectomy") })
+            foreach (var (name, procedure) in new[] { ("Gallbladder removal", "cholecystectomy"), ("Appendix removal", "appendicectomy") })
             {
                 var card = Card(name);
                 bool empty = _flow.CaseCount(SessionMode.Assessment, procedure) == 0;

@@ -55,9 +55,9 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [TestCase(SessionMode.Practice, "Gallbladder removal", "cholecystectomy")]
-        [TestCase(SessionMode.Practice, "Appendectomy", "appendicectomy")]
+        [TestCase(SessionMode.Practice, "Appendix removal", "appendicectomy")]
         [TestCase(SessionMode.Assessment, "Gallbladder removal", "cholecystectomy")]
-        [TestCase(SessionMode.Assessment, "Appendectomy", "appendicectomy")]
+        [TestCase(SessionMode.Assessment, "Appendix removal", "appendicectomy")]
         public void From_the_menu_to_the_bay(SessionMode mode, string card, string procedure)
         {
             Assert.IsTrue(_panel.Click("Continue (signed in)"));

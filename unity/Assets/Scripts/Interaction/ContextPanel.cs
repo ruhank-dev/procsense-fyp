@@ -123,7 +123,14 @@ namespace ProcSense.VR.Interaction
             if (this != null) Destroy(gameObject);
         }
 
-        private void OnDestroy() { if (Open == this) Open = null; }
+        private void OnDestroy() { if (Open == this) Open = null; SimFeedback.Default.Raised -= OnFeedback; }
+
+        // Play test 27 Nov: a greyed action stayed greyed after its prerequisite was done another way (the physical wristband, the tablet, voice). Any accepted action anywhere
+        // redraws the open panel once, on the next frame (several actions in one frame make one redraw).
+        private bool _redrawQueued;
+        private void OnEnable() => SimFeedback.Default.Raised += OnFeedback;
+        private void OnDisable() => SimFeedback.Default.Raised -= OnFeedback;
+        private void OnFeedback(SimFeedbackEvent e) { if (e.Kind == FeedbackKind.ActionAccepted) _redrawQueued = true; }
 
         public void Place()
         {
@@ -136,6 +143,7 @@ namespace ProcSense.VR.Interaction
 
         private void Update()
         {
+            if (_redrawQueued && _body != null) { _redrawQueued = false; Redraw(); }
             if (Entity == null || !Entity.isActiveAndEnabled) { Close(); return; }   // the entity left (another room, the patient taken to CT)
             var head = HeadSource?.Invoke();
             if (head == null) return;

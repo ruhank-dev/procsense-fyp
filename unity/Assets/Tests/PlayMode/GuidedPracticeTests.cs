@@ -165,7 +165,8 @@ namespace ProcSense.Tests.PlayMode
                 Assert.AreEqual("patient", arrow.TargetType);
                 Assert.AreEqual(patient.GetComponent<Interactable>(), arrow.Target);
                 Assert.IsTrue(arrow.ArrowShown && arrow.MarkerShown);
-                StringAssert.StartsWith("Next: ", arrow.Line);
+                StringAssert.StartsWith("Next · the patient: ", arrow.Line);
+                StringAssert.Contains("confirm identity", arrow.Line.ToLowerInvariant(), "an instruction, not the outcome");
                 StringAssert.Contains("the patient", arrow.Line);
 
                 _head.transform.position = new Vector3(2.5f, 1.6f, 2.5f);                    // arrived

@@ -12,7 +12,7 @@ namespace ProcSense.VR.Audio
     {
         public const float MinSeconds = 2f;
         public Transform Follow;
-        public Vector3 Offset = new Vector3(0f, -0.32f, 0.9f);          // below eye level, 0.9 m ahead
+        public Vector3 Offset = new Vector3(0f, -0.2f, 1.0f);           // just below eye level, 1 m ahead: above the in-case dashboard and the lower half of a pop-up panel (play test 27 Nov)
 
         public string Text => _text != null ? _text.text : "";
         public bool Showing => _left > 0f;

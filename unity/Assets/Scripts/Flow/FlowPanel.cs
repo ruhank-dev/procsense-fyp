@@ -258,7 +258,7 @@ namespace ProcSense.VR.Flow
             _title.text = training ? "Training: choose the surgery" : "Examination: choose the surgery";
             _body.text = "You prepare the patient for the operation; you do not perform it. A random valid patient is drawn for the surgery you choose.";
             ProcedureCard(0, "Gallbladder removal", "Laparoscopic cholecystectomy", "cholecystectomy", training);
-            ProcedureCard(1, "Appendectomy", "Appendicectomy", "appendicectomy", training);
+            ProcedureCard(1, "Appendix removal", "Appendicectomy", "appendicectomy", training);   // plain name like "Gallbladder removal"; one spelling of the operation (play test 27 Nov)
             if (training) Slot(2, "Level: " + _flow.Level, () => _flow.SetLevel(NextLevel(_flow.Level)));   // P3-MNU-05: every level Core defines, in order
             if (training) Slot(4, _flow.Source == ProcSense.Core.Flow.CaseSource.Generated ? "Cases: generated" : "Cases: authored",   // P3-SCN-06: training may play a generated scenario
                                () => _flow.SetSource(_flow.Source == ProcSense.Core.Flow.CaseSource.Generated ? ProcSense.Core.Flow.CaseSource.Authored : ProcSense.Core.Flow.CaseSource.Generated));
@@ -301,13 +301,39 @@ namespace ProcSense.VR.Flow
         /// <summary>A short, readable code for a seed (its last six digits, grouped) for the trainee to quote; the full seed stays in the log and on the results (Quest test 23 Nov).</summary>
         public static string ShortCode(ulong seed) { var s = (seed % 1000000UL).ToString("D6"); return s.Substring(0, 3) + "-" + s.Substring(3); }
 
+        /// <summary>
+        /// The panel's words during a case (play test 27 Nov: "Prepare the patient for theatre, then submit them" gave no direction). In training: the next step as an instruction and where
+        /// it is done, from the same board the arrow follows; in the examination the neutral sentence (no order is revealed).
+        /// </summary>
+        public string NextStepText()
+        {
+            const string neutral = "Prepare the patient for theatre, then submit them.";
+            var arrow = FindAnyObjectByType<ProcSense.VR.UI.Training.GuidanceArrow>();
+            if (_flow.Mode != SessionMode.Practice || !ProcSense.VR.Bridge.ModeGate.PracticeAids) return neutral;
+            var guided = ProcSense.VR.UI.Training.GuidedPractice.Instance;
+            string id = guided != null ? guided.Current : "";
+            if (string.IsNullOrEmpty(id)) return ProcSense.VR.UI.Training.TrainingBoardText.AllDone;
+            if (arrow != null && arrow.Line.Length > 0) return arrow.Line;
+            return "Next: " + ProcSense.VR.UI.Training.TrainingBoardText.Instruction(guided.Guide, id, guided.CurrentLabel);
+        }
+
+        private float _nextRedraw;
+        private void Update()
+        {
+            // the next step changes as the trainee works, without a change of screen: refresh the words twice a second while a case is played
+            if (_flow == null || _flow.Phase != MenuPhase.Playing || Time.unscaledTime < _nextRedraw) return;
+            _nextRedraw = Time.unscaledTime + .5f;
+            var host = _flow.Host;
+            if (host != null && host.Session != null && HintPanel.Live(host.Session) == null) { var t = NextStepText(); if (_body.text != t) _body.text = t; }
+        }
+
         private void DrawPlaying()
         {
             var host = _flow.Host;
             var last = host != null && host.Session != null ? HintPanel.Live(host.Session) : null;   // a hint about a finished step is not shown
             int used = host != null && host.Session != null ? host.Session.Hints.Count : 0;
             _title.text = "Patient preparation";
-            _body.text = last == null ? "Prepare the patient for theatre, then submit them." : "Hint " + used + " of " + host.Session.HintLimit + ": " + last.Text;
+            _body.text = last == null ? NextStepText() : "Hint " + used + " of " + host.Session.HintLimit + ": " + last.Text;
             Slot(0, "Hint", () => _flow.Hint());
             if (_flow.SubmitArmed)
             {

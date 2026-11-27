@@ -87,11 +87,14 @@ namespace ProcSense.VR.UI.Training
                 if (section.Steps.Count > 0) m.Sections.Add(section);
             }
 
+            // The next thing the trainee can DO (play test 27 Nov): an open goal, then a ward checklist line not yet ticked and verified, then a goal still waiting for something. The
+            // engine's scenario stages (S1.05 Investigations, S1.18 Deterioration branches …) are progress markers that close on engine events, not actions, so they are never "next":
+            // choosing them sent the trainee back to "Investigations" after the readiness decision.
             var next = m.AllSteps.FirstOrDefault(r => r.Kind == "goal" && r.State == "open")
-                       ?? m.AllSteps.FirstOrDefault(r => r.State == "active")
-                       ?? m.AllSteps.FirstOrDefault(r => r.State == "open" || r.State == "waiting");
+                       ?? m.AllSteps.FirstOrDefault(r => r.Kind == "ward_item" && r.State == "open")
+                       ?? m.AllSteps.FirstOrDefault(r => r.Kind == "goal" && r.State == "waiting");
             m.ObjectiveId = next?.Id ?? "";
-            m.Objective = next != null ? next.Label : "Everything on the board is done: hand the patient over or submit when ready.";
+            m.Objective = next != null ? next.Label : AllDone;
 
             int goalsDone = o.Goals.Count(g => g.State == "complete"), goals = o.Goals.Count;
             int done = m.AllSteps.Count(r => r.State == "done"), counted = m.AllSteps.Count(r => r.State != "not_needed");
@@ -102,6 +105,23 @@ namespace ProcSense.VR.UI.Training
             else if (!string.IsNullOrEmpty(o.Hint)) m.Feedback = o.Hint;
             m.Blocked = (o.Unavailable ?? new UnavailableAction[0]).Select(u => u.Message).Where(t => t.Length > 0).Distinct().ToList();
             return m;
+        }
+
+        public const string AllDone = "Everything at the bedside is done: submit the patient to theatre when you are ready.";
+
+        /// <summary>
+        /// What to DO for a step, as one instruction (play test 27 Nov: "Next: Identity confirmed" named the outcome, not the action): the guide's menu how-to without its tablet-tab prefix
+        /// and the "(tablet)" notes ("Ask name and date of birth, read wristband, open notes, then confirm identity."), or the step's label when the guide has no how-to.
+        /// </summary>
+        public static string Instruction(TrainingGuide guide, string stepId, string fallback = "")
+        {
+            var e = guide?.Find(stepId);
+            string how = e?.HowMenu ?? "";
+            if (how.Length == 0) return string.IsNullOrEmpty(fallback) ? e?.Label ?? stepId ?? "" : fallback;
+            how = System.Text.RegularExpressions.Regex.Replace(how, @"^\s*[A-Za-z ]+? tab:\s*", "");
+            how = System.Text.RegularExpressions.Regex.Replace(how, @"\s*\((tablet|on the tablet)\)", "");
+            how = how.Trim();
+            return how.Length > 0 ? char.ToUpperInvariant(how[0]) + how.Substring(1) : e.Label;
         }
 
         /// <summary>The how-to of a step in the input mode the trainee uses ("menu" or "voice"), with its explanation.</summary>
