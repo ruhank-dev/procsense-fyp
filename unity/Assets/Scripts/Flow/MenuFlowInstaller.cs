@@ -27,6 +27,8 @@ namespace ProcSense.VR.Flow
         private MenuPhase _placedFor = (MenuPhase)(-1);
         private ProcSense.VR.Boot.RoomLoader _rooms;
         private bool _roomsLoading;
+        private Vector3 _placedFromHead;
+        public const float FollowAfter = 1.5f, PlayingScale = .8f;
         private readonly System.Random _random = new System.Random();
 
         private void Update() => Install();
@@ -77,6 +79,8 @@ namespace ProcSense.VR.Flow
             bool loading = rooms != null && rooms.Busy;
             if (_roomsLoading && !loading) _placedFor = (MenuPhase)(-1);
             _roomsLoading = loading;
+            // during a case the card comes along when the trainee has walked away from where it was put (Quest test 27 Nov: "they don't move with the trainee")
+            if (Flow.Phase == MenuPhase.Playing && Camera.main != null && Vector3.ProjectOnPlane(Camera.main.transform.position - _placedFromHead, Vector3.up).magnitude > FollowAfter) _placedFor = (MenuPhase)(-1);
             if (_placedFor != Flow.Phase) Place();
             return true;
         }
@@ -92,6 +96,32 @@ namespace ProcSense.VR.Flow
         /// How far in front of the eyes a panel can stand: the wanted distance, or just in front of the first wall, curtain or cupboard on the way (never nearer than 0.6 m), so world geometry never
         /// covers a menu (Quest test 23 Nov: the results panel behind the bay curtain). Triggers are ignored.
         /// </summary>
+        /// <summary>The game-flow card's own canvas (not the hint panel's or the status chip's).</summary>
+        private Canvas MainCanvas()
+        {
+            Canvas best = null; float area = 0f;
+            foreach (var c in _panelRoot.GetComponentsInChildren<Canvas>())
+            {
+                if (!c.isRootCanvas || c.transform.parent == null || c.GetComponentInParent<HintPanel>() != null || c.GetComponentInParent<ProcSense.VR.UI.Kit.ConnectionChip>() != null) continue;
+                var r = ((RectTransform)c.transform).rect; float a = r.width * r.height * c.transform.lossyScale.x * c.transform.lossyScale.y;
+                if (a > area) { area = a; best = c; }
+            }
+            return best;
+        }
+
+        /// <summary>True when a panel of this half-size at this spot touches a collider, or a collider stands between the eyes and its centre or lower corners.</summary>
+        public static bool Blocked(Vector3 head, Vector3 centre, Quaternion rot, Vector3 half)
+        {
+            if (Physics.CheckBox(centre, half, rot, ~0, QueryTriggerInteraction.Ignore)) return true;
+            foreach (var k in new[] { Vector3.zero, new Vector3(-.9f, -.9f, 0f), new Vector3(.9f, -.9f, 0f), new Vector3(0f, -.9f, 0f), new Vector3(-.9f, .9f, 0f), new Vector3(.9f, .9f, 0f) })
+            {
+                var point = centre + rot * Vector3.Scale(k, half);
+                var ray = point - head;
+                if (Physics.Raycast(head, ray.normalized, ray.magnitude, ~0, QueryTriggerInteraction.Ignore)) return true;
+            }
+            return false;
+        }
+
         public static float ClearDistance(Vector3 eyes, Vector3 forward, float wanted, float nearest = .6f, float gap = .12f)
         {
             if (Physics.Raycast(eyes, forward, out var hit, wanted + gap, ~0, QueryTriggerInteraction.Ignore)) return Mathf.Max(nearest, hit.distance - gap);
@@ -107,18 +137,47 @@ namespace ProcSense.VR.Flow
             var forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
             if (forward.sqrMagnitude < 1e-4f) forward = Vector3.forward;
             forward.Normalize();
+            _placedFromHead = cam.transform.position;
             if (Flow.Phase == MenuPhase.Playing)
             {
-                // During a case the panel is a low dashboard straight ahead, tilted to face the eyes: a glance down reads it and the bay stays in view. (It used to step 35° to the
-                // left, which put it half off screen and over the hint panel: play test 27 Nov.)
-                var low = cam.transform.position + forward * ClearDistance(cam.transform.position, forward, PlayingDistance);
-                low.y = cam.transform.position.y - PlayingBelowEyes;
-                _panelRoot.transform.SetPositionAndRotation(low, Quaternion.LookRotation(low - cam.transform.position, Vector3.up));
+                // During a case the panel is a low dashboard ahead, tilted to face the eyes. Quest test 27 Nov: it stood inside the bed and the over-bed table. A spot is used only when
+                // the whole panel is clear of colliders and nothing stands between the eyes and it: from 1.1 m ahead towards the eyes, then higher, then to either side.
                 _panelRoot.SetActive(true);
+                _panelRoot.transform.localScale = Vector3.one * PlayingScale;   // smaller during a case: it has to fit beside a bed
+                var head = cam.transform.position;
+                var canvas = MainCanvas();
+                Vector3 centreOffset = Vector3.zero, half = new Vector3(.55f, .38f, .03f);
+                if (canvas != null)
+                {
+                    var c = new Vector3[4]; ((RectTransform)canvas.transform).GetWorldCorners(c);
+                    var centre = (c[0] + c[2]) / 2f;
+                    centreOffset = Quaternion.Inverse(_panelRoot.transform.rotation) * (centre - _panelRoot.transform.position);
+                    half = new Vector3(Vector3.Distance(c[0], c[3]) / 2f, Vector3.Distance(c[0], c[1]) / 2f, .03f);
+                }
+                // ahead first; at a bedside where everything ahead is bed, turned a quarter to either side, then behind
+                foreach (float turn in new[] { 0f, 50f, -50f, 100f, -100f, 180f })
+                {
+                    var dir = Quaternion.Euler(0f, turn, 0f) * forward;
+                    var side = Vector3.Cross(Vector3.up, dir);
+                    foreach (float below in new[] { .45f, .35f, .25f, .15f, .05f })
+                        foreach (float d in new[] { 1.1f, .95f, .8f, .7f, .6f })
+                            foreach (float s in new[] { 0f, .3f, -.3f, .55f, -.55f })
+                            {
+                                var spot = head + dir * d + side * s; spot.y = head.y - below;
+                                var rot = Quaternion.LookRotation(spot - head, Vector3.up);
+                                if (Blocked(head, spot, rot, half)) continue;
+                                _panelRoot.transform.SetPositionAndRotation(spot - rot * centreOffset, rot);
+                                return;
+                            }
+                }
+                var low = head + forward * ClearDistance(head, forward, PlayingDistance);   // nothing clear (a cramped corner): the old dashboard spot
+                low.y = head.y - PlayingBelowEyes;
+                _panelRoot.transform.SetPositionAndRotation(low, Quaternion.LookRotation(low - head, Vector3.up));
                 return;
             }
             // play test 27 Nov: the results panel stood in the bed and the patient's feet came through it. Its lower edge is checked too, not only the eye line.
             float clear = Mathf.Min(ClearDistance(cam.transform.position, forward, Distance), ClearDistance(cam.transform.position + Vector3.down * LowerEdge, forward, Distance, gap: .4f));   // a wider gap: the feet and the bedding stand out of the patient's collider
+            _panelRoot.transform.localScale = Vector3.one;
             var pos = cam.transform.position + forward * clear;
             pos.y = cam.transform.position.y - 0.1f;
             _panelRoot.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(forward, Vector3.up));

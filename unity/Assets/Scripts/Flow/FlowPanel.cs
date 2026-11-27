@@ -313,8 +313,12 @@ namespace ProcSense.VR.Flow
             var guided = ProcSense.VR.UI.Training.GuidedPractice.Instance;
             string id = guided != null ? guided.Current : "";
             if (string.IsNullOrEmpty(id)) return ProcSense.VR.UI.Training.TrainingBoardText.AllDone;
-            if (arrow != null && arrow.Line.Length > 0) return arrow.Line;
-            return "Next: " + ProcSense.VR.UI.Training.TrainingBoardText.Instruction(guided.Guide, id, guided.CurrentLabel);
+            // the goal being worked on, the one action to do now, and why it matters (Quest test 27 Nov: "I don't understand what to do")
+            var entry = guided.Guide?.Find(id);
+            string goal = entry != null ? "Goal: " + entry.Label + "\n" : "";
+            string why = entry != null && !string.IsNullOrEmpty(entry.Explanation) ? "\nWhy: " + entry.Explanation : "";
+            string now = arrow != null && arrow.Line.Length > 0 ? arrow.Line : "Next: " + ProcSense.VR.UI.Training.TrainingBoardText.Instruction(guided.Guide, id, guided.CurrentLabel);
+            return goal + now + why;
         }
 
         private float _nextRedraw;

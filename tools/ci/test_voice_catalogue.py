@@ -20,11 +20,19 @@ class VoiceCatalogue(unittest.TestCase):
             self.assertTrue(l["event"], l["id"])
 
     def test_the_seventeen_p0_cases_each_have_their_patient_lines(self):
-        self.assertEqual(len(self.doc["cases"]), 17)
+        golden = {p.name[: -len("_correct.actions.json")] for p in (catalogue.ROOT / "tests" / "golden").glob("*_correct.actions.json") if "-" in p.name and p.name[0].isupper()}
+        self.assertEqual(len(golden), 17)
+        self.assertTrue(golden <= set(self.doc["cases"]))
         for case in self.doc["cases"]:
             ids = {l["id"] for l in self.doc["lines"] if l.get("case") == case}
             self.assertIn(f"PAT-{case}-IDENTITY", ids)
             self.assertIn(f"PAT-{case}-COMPLAINT", ids)
+
+    def test_every_case_the_menu_can_draw_has_a_patient_voice(self):
+        # Quest test 27 Nov 2026: the SC cases were drawable but silent
+        drawable = {c["id"] for c in json.loads((catalogue.CONTENT / "ui" / "case_catalogue.json").read_text(encoding="utf-8"))["cases"]}
+        for case in drawable:
+            self.assertIn(f"PAT-{case}-IDENTITY", {l["id"] for l in self.doc["lines"] if l.get("case") == case}, case)
 
     def test_the_nurse_has_a_line_for_every_wristband_step_and_outcome(self):
         nurse = [l for l in self.doc["lines"] if l["id"].startswith("NUR-WRISTBAND")]

@@ -50,6 +50,48 @@ namespace ProcSense.VR.Interaction
 
         public static float? PhysicsWall(Vector3 from, Vector3 dir, float max) =>
             Physics.Raycast(from, dir, out var h, max, ~0, QueryTriggerInteraction.Ignore) ? h.distance : (float?)null;
+
+        /// <summary>The panel's size in metres (the canvas is 640 x 760 at 0.9 mm a pixel).</summary>
+        public static Vector2 WorldSize = new Vector2(.58f, .68f);
+
+        /// <summary>
+        /// Quest test 27 Nov: at the bedside the panel stood inside the patient and the bed, and the controller ray hit the patient before the lower buttons (clicking the patient closes the
+        /// panel, so a press "did nothing"). The panel now stands between the eyes and the entity, at eye-to-chest height, and a spot is used only when the whole panel is clear of every
+        /// collider and nothing stands between the eyes and it. Candidates go from the comfortable spot towards the eyes, then to either side, then higher; the nearest clear one wins, and
+        /// <see cref="Place"/>'s spot is kept only if none is clear. <paramref name="blocked"/> tests a panel at a position and rotation (physics in the game, anything in tests).
+        /// </summary>
+        public static (Vector3 position, Quaternion rotation) PlaceClear(Vector3 anchor, Vector3 head, Func<Vector3, Quaternion, bool> blocked)
+        {
+            var toAnchor = Vector3.ProjectOnPlane(anchor - head, Vector3.up);
+            if (toAnchor.sqrMagnitude < 1e-4f) toAnchor = Vector3.forward;
+            var dir = toAnchor.normalized;
+            var side = Vector3.Cross(Vector3.up, dir);
+            float baseHeight = Mathf.Clamp(head.y - .12f, MinHeight + .1f, MaxHeight);
+            foreach (float up in new[] { 0f, .12f, .24f })
+                foreach (float d in new[] { .8f, .7f, .6f, .5f })
+                    foreach (float s in new[] { .15f, -.15f, .35f, -.35f, 0f })
+                    {
+                        var p = new Vector3(head.x, baseHeight + up, head.z) + dir * d + side * s;
+                        var face = Vector3.ProjectOnPlane(p - head, Vector3.up);
+                        var rot = Quaternion.LookRotation(face.sqrMagnitude < 1e-4f ? dir : face.normalized, Vector3.up);
+                        if (blocked == null || !blocked(p, rot)) return (p, rot);
+                    }
+            return Place(anchor, head, PhysicsWall);
+        }
+
+        /// <summary>True when a panel at this spot would touch a collider, or a collider stands between the eyes and its centre or corners (the game's test for <see cref="PlaceClear"/>).</summary>
+        public static Func<Vector3, Quaternion, bool> PhysicsBlocked(Vector3 head) => (p, rot) =>
+        {
+            var half = new Vector3(WorldSize.x / 2f, WorldSize.y / 2f, .03f);
+            if (Physics.CheckBox(p, half, rot, ~0, QueryTriggerInteraction.Ignore)) return true;
+            foreach (var corner in new[] { Vector3.zero, new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0), new Vector3(0, -1, 0) })
+            {
+                var point = p + rot * Vector3.Scale(corner, new Vector3(half.x * .9f, half.y * .9f, 0f));
+                var ray = point - head;
+                if (Physics.Raycast(head, ray.normalized, ray.magnitude, ~0, QueryTriggerInteraction.Ignore)) return true;
+            }
+            return false;
+        };
     }
 
     /// <summary>One action row as the panel shows it.</summary>
@@ -136,7 +178,9 @@ namespace ProcSense.VR.Interaction
         {
             var head = HeadSource?.Invoke();
             if (head == null || Entity == null) return;
-            var (pos, rot) = PanelPlacement.Place(Entity.PanelAnchor.position, head.position, Application.isPlaying ? PanelPlacement.PhysicsWall : (Func<Vector3, Vector3, float, float?>)null);
+            var (pos, rot) = Application.isPlaying
+                ? PanelPlacement.PlaceClear(Entity.PanelAnchor.position, head.position, PanelPlacement.PhysicsBlocked(head.position))
+                : PanelPlacement.Place(Entity.PanelAnchor.position, head.position);
             transform.SetPositionAndRotation(pos, rot);
             OpenedFrom = head.position;
         }
@@ -170,6 +214,15 @@ namespace ProcSense.VR.Interaction
             _body.anchoredPosition = Vector2.zero;
             _body.sizeDelta = new Vector2(Width, Height);
             _status = Kit.Text(t, "Status", "", new Vector2(24, Height - 56), new Vector2(Width - 48, 40), TextStyle.Caption, UiTheme.Current.HintText);
+            // training: open on the group and page that hold the action the guidance asks for next
+            string wanted = ModeGate.PracticeAids ? ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId : "";
+            if (entity != null && !string.IsNullOrEmpty(wanted))
+                for (int g = 0; g < entity.Groups.Count; g++)
+                {
+                    var ids = entity.Groups[g].Entries.Where(_catalogue.Entries.ContainsKey).ToList();
+                    int at = ids.IndexOf(wanted);
+                    if (at >= 0) { Group = g; Page = at / PerPage; break; }
+                }
             Redraw();
         }
 
@@ -231,7 +284,10 @@ namespace ProcSense.VR.Interaction
             }
             string icon = UiIcons.Names.Contains(entry.Icon) ? entry.Icon : null;
             string label = entry.Label + (entry.HasForm ? " …" : "") + (row.Available || string.IsNullOrEmpty(row.Reason) ? "" : "\n<size=16>" + row.Reason + "</size>");
-            row.Button = Kit.Button(_body, label, new Vector2(24, y), new Vector2(Width - 48, 64), ButtonKind.Secondary, icon, () => Press(row));
+            // training: the action the guidance asks for next stands out (Quest test 27 Nov: step by step)
+            bool next = ModeGate.PracticeAids && entry.Id == ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId;
+            if (next) label = "▶ " + label + "  (next)";
+            row.Button = Kit.Button(_body, label, new Vector2(24, y), new Vector2(Width - 48, 64), next ? ButtonKind.Primary : ButtonKind.Secondary, icon, () => Press(row));
             row.Button.name = "Button " + entry.Id;
             row.Button.interactable = row.Available;
             if (!entry.HasForm) row.Button.gameObject.AddComponent<ContextButtonEmitter>().ConfigureParams(entry.Verb, entry.Params);

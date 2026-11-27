@@ -33,6 +33,8 @@ namespace ProcSense.VR.UI.Training
         public Transform TargetPoint { get; private set; }
         public string TargetType { get; private set; } = "";
         public string Line { get; private set; } = "";
+        /// <summary>The catalogue entry the trainee should press next (the contextual panel highlights it); empty when none.</summary>
+        public static string NextEntryId { get; private set; } = "";
         public bool ArrowShown => _arrow != null && _arrow.activeSelf;
         public bool MarkerShown => _marker != null && _marker.activeSelf;
 
@@ -147,13 +149,31 @@ namespace ProcSense.VR.UI.Training
             try { head = Head?.Invoke(); } catch (Exception) { }   // a head that no longer exists means no arrow, never an error every frame
             bool on = GameSettings.Current.guidanceArrow && ModeGate.PracticeAids && (Playing?.Invoke() ?? false) && head != null;
             string objective = on ? Objective?.Invoke() ?? "" : "";
-            if (string.IsNullOrEmpty(objective)) { Target = null; TargetType = ""; Line = ""; Show(false, false); return; }
+            if (string.IsNullOrEmpty(objective)) { Target = null; TargetType = ""; Line = ""; NextEntryId = ""; Show(false, false); return; }
             if (Guide == null) { try { Guide = TrainingGuide.Load(ProcSense.VR.Content.UnityContentReader.ForThisPlatform()); } catch (Exception) { } }
             if (Catalogue == null) { try { Catalogue = InteractionCatalogue.Current; } catch (Exception) { } }
             var step = Guide?.Find(objective);
             TargetType = EntityFor(step, Catalogue) ?? "";
+            // Quest test 27 Nov: one action at a time. The step's next action not yet done, and who carries that button.
+            var log = ProcSense.VR.Bridge.SimulationHost.Instance?.Session?.Log?.Entries;
+            var next = TrainingBoardText.NextAction(Guide, objective, Catalogue, log, out int index, out int count);
+            NextEntryId = next?.Id ?? "";
+            if (next != null && Catalogue != null)
+                foreach (var ent in Catalogue.Entities.Values)
+                    if (ent.Groups.Any(g => g.Entries.Contains(next.Id))) { TargetType = ent.Id; break; }
             Target = TargetType.Length > 0 ? Nearest(TargetType, head.position, Interactable.All) : null;
             string what = TrainingBoardText.Instruction(Guide, objective, step != null ? step.Label : objective);   // what to DO, not the outcome (play test 27 Nov)
+            if (next != null)
+            {
+                string label = "“" + Regex.Replace(next.Label, @"\s*\((tablet|on the tablet)\)", "").TrimEnd('.', '…', ' ') + "”";
+                bool panelOpen = ContextPanel.Open != null && ContextPanel.Open.Entity != null && ContextPanel.Open.Entity.EntityType == TargetType;   // the patient has several pointable parts
+                string detail = TrainingBoardText.Detail(Guide, objective, next, Catalogue);
+                string form = (next.HasForm ? ", then fill in the form on the tablet" : "") + (detail.Length > 0 ? " (" + detail + ")" : "");
+                what = (count > 1 ? "action " + index + " of " + count + ": " : "")
+                       + (panelOpen ? "choose " + label + form + "."
+                          : Target != null ? "point at " + Who(TargetType) + " and pull the trigger, then choose " + label + form + "."
+                          : "open the tablet (wrist button) and choose " + label + form + ".");
+            }
             // Where it is done when nobody of that kind is in the room (play test 27 Nov: no nurse stands in the bay): ward checklist lines on the ward checklist board, anything else on the tablet.
             string where = Who(TargetType);
             TargetPoint = Target != null ? Target.PanelAnchor : null;
@@ -161,7 +181,11 @@ namespace ProcSense.VR.UI.Training
             {
                 bool wardLine = objective.StartsWith("ward.") || (step != null && (step.Section ?? "").Contains("ward"));
                 var board = wardLine ? FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>() : null;
-                if (board != null && board.isActiveAndEnabled) { TargetPoint = board.transform; where = "the ward checklist board"; }
+                if (board != null && board.isActiveAndEnabled)
+                {
+                    TargetPoint = board.transform; where = "the ward checklist board";
+                    if (next == null && step != null) what = "walk to the board on the wall and tick “" + step.Label.TrimEnd('.', ' ') + "”.";
+                }
                 else { var tablet = FindAnyObjectByType<ProcSense.VR.Views.TabletView>(); if (tablet != null) { TargetPoint = tablet.transform; where = "the tablet (wrist button)"; } }
             }
             Line = "Next" + (where.Length > 0 ? " · " + where : "") + ": " + what;
@@ -170,7 +194,7 @@ namespace ProcSense.VR.UI.Training
 
             var to = TargetPoint.position;
             float distance = Vector3.ProjectOnPlane(to - head.position, Vector3.up).magnitude;
-            bool arrived = distance < ArriveMetres || (Target != null && ContextPanel.Open != null && ContextPanel.Open.Entity == Target);
+            bool arrived = distance < ArriveMetres || (Target != null && ContextPanel.Open != null && ContextPanel.Open.Entity != null && ContextPanel.Open.Entity.EntityType == TargetType);
             Show(!arrived, true);
             _marker.transform.position = to + Vector3.up * (MarkerAbove + Mathf.Sin(time * 3f) * .04f);
             _marker.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.ProjectOnPlane(head.position - to, Vector3.up).normalized + Vector3.forward * 1e-3f);

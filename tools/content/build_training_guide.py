@@ -31,7 +31,8 @@ GOAL_SECTION = {"G-S1-IDENTITY": "identity", "G-S1-ALLERGY": "identity", "G-S1-R
 
 # goal id -> (menu how-to, voice example sentence, explanation)
 GOALS = {
-    "G-S1-IDENTITY": ("Admission tab: Ask name and date of birth, Read wristband (tablet), Open notes, then Confirm identity.", "Can you tell me your full name and date of birth?", "Two identifiers must agree before anything else is done."),
+    # Introduce yourself comes first: the engine counts asking for identity before it as a slip (Quest test 27 Nov: the step-by-step guidance led straight into it)
+    "G-S1-IDENTITY": ("Admission tab: Introduce yourself, Ask name and date of birth, Read wristband (tablet), Open notes, then Confirm identity.", "Can you tell me your full name and date of birth?", "Two identifiers must agree before anything else is done."),
     "G-S1-ALLERGY": ("Admission tab: Ask about allergies.", "Do you have any allergies, and what happened when you had a reaction?", "An unrecorded allergy is a common avoidable harm."),
     "G-S1-REASON": ("Admission tab: Ask why they are here.", "What operation are you here for today?", "The patient's own account must match the booking."),
     "G-S1-ADULT": ("Admission tab: Ask about home support.", "Is there an adult who can take you home and stay with you tonight?", "Day-case discharge needs a responsible adult."),

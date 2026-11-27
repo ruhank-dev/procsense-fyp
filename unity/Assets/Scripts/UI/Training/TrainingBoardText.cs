@@ -90,9 +90,12 @@ namespace ProcSense.VR.UI.Training
             // The next thing the trainee can DO (play test 27 Nov): an open goal, then a ward checklist line not yet ticked and verified, then a goal still waiting for something. The
             // engine's scenario stages (S1.05 Investigations, S1.18 Deterioration branches …) are progress markers that close on engine events, not actions, so they are never "next":
             // choosing them sent the trainee back to "Investigations" after the readiness decision.
-            var next = m.AllSteps.FirstOrDefault(r => r.Kind == "goal" && r.State == "open")
+            // Goals in the guide's walkthrough order, not the board's section order (Quest test 27 Nov: fasting, step 2 of the walkthrough, came after the examination and the ASA grade);
+            // an emergency escalation, when the engine opens one, comes before everything.
+            int Rank(BoardStep r) => r.Id == "G-SENIOR-NOW" ? -1 : guide.Find(r.Id)?.Order ?? int.MaxValue;
+            var next = m.AllSteps.Where(r => r.Kind == "goal" && r.State == "open").OrderBy(Rank).FirstOrDefault()
                        ?? m.AllSteps.FirstOrDefault(r => r.Kind == "ward_item" && r.State == "open")
-                       ?? m.AllSteps.FirstOrDefault(r => r.Kind == "goal" && r.State == "waiting");
+                       ?? m.AllSteps.Where(r => r.Kind == "goal" && r.State == "waiting").OrderBy(Rank).FirstOrDefault();
             m.ObjectiveId = next?.Id ?? "";
             m.Objective = next != null ? next.Label : AllDone;
 
@@ -122,6 +125,77 @@ namespace ProcSense.VR.UI.Training
             how = System.Text.RegularExpressions.Regex.Replace(how, @"\s*\((tablet|on the tablet)\)", "");
             how = how.Trim();
             return how.Length > 0 ? char.ToUpperInvariant(how[0]) + how.Substring(1) : e.Label;
+        }
+
+        /// <summary>
+        /// The actions a step's how-to names, in order, as catalogue entries ("Ask name and date of birth, Read wristband, Open notes, then Confirm identity" gives four). Fragments that name no
+        /// catalogue button are left out. Quest test 27 Nov: the trainee wanted one action at a time, not the whole sentence.
+        /// </summary>
+        public static List<ProcSense.VR.Interaction.CatalogueEntry> Actions(TrainingGuide guide, string stepId, ProcSense.VR.Interaction.InteractionCatalogue catalogue)
+        {
+            var list = new List<ProcSense.VR.Interaction.CatalogueEntry>();
+            var e = guide?.Find(stepId);
+            if (e == null || catalogue == null || string.IsNullOrEmpty(e.HowMenu)) return list;
+            var tab = System.Text.RegularExpressions.Regex.Match(e.HowMenu, @"^\s*([A-Za-z ]+?) tab").Groups[1].Value.Trim().ToLowerInvariant();
+            string how = Plain(System.Text.RegularExpressions.Regex.Replace(e.HowMenu, @"^\s*[A-Za-z ]+? tab:\s*", ""));
+            // every button whose label appears in the sentence, in the order the sentence names them; the step's own tab first, a longer label before one it contains
+            var found = new List<(int at, int end, ProcSense.VR.Interaction.CatalogueEntry entry)>();
+            foreach (var x in catalogue.Entries.Values.OrderByDescending(x => x.Tab == tab).ThenByDescending(x => Plain(x.Label).Length))
+            {
+                string label = Plain(x.Label);
+                if (label.Length < 4) continue;
+                int at = how.IndexOf(label, System.StringComparison.OrdinalIgnoreCase);
+                if (at < 0 || found.Any(f => at < f.end && f.at < at + label.Length)) continue;   // overlaps a label already found
+                found.Add((at, at + label.Length, x));
+            }
+            list.AddRange(found.OrderBy(f => f.at).Select(f => f.entry));
+            return list;
+        }
+
+        /// <summary>
+        /// What the how-to says about an action after naming it, up to the next action it names ("Examine, region by region, starting away from the painful area" gives "region by region,
+        /// starting away from the painful area"; "Order a test, only those this patient needs" gives "only those this patient needs"). Empty when it says nothing more.
+        /// </summary>
+        public static string Detail(TrainingGuide guide, string stepId, ProcSense.VR.Interaction.CatalogueEntry action, ProcSense.VR.Interaction.InteractionCatalogue catalogue)
+        {
+            var e = guide?.Find(stepId);
+            if (e == null || action == null || string.IsNullOrEmpty(e.HowMenu)) return "";
+            string how = Plain(System.Text.RegularExpressions.Regex.Replace(e.HowMenu, @"^\s*[A-Za-z ]+? tab:\s*", ""));
+            string label = Plain(action.Label);
+            int at = how.IndexOf(label, System.StringComparison.OrdinalIgnoreCase);
+            if (at < 0) return "";
+            string rest = how.Substring(at + label.Length);
+            int stop = rest.Length;
+            foreach (var other in Actions(guide, stepId, catalogue))
+            {
+                if (other == action) continue;
+                int o = rest.IndexOf(Plain(other.Label), System.StringComparison.OrdinalIgnoreCase);
+                if (o >= 0 && o < stop) stop = o;
+            }
+            rest = rest.Substring(0, stop);
+            rest = System.Text.RegularExpressions.Regex.Replace(rest, @"^[\s,;:?]+|[\s,;]*(then|and)?[\s,;(]*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim().TrimEnd(')', '.');
+            return rest.Length > 2 ? rest : "";
+        }
+
+        /// <summary>A label or how-to without "(tablet)" notes, the trailing dot or ellipsis, and doubled spaces.</summary>
+        private static string Plain(string s) =>
+            System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(s ?? "", @"\s*\((tablet|on the tablet)\)", ""), @"\s+", " ").Trim().TrimEnd('.', '…', ' ');
+
+        /// <summary>True when the session log already holds an accepted action with this entry's verb and parameters.</summary>
+        public static bool Done(ProcSense.VR.Interaction.CatalogueEntry entry, IEnumerable<ProcSense.Core.Logging.LogEntry> log) =>
+            log != null && log.Any(l => l.Accepted && l.Verb == entry.Verb && entry.Params.All(p => l.Params != null && l.Params.TryGetValue(p.Key, out var v) && v == p.Value));
+
+        /// <summary>The next action of a step: the first named action not yet done (null when the how-to names none, or all are done). <paramref name="index"/> and <paramref name="count"/> say where it stands.</summary>
+        public static ProcSense.VR.Interaction.CatalogueEntry NextAction(TrainingGuide guide, string stepId, ProcSense.VR.Interaction.InteractionCatalogue catalogue,
+                                                                        IEnumerable<ProcSense.Core.Logging.LogEntry> log, out int index, out int count)
+        {
+            var actions = Actions(guide, stepId, catalogue);
+            count = actions.Count; index = 0;
+            for (int i = 0; i < actions.Count; i++) if (!Done(actions[i], log)) { index = i + 1; return actions[i]; }
+            // every named action has been done once but the step is still open: an action made through a form is done again with another choice (examine region by region, view each
+            // result, order each test), so it stays the next action until the engine closes the step
+            for (int i = actions.Count - 1; i >= 0; i--) if (actions[i].HasForm) { index = i + 1; return actions[i]; }
+            return null;
         }
 
         /// <summary>The how-to of a step in the input mode the trainee uses ("menu" or "voice"), with its explanation.</summary>
