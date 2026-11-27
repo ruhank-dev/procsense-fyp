@@ -33,7 +33,13 @@ MEDICINE_SPEAKER = {"confirm": "clinician", "confirm_allergy_caution": "clinicia
 
 
 def p0_cases() -> list[str]:
-    return sorted(p.name[: -len("_correct.actions.json")] for p in (ROOT / "tests" / "golden").glob("*_correct.actions.json") if "-" in p.name and p.name[0].isupper())
+    """Every case a trainee can be given a voice for: the cases with a golden run, and every case the menu can draw (content/ui/case_catalogue.json). Quest test of 27 Nov 2026: the 32 SC cases
+    were drawable but had no patient line, so the patient said nothing in about half the draws."""
+    golden = {p.name[: -len("_correct.actions.json")] for p in (ROOT / "tests" / "golden").glob("*_correct.actions.json") if "-" in p.name and p.name[0].isupper()}
+    catalogue = CONTENT / "ui" / "case_catalogue.json"
+    drawable = {c["id"] for c in json.loads(catalogue.read_text(encoding="utf-8"))["cases"]} if catalogue.exists() else set()
+    has_answers = {c for c in drawable if (CONTENT / "cases" / f"{c}.json").exists() or (CONTENT / "case_files" / f"{c}.json").exists()}
+    return sorted(golden | has_answers)
 
 
 def load(rel: str) -> dict:

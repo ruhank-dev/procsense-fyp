@@ -26,6 +26,7 @@ namespace ProcSense.VR.Flow
         private GameObject _panelRoot;
         private MenuPhase _placedFor = (MenuPhase)(-1);
         private ProcSense.VR.Boot.RoomLoader _rooms;
+        private bool _roomsLoading;
         private readonly System.Random _random = new System.Random();
 
         private void Update() => Install();
@@ -70,9 +71,12 @@ namespace ProcSense.VR.Flow
                 Flow.SignedIn();                                     // sign-in finished before this object was made; the consent step (if any) comes next
                 Place();
             }
-            // play test 27 Nov: right after sign-in the menu floated in empty sky while the rooms were still loading; it waits for them, then is placed in the room
+            // While the rooms are still loading the trainee is moved to the bay when they finish, so the menu is placed again in front of them at that moment (Quest test 27 Nov: the menus stayed
+            // behind in the hallway). The panel is never switched off for this: switching it off stopped the consent request it was running and left "Checking your privacy answers" for ever.
             var rooms = _rooms != null ? _rooms : (_rooms = FindAnyObjectByType<ProcSense.VR.Boot.RoomLoader>());
-            if (rooms != null && rooms.Busy) { if (_panelRoot != null && _panelRoot.activeSelf) _panelRoot.SetActive(false); _placedFor = (MenuPhase)(-1); return true; }
+            bool loading = rooms != null && rooms.Busy;
+            if (_roomsLoading && !loading) _placedFor = (MenuPhase)(-1);
+            _roomsLoading = loading;
             if (_placedFor != Flow.Phase) Place();
             return true;
         }
