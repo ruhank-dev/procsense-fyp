@@ -131,6 +131,7 @@ namespace ProcSense.VR.Views
             var input = go.AddComponent<TMP_InputField>();
             input.textViewport = areaRect;
             input.textComponent = text;
+            if (Application.isPlaying) WorldKeyboard.Attach(input);   // the headset has no keyboard of its own for these (Quest test 28 Nov: the minutes could not be typed)
             return input;
         }
 

@@ -28,7 +28,10 @@ namespace ProcSense.VR.Flow
         private ProcSense.VR.Boot.RoomLoader _rooms;
         private bool _roomsLoading;
         private Vector3 _placedFromHead;
-        public const float FollowAfter = 1.5f, PlayingScale = .8f;
+        public const float PlayingScale = .8f;
+        private string _placedInRoom = "";
+        /// <summary>The grip handle of the menu (Quest test 28 Nov: "let me move the menus myself").</summary>
+        public ProcSense.VR.UI.Kit.PanelGrab Grab { get; private set; }
         private readonly System.Random _random = new System.Random();
 
         private void Update() => Install();
@@ -47,7 +50,9 @@ namespace ProcSense.VR.Flow
                 _panelRoot.transform.SetParent(transform, false);
                 Panel = _panelRoot.AddComponent<FlowPanel>();
                 Panel.Build(Flow, _panelRoot.transform);
-                Flow.Changed += () => _placedFor = (MenuPhase)(-1);
+                // Quest test 28 Nov: "don't let the menus move with me". A change inside the same phase (a hint, the submit confirmation, a message) leaves the card where it is; a new phase places it.
+                Flow.Changed += () => { if (Flow.Phase != _placedFor) _placedFor = (MenuPhase)(-1); };
+                Grab = _panelRoot.AddComponent<ProcSense.VR.UI.Kit.PanelGrab>();
                 var pause = _panelRoot.AddComponent<PauseMenu>();          // the pause menu on the controller's menu button (P3-MNU-08)
                 pause.Flow = Flow;
                 _panelRoot.AddComponent<FlowTransitions>().Attach(Flow, Panel);   // dip to dark on a new case, dim on the results (P3-ANI-10)
@@ -79,8 +84,8 @@ namespace ProcSense.VR.Flow
             bool loading = rooms != null && rooms.Busy;
             if (_roomsLoading && !loading) _placedFor = (MenuPhase)(-1);
             _roomsLoading = loading;
-            // during a case the card comes along when the trainee has walked away from where it was put (Quest test 27 Nov: "they don't move with the trainee")
-            if (Flow.Phase == MenuPhase.Playing && Camera.main != null && Vector3.ProjectOnPlane(Camera.main.transform.position - _placedFromHead, Vector3.up).magnitude > FollowAfter) _placedFor = (MenuPhase)(-1);
+            // Quest test 28 Nov: the card stays where it was put (or where the trainee moved it with the grip) while they walk about the room, and comes along when they go into another room.
+            if (rooms != null && !loading && _placedInRoom.Length > 0 && rooms.CurrentRoom != _placedInRoom && (Grab == null || !Grab.Held)) _placedFor = (MenuPhase)(-1);
             if (_placedFor != Flow.Phase) Place();
             return true;
         }
@@ -138,6 +143,8 @@ namespace ProcSense.VR.Flow
             if (forward.sqrMagnitude < 1e-4f) forward = Vector3.forward;
             forward.Normalize();
             _placedFromHead = cam.transform.position;
+            _placedInRoom = _rooms != null ? _rooms.CurrentRoom : "";
+            if (Grab != null) { Grab.Drop(); Grab.MovedByHand = false; }
             if (Flow.Phase == MenuPhase.Playing)
             {
                 // During a case the panel is a low dashboard ahead, tilted to face the eyes. Quest test 27 Nov: it stood inside the bed and the over-bed table. A spot is used only when

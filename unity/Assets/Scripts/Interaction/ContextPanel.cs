@@ -155,6 +155,7 @@ namespace ProcSense.VR.Interaction
             Open = p;
             p.Build();
             p.Place();
+            go.AddComponent<ProcSense.VR.UI.Kit.PanelGrab>();   // the grip moves it (Quest test 28 Nov)
             p.React(ProcSense.VR.Views.CharacterReactions.State.Addressed, 3f);   // the person turns to the trainee (P3-ANI-04)
             return p;
         }
@@ -193,7 +194,7 @@ namespace ProcSense.VR.Interaction
             if (head == null) return;
             // Quest test 23 Nov: a panel that followed the trainee into other rooms. It belongs to its entity: walking away from it, or through a wall from it, closes it.
             if (TooFar(head.position, Entity.PanelAnchor.position)) { Close(); return; }
-            if (Vector3.ProjectOnPlane(head.position - OpenedFrom, Vector3.up).magnitude > PanelPlacement.FollowAfter) Place();
+            // Quest test 28 Nov: "don't let the menus move with me": the panel stays beside its entity (or where the trainee put it with the grip); walking off closes it.
         }
 
         /// <summary>True when the trainee has walked away from the entity (more than <see cref="PanelPlacement.CloseBeyond"/> metres on the floor; leaving the room always is).</summary>
@@ -276,7 +277,7 @@ namespace ProcSense.VR.Interaction
             {
                 try
                 {
-                    var check = host.Session.Check(new SimAction(entry.Verb, "patient", Channel.Vr, new Dictionary<string, string>(entry.Params)));
+                    var check = ProcSense.VR.Bridge.CheckCache.Check(host.Session, new SimAction(entry.Verb, "patient", Channel.Vr, new Dictionary<string, string>(entry.Params)));
                     row.Available = check.Accepted;
                     row.Reason = check.Accepted ? "" : HintTexts.Readable(check.Reason);
                 }
@@ -286,7 +287,7 @@ namespace ProcSense.VR.Interaction
             string label = entry.Label + (entry.HasForm ? " …" : "") + (row.Available || string.IsNullOrEmpty(row.Reason) ? "" : "\n<size=16>" + row.Reason + "</size>");
             // training: the action the guidance asks for next stands out (Quest test 27 Nov: step by step)
             bool next = ModeGate.PracticeAids && entry.Id == ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId;
-            if (next) label = "▶ " + label + "  (next)";
+            if (next) label = "<b>NEXT:</b> " + label;   // "▶" is not in the menu font: the Quest showed an empty box (simulator test 28 Nov)
             row.Button = Kit.Button(_body, label, new Vector2(24, y), new Vector2(Width - 48, 64), next ? ButtonKind.Primary : ButtonKind.Secondary, icon, () => Press(row));
             row.Button.name = "Button " + entry.Id;
             row.Button.interactable = row.Available;

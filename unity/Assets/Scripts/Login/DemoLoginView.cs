@@ -84,7 +84,7 @@ namespace ProcSense.VR.Login
             var graphic = panel.GetComponent<UnityEngine.UI.Graphic>();
             if (graphic == null) return;
             graphic.raycastTarget = true;
-            _instant = panel.gameObject.GetComponent<UnityEngine.UI.Button>() ?? panel.gameObject.AddComponent<UnityEngine.UI.Button>();
+            _instant = panel.gameObject.GetComponent<UnityEngine.UI.Button>(); if (_instant == null) _instant = panel.gameObject.AddComponent<UnityEngine.UI.Button>();
             _instant.targetGraphic = graphic;
             var colors = _instant.colors;
             colors.normalColor = Color.white; colors.highlightedColor = colors.selectedColor = new Color(.86f, .95f, .92f);

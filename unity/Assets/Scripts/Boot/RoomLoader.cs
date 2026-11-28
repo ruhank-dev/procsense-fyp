@@ -62,12 +62,8 @@ namespace ProcSense.VR.Boot
                 var anchor = anchors.FirstOrDefault(a => a.FromRoom == "Default") ?? anchors.FirstOrDefault();
                 if (anchor != null)
                 {
-                    var controller = _rig.GetComponent<CharacterController>();
-                    controller.enabled = false;
-                    _rig.transform.position = anchor.transform.position;
-                    _rig.transform.rotation = anchor.transform.rotation;
-                    controller.enabled = true;
-                    Physics.SyncTransforms();
+                    _start = anchor.transform;
+                    PutHeadAt(anchor.transform);
                 }
             }
             _initializing = false;
@@ -76,8 +72,64 @@ namespace ProcSense.VR.Boot
             UpdateLighting();
         }
 
+        // ---- the start point and the play area (Quest test 28 Nov 2026: "sometimes I spawn outside the room") ----
+
+        /// <summary>Seconds the eyes may be outside every room before the trainee is brought back to the start point (a doorway or leaning through a wall is shorter).</summary>
+        public const float OutsideFor = 1.5f;
+        /// <summary>How far past a room's walls still counts as in it (doorways between rooms, a head leaning out).</summary>
+        public const float WallSlack = .35f;
+        private Transform _start;
+        private float _outsideSince = -1f;
+        public int ResetsToStart { get; private set; }
+
+        /// <summary>
+        /// Puts the rig so that the trainee's head (not the rig's centre) stands on the anchor, facing its way. The headset reports where the person stands in their own play area; that offset was
+        /// added on top of the anchor, so a trainee standing a metre or two from the centre of their guardian started that far off, sometimes through a wall.
+        /// </summary>
+        public void PutHeadAt(Transform anchor)
+        {
+            if (_rig == null || anchor == null) return;
+            var controller = _rig.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            _rig.transform.rotation = Quaternion.Euler(0, anchor.eulerAngles.y, 0);
+            if (_rig.Camera != null)
+            {
+                float yaw = anchor.eulerAngles.y - _rig.Camera.transform.eulerAngles.y;
+                _rig.transform.Rotate(0, yaw, 0, Space.World);
+                var offset = Vector3.ProjectOnPlane(_rig.Camera.transform.position - _rig.transform.position, Vector3.up);
+                _rig.transform.position = anchor.position - offset;
+            }
+            else _rig.transform.position = anchor.position;
+            if (controller != null) controller.enabled = true;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>True when the point is inside (or within <see cref="WallSlack"/> of) one of the rooms.</summary>
+        public bool InsideSomeRoom(Vector3 world)
+        {
+            foreach (var layout in _layouts) if (layout != null && layout.Contains(world, -WallSlack)) return true;
+            return false;
+        }
+
+        /// <summary>Brings the trainee back to the start point when the eyes have been outside every room for <see cref="OutsideFor"/> seconds. Returns true when it did.</summary>
+        public bool GuardPlayArea(float now)
+        {
+            if (Busy || _rig == null || _rig.Camera == null || _start == null || _layouts.Count == 0) { _outsideSince = -1f; return false; }
+            if (InsideSomeRoom(_rig.Camera.transform.position)) { _outsideSince = -1f; return false; }
+            if (_outsideSince < 0f) { _outsideSince = now; return false; }
+            if (now - _outsideSince < OutsideFor) return false;
+            _outsideSince = -1f;
+            ResetsToStart++;
+            PutHeadAt(_start);
+            var bay = _start.gameObject.scene;
+            if (bay.IsValid() && bay.isLoaded && CurrentRoom != bay.name) { CurrentRoom = bay.name; SceneManager.SetActiveScene(bay); UpdateLighting(); }
+            Debug.Log("[RoomLoader] the trainee was outside the rooms: brought back to the start point");
+            return true;
+        }
+
         private void Update()
         {
+            if (!Busy) GuardPlayArea(Time.unscaledTime);
             if (!Continuous || Busy || _rig == null || _rig.Camera == null) return;
             foreach (var layout in _layouts)
             {

@@ -126,6 +126,7 @@ namespace ProcSense.VR.UI.Training
             _label = ProcSense.VR.UI.Kit.Kit.Text(_labelCanvas.transform, "Text", "", new Vector2(16, 0), new Vector2(528, 64), ProcSense.VR.UI.Kit.TextStyle.Caption, UiTheme.Current.TextPrimary, TextAlignmentOptions.Center);
             _label.verticalAlignment = VerticalAlignmentOptions.Middle;
             _label.enableAutoSizing = true; _label.fontSizeMin = 12; _label.fontSizeMax = _label.fontSize;
+            NoRays(_labelCanvas);
             Show(false, false);
         }
 
@@ -162,6 +163,18 @@ namespace ProcSense.VR.UI.Training
             if (_arrow.activeSelf != arrow) _arrow.SetActive(arrow);
             if (_marker.activeSelf != marker) _marker.SetActive(marker);
             if (_labelCanvas.gameObject.activeSelf != (arrow || Line.Length > 0 && marker)) _labelCanvas.gameObject.SetActive(arrow || Line.Length > 0 && marker);
+        }
+
+        /// <summary>
+        /// Quest test 28 Nov 2026: "I point at the patient and pull the trigger but nothing happens". The line hangs 0.8 m ahead and below the eyes, right where a ray down to the patient in bed
+        /// passes, and a ray on a canvas does not select the entity behind it. The line only reads, so it takes no rays (the component kit gave it the controller raycasters of a menu).
+        /// </summary>
+        public static void NoRays(Canvas canvas)
+        {
+            foreach (var r in canvas.GetComponents<UnityEngine.EventSystems.BaseRaycaster>()) { if (Application.isPlaying) Destroy(r); else DestroyImmediate(r); }
+            foreach (var g in canvas.GetComponentsInChildren<UnityEngine.UI.Graphic>(true)) g.raycastTarget = false;
+            var group = canvas.GetComponent<CanvasGroup>(); if (group == null) group = canvas.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false; group.interactable = false;
         }
 
         private void LateUpdate() => Step(Time.unscaledTime);
@@ -224,7 +237,7 @@ namespace ProcSense.VR.UI.Training
                 // item, twice stops the case); any other refusal is said in words.
                 try
                 {
-                    var check = hostNow.Session.Check(new ProcSense.Core.Actions.SimAction(pathStep.Verb, "patient", ProcSense.Core.Actions.Channel.Vr, new Dictionary<string, string>(pathStep.Params)));
+                    var check = ProcSense.VR.Bridge.CheckCache.Check(hostNow.Session, new ProcSense.Core.Actions.SimAction(pathStep.Verb, "patient", ProcSense.Core.Actions.Channel.Vr, new Dictionary<string, string>(pathStep.Params)));
                     if (!check.Accepted)
                     {
                         NextWaitReason = check.Reason;

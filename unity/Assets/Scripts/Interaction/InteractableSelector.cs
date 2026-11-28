@@ -113,9 +113,10 @@ namespace ProcSense.VR.Interaction
             Interactable hover = null;
             foreach (var (t, left) in _hands)
             {
-                if (t == null || Busy(t)) continue;
-                var h = Pick(new Ray(t.position, t.forward), Interactable.All, out _);
-                if (h != null) hover = h;
+                if (t == null) continue;
+                var h = Pick(new Ray(t.position, t.forward), Interactable.All, out float at);
+                if (h == null || Busy(t, at)) continue;
+                hover = h;
                 var press = left ? _left : _right;
                 if (press != null && press.WasPressedThisFrame()) Select(new Ray(t.position, t.forward), t.position);
             }
@@ -144,12 +145,22 @@ namespace ProcSense.VR.Interaction
             }
         }
 
-        private static bool Busy(Transform hand)
+        /// <summary>
+        /// True when this hand should not select the entity <paramref name="entityAt"/> metres down its ray: it holds something, or it is on a menu control (a button, a field, a slider) nearer
+        /// than the entity. Quest test 28 Nov 2026: any canvas on the way counted, even a read-only one (the guidance line under the eyes), so pointing down at the patient did nothing.
+        /// </summary>
+        public static bool Busy(Transform hand, float entityAt = float.MaxValue)
         {
             var i = hand.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor>();
             if (i == null) return false;
             if (i.hasSelection) return true;
-            return i is UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor ray && ray.TryGetCurrentUIRaycastResult(out _);
+            if (!(i is UnityEngine.XR.Interaction.Toolkit.UI.IUIInteractor ui) || !ui.TryGetUIModel(out var model)) return false;
+            var hit = model.currentRaycast;
+            return OnControl(hit.gameObject) && hit.distance <= entityAt;
         }
+
+        /// <summary>True for a UI object that does something when pressed (a Selectable or inside one); a panel's background or a label is not.</summary>
+        public static bool OnControl(GameObject ui) =>
+            ui != null && ui.GetComponentInParent<UnityEngine.UI.Selectable>() != null;
     }
 }
