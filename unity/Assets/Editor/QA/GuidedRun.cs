@@ -154,6 +154,141 @@ namespace ProcSense.EditorTools.QA
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Quest test 29 Nov 2026: a first-time trainee who uses only the stand screen. Training: each step is what the guidance line says, made on the stand screen the way a trainee does it
+        /// (the lit button, or its form filled as the line says). At every step it checks that the line, the lit tab and button, the hint and the training board name the same step, and writes any
+        /// disagreement as MISMATCH. Examination (no guidance): the recorded correct run, every action made on the stand screen; an action the screen cannot make is NOT ON THE STAND.
+        /// </summary>
+        public static string Stand(string procedure, string caseId, SessionMode mode, int maxSteps = 300)
+        {
+            var flow = MenuFlow.Current;
+            var sb = new StringBuilder((mode == SessionMode.Practice ? "STAND TRAINING " : "STAND EXAMINATION ") + procedure + " " + caseId + "\n");
+            if (!StartCase(flow, mode, procedure, caseId)) return sb.Append("could not start the case\n").ToString();
+            var host = SimulationHost.Instance;
+            var tablet = UnityEngine.Object.FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
+            var arrow = UnityEngine.Object.FindAnyObjectByType<GuidanceArrow>();
+            var board = UnityEngine.Object.FindAnyObjectByType<TrainingBoardView>();
+            var panel = UnityEngine.Object.FindAnyObjectByType<FlowPanel>();
+            var gp = GuidedPractice.Instance;
+            int refused = 0, mismatches = 0, steps = 0, waits = 0, missing = 0, repeat = 0, corrected = 0;
+            string lastLine = "", lastMsg = gp != null ? gp.LastMessage : "";
+            void Mismatch(string what) { mismatches++; sb.AppendLine("     MISMATCH " + what); }
+            bool Press(string verb, Dictionary<string, string> p, out string reason)
+            {
+                int before = host.Session.Log.Entries.Count;
+                bool made = tablet.PressAction(verb, p);
+                reason = "";
+                if (!made) { reason = "NOT ON THE STAND"; return false; }
+                var entries = host.Session.Log.Entries;
+                if (entries.Count == before) { reason = "nothing sent"; return false; }
+                var e = entries[entries.Count - 1];
+                reason = e.Accepted ? "" : e.Reject;
+                return e.Accepted;
+            }
+            if (mode == SessionMode.Practice)
+            {
+                for (; steps < maxSteps && flow.Phase == MenuPhase.Playing; steps++)
+                {
+                    if (gp != null) { gp.Settle(); if (gp.LastMessage != lastMsg) { corrected++; sb.AppendLine("     !! correction: " + gp.LastMessage.Replace("\n", " / ")); lastMsg = gp.LastMessage; } }
+                    arrow.Step(Time.unscaledTime);
+                    tablet.Guide();
+                    if (board != null) board.Refresh();
+                    string line = arrow.Line;
+                    if (line == lastLine) { if (++repeat >= 6) { sb.AppendLine("  STUCK on: " + line); break; } } else repeat = 0;
+                    if (line != lastLine) sb.AppendLine(steps + ". " + line);
+                    lastLine = line;
+                    if (line.Contains("every step is done") || (GuidanceArrow.PathCount == 0 && GuidanceArrow.NextVerb.Length == 0)) break;
+                    // the other places a trainee looks must name the same step
+                    string hint = GuidanceArrow.Explain();
+                    if (!hint.Contains(GuidanceArrow.StepText.Length > 1 ? GuidanceArrow.StepText.Substring(1) : "")) Mismatch("hint: " + hint);
+                    if (line.Contains("“") && GuidanceArrow.StandButton.Length == 0) Mismatch("no stand button for: " + GuidanceArrow.NextVerb);
+                    if (!GuidanceArrow.NextWait && GuidanceArrow.NextVerb.Length > 0)
+                    {
+                        var lit = tablet.GuidedButton;
+                        string litLabel = lit != null ? lit.GetComponentInChildren<TMPro.TMP_Text>(true).text : "(none)";
+                        if (lit == null || !litLabel.StartsWith(GuidanceArrow.StandButton)) Mismatch("lit button '" + litLabel + "' but the line says '" + GuidanceArrow.StandButton + "'");
+                    }
+                    if (board != null && GuidanceArrow.PathCount > 0 && board.Model.ObjectiveId != "path." + (GuidanceArrow.PathIndex - 1)) Mismatch("board is at " + board.Model.ObjectiveId + ", the line at step " + GuidanceArrow.PathIndex);
+                    if (GuidanceArrow.NextWait)
+                    {
+                        if (GuidanceArrow.NextWaitReason == "ITEM_OUT_OF_ORDER") { host.Tick(PressSeconds); sb.AppendLine("     -> waited (a colleague answers first)"); }
+                        else { bool ok = Press("time_skip", new Dictionary<string, string> { { "minutes", "10" } }, out var r); sb.AppendLine("     -> “Let time pass” 10 minutes on the stand" + (ok ? "" : "  REFUSED " + r)); }
+                        repeat = 0;
+                        if (++waits > 30) { sb.AppendLine("  STUCK waiting"); break; }
+                        continue;
+                    }
+                    if (GuidanceArrow.NextVerb.Length == 0) { sb.AppendLine("  GUIDANCE GAP: the line names no action"); break; }
+                    host.Tick(PressSeconds);
+                    var p = new Dictionary<string, string>(GuidanceArrow.NextActionParams);
+                    if (!Press(GuidanceArrow.NextVerb, p, out var why)) { refused++; if (why == "NOT ON THE STAND") missing++; sb.AppendLine("     -> " + GuidanceArrow.StandTab + " / " + GuidanceArrow.StandButton + "  REFUSED " + why); }
+                }
+            }
+            else
+            {
+                // no guidance on screen: the trainee knows the case's correct path (the same one training teaches) and makes every action on the stand screen, waiting when a result
+                // is not back or a colleague is answering, as they would
+                var path = TrainingPaths.Current.For(caseId) ?? new List<PathStep>();
+                if (path.Count == 0) sb.AppendLine("  no correct path for this case");
+                foreach (var planned in path)
+                {
+                    if (planned.Verb == ExamControl.SubmitPatient) break;
+                    var st = TrainingPaths.Resolve(planned, host.Session);
+                    host.Tick(PressSeconds);
+                    steps++;
+                    string why = "";
+                    bool ok = false;
+                    for (int tries = 0; tries < 40; tries++)   // wait (without pressing) while the step is only waiting for the clock: pressing early is a skipped checklist item
+                    {
+                        var check = host.Session.Check(new SimAction(st.Verb, "patient", Channel.Vr, new Dictionary<string, string>(st.Params)));
+                        if (check.Accepted || (check.Reason != "NOT_READY" && check.Reason != "NOT_GIVEN" && check.Reason != "ITEM_OUT_OF_ORDER")) break;
+                        if (check.Reason == "ITEM_OUT_OF_ORDER") host.Tick(PressSeconds);
+                        else Press("time_skip", new Dictionary<string, string> { { "minutes", "10" } }, out _);
+                    }
+                    ok = Press(st.Verb, st.Params, out why);
+                    if (!ok) { refused++; if (why == "NOT ON THE STAND") missing++; sb.AppendLine("  " + st.Verb + "(" + string.Join(",", st.Params.Select(kv => kv.Key + "=" + kv.Value)) + ") " + why); }
+                }
+                arrow.Step(Time.unscaledTime); tablet.Guide(); if (board != null) board.Refresh();   // one frame of the views, as the game draws them
+                if (GuidanceArrow.PathCount > 0 || GuidanceArrow.NextVerb.Length > 0 || arrow.Line.Length > 0) Mismatch("guidance shown in the examination");
+                var boardCanvas = board != null ? board.Canvas : null;
+                if (boardCanvas != null && boardCanvas.gameObject.activeSelf) Mismatch("training board shown in the examination");
+                if (tablet.GuidedButton != null) Mismatch("a lit button in the examination");
+            }
+            if (flow.Phase == MenuPhase.Playing) { flow.Submit(); var s = flow.Submit(); sb.AppendLine("submit: " + (s.Accepted ? "accepted" : "refused " + s.RejectReason)); }
+            sb.AppendLine("RESULT: " + (flow.Summary != null ? flow.Summary.Headline : "-") + (flow.Summary?.Grade != null ? "  score " + flow.Summary.Grade.Score100 : "")
+                          + "  | steps " + steps + ", refused " + refused + ", not on the stand " + missing + ", mismatches " + mismatches + ", corrections " + corrected);
+            Write((mode == SessionMode.Practice ? "stand_training_" : "stand_exam_") + caseId, sb.ToString());
+            return sb.ToString();
+        }
+
+        /// <summary>Every case of the catalogue through <see cref="Stand"/> (the examination: only the cases approved for it), each at the first level that draws it; a one-line summary per case.</summary>
+        public static string StandAll(SessionMode mode, string only = "")
+        {
+            var flow = MenuFlow.Current;
+            var cat = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(Path.Combine(Root, "content/ui/case_catalogue.json")));
+            var sb = new StringBuilder();
+            foreach (Dictionary<string, object> c in (List<object>)cat["cases"])
+            {
+                string id = (string)c["id"], procedure = (string)c["procedure"], status = (string)c["status"];
+                if (only.Length > 0 && !only.Split(',').Any(o => o == id || (o.EndsWith("*") && id.StartsWith(o.TrimEnd('*'))))) continue;   // ids, or a prefix ending in *
+                if (mode == SessionMode.Assessment && status != "APPROVED_FOR_ASSESSMENT") { sb.AppendLine(id + ": not approved for the examination (" + status + ")"); continue; }
+                string report = null;
+                foreach (var level in new[] { TrainingLevel.Beginner, TrainingLevel.Intermediate, TrainingLevel.Advanced })
+                {
+                    if (flow.Phase != MenuPhase.MainMenu) flow.BackToMenu();
+                    flow.SetLevel(level);
+                    try { report = Stand(procedure, id, mode); }
+                    catch (Exception e) { report = "EXCEPTION " + e.GetType().Name + ": " + e.Message + "\nRESULT: -"; }
+                    if (!report.Contains("could not start")) { report = report.Replace("\nRESULT:", "\nRESULT (" + level + "):"); break; }
+                }
+                var result = report.Split('\n').LastOrDefault(l => l.StartsWith("RESULT")) ?? report.Split('\n').Last(l => l.Length > 0);
+                sb.AppendLine(id + ": " + result.Trim());
+            }
+            if (flow.Phase != MenuPhase.MainMenu) flow.BackToMenu();
+            flow.SetLevel(TrainingLevel.Beginner);
+            Write((mode == SessionMode.Practice ? "stand_training" : "stand_exam") + "_ALL" + (only.Length > 0 && only.Length < 20 ? "_" + only.Replace("*", "").Replace(",", "_") : ""), sb.ToString());
+            return sb.ToString();
+        }
+
         public static string Examination(string procedure, string caseId) => Replay(procedure, caseId, SessionMode.Assessment);
 
         /// <summary>Plays the case's recorded correct run through the gateway in the given mode, then submits.</summary>

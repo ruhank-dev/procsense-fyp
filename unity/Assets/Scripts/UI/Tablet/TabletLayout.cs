@@ -100,6 +100,31 @@ namespace ProcSense.VR.UI.Tablet
         private static string Opt(Dictionary<string, object> d, string key, string fallback = "") => d.TryGetValue(key, out var v) && v is string s ? s : fallback;
 
         /// <summary>
+        /// Where on the tablet (the stand screen) this action is made: its tab, its entry (a button, or the form that makes it) and the entry's place on the tab; null when the tablet cannot make
+        /// it. A button with exactly these parameters first, then a form that can be filled to make it, then any form of the verb whose fixed parameters agree. Training guidance names these
+        /// (Quest test 29 Nov 2026: "only use the menu on the stand").
+        /// </summary>
+        public (TabletTab Tab, TabletEntry Entry, int Index)? Locate(string verb, IReadOnlyDictionary<string, string> parameters)
+        {
+            if (string.IsNullOrEmpty(verb)) return null;
+            parameters = parameters ?? new Dictionary<string, string>();
+            IEnumerable<TabletOption> Any(TabletField f) => parameters.TryGetValue(f.Key, out var v) ? new[] { new TabletOption { Value = v } } : new TabletOption[0];
+            bool Agrees(TabletEntry e) => e.Verb == verb && e.Params.All(kv => parameters.TryGetValue(kv.Key, out var v) && string.Equals(v, kv.Value, StringComparison.OrdinalIgnoreCase));
+            var rules = new Func<TabletEntry, bool>[]
+            {
+                e => !e.IsForm && Agrees(e) && e.Params.Count == parameters.Count,
+                e => e.IsForm && Fill(e, verb, parameters, Any) != null,
+                e => e.IsForm && Agrees(e),
+                e => !e.IsForm && Agrees(e),
+            };
+            foreach (var rule in rules)
+                foreach (var tab in Tabs)
+                    for (int i = 0; i < tab.Entries.Count; i++)
+                        if (rule(tab.Entries[i])) return (tab, tab.Entries[i], i);
+            return null;
+        }
+
+        /// <summary>
         /// The field values that make exactly this action from this entry, or null when the entry cannot make it (the same rule as the content check in
         /// build_tablet.py). State fields accept a value only if the session shows it now.
         /// </summary>

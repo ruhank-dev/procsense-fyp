@@ -49,6 +49,7 @@ namespace ProcSense.VR.Views
         private readonly List<Item> _items = new List<Item>();
         private readonly List<GameObject> _tabRoots = new List<GameObject>();
         private readonly List<string> _tabIds = new List<string>();
+        private readonly List<Button> _tabButtons = new List<Button>();
         private readonly Dictionary<int, int> _page = new Dictionary<int, int>();
         private readonly List<Row> _rows = new List<Row>();
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -157,6 +158,47 @@ namespace ProcSense.VR.Views
             if (SimulationHost.Instance != null && SimulationHost.Instance.Paused)
                 SetText(_hint, HintTexts.For("SESSION_PAUSED"));
             SyncFallbacks(); // Registry changes also matter while Core is paused/not ticking.
+            if (Time.unscaledTime >= _nextGuide) { _nextGuide = Time.unscaledTime + .25f; Guide(); }
+        }
+
+        // ---------------------------------------------------------------- training: the next tab and button light up (Quest test 29 Nov 2026: everything is done on the stand screen)
+
+        public static readonly Color GuideColor = new Color(0.96f, 0.62f, 0.12f, 1f);
+        private float _nextGuide;
+        private Item _guided;
+
+        /// <summary>The button the training guidance names now (lit up on the screen), or null.</summary>
+        public Button GuidedButton => _guided?.Button;
+        public Button GuidedTabButton => _guided != null && _guided.Tab < _tabButtons.Count ? _tabButtons[_guided.Tab] : null;
+
+        /// <summary>Lights up the tab and the button of the next step in training (amber), and turns to its page; nothing in the examination.</summary>
+        public void Guide()
+        {
+            Item want = null;
+            string verb = ProcSense.VR.UI.Training.GuidanceArrow.NextVerb;
+            if (ModeGate.PracticeAids && verb.Length > 0 && !ProcSense.VR.UI.Training.GuidanceArrow.NextWait)
+            {
+                var at = Layout.Locate(verb, ProcSense.VR.UI.Training.GuidanceArrow.NextActionParams);
+                if (at != null) want = _items.FirstOrDefault(i => ReferenceEquals(i.Entry, at.Value.Entry));
+            }
+            if (ReferenceEquals(want, _guided)) return;
+            if (_guided != null) { Paint(_guided.Button, false); if (_guided.Tab < _tabButtons.Count) Paint(_tabButtons[_guided.Tab], false); }
+            _guided = want;
+            if (_guided == null) return;
+            Paint(_guided.Button, true);
+            if (_guided.Tab < _tabButtons.Count) Paint(_tabButtons[_guided.Tab], true);
+            int index = _items.Where(i => i.Tab == _guided.Tab).ToList().IndexOf(_guided);
+            if (index >= 0) { _page[_guided.Tab] = index / PerPage; if (_tab == _guided.Tab && _form == null) ShowPage(); }
+        }
+
+        private static void Paint(Button b, bool lit)
+        {
+            if (b == null) return;
+            var colors = b.colors;
+            colors.normalColor = lit ? GuideColor : UiKit.ButtonColor;
+            colors.highlightedColor = (lit ? GuideColor : UiKit.ButtonColor) * 1.25f;
+            colors.selectedColor = colors.normalColor;
+            b.colors = colors;
         }
 
         public void Build()
@@ -187,7 +229,10 @@ namespace ProcSense.VR.Views
                 int perRow = (tabs.Count + 1) / 2, row = t / perRow, col = t % perRow;
                 float width = 880f / perRow;
                 int tab = t;
-                UiKit.MakeButton(root, tabs[t].Label, new Vector2(10 + col * width, 114 + row * 40), new Vector2(width - 4, 36), 17).onClick.AddListener(() => ShowTab(tab));
+                var tabButton = UiKit.MakeButton(root, tabs[t].Label, new Vector2(10 + col * width, 114 + row * 40), new Vector2(width - 4, 36), 17);
+                tabButton.name = "Tab button - " + tabs[t].Label;
+                tabButton.onClick.AddListener(() => ShowTab(tab));
+                _tabButtons.Add(tabButton);
                 if (tabs[t].Id == SessionTabId || tabs[t].Id == DiagnosticsTabId || tabs[t].Id == SettingsTabId) continue;
                 var tabRoot = Group(root, "Tab - " + tabs[t].Label);
                 _tabRoots.Add(tabRoot);

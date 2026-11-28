@@ -334,7 +334,7 @@ namespace ProcSense.VR.Flow
             // a case with a whole correct path: the part of the work the next button belongs to, what to do, and why that part matters
             if (ProcSense.VR.UI.Training.GuidanceArrow.PathCount > 0 && arrow != null && arrow.Line.Length > 0)
             {
-                var (part, reason) = Section(ProcSense.VR.UI.Training.GuidanceArrow.NextTab);
+                var (part, reason) = Section(ProcSense.VR.UI.Training.GuidanceArrow.StandTabId);
                 return (part.Length > 0 ? "Now: " + part + "\n" : "") + arrow.Line + (reason.Length > 0 ? "\nWhy: " + reason : "");
             }
             // the goal being worked on, the one action to do now, and why it matters (Quest test 27 Nov: "I don't understand what to do")
@@ -352,7 +352,7 @@ namespace ProcSense.VR.Flow
             if (_flow == null || _flow.Phase != MenuPhase.Playing || Time.unscaledTime < _nextRedraw) return;
             _nextRedraw = Time.unscaledTime + .5f;
             var host = _flow.Host;
-            if (host != null && host.Session != null && HintPanel.Live(host.Session) == null) { var t = NextStepText(); if (_body.text != t) _body.text = t; }
+            if (host != null && host.Session != null && (host.Session.PracticeAids || HintPanel.Live(host.Session) == null)) { var t = NextStepText(); if (_body.text != t) _body.text = t; }   // training: always the guided step (the hint says the same)
         }
 
         private void DrawPlaying()
@@ -361,7 +361,7 @@ namespace ProcSense.VR.Flow
             var last = host != null && host.Session != null ? HintPanel.Live(host.Session) : null;   // a hint about a finished step is not shown
             int used = host != null && host.Session != null ? host.Session.Hints.Count : 0;
             _title.text = "Patient preparation";
-            _body.text = last == null ? NextStepText() : "Hint " + used + " of " + host.Session.HintLimit + ": " + last.Text;
+            _body.text = last == null || host.Session.PracticeAids ? NextStepText() : (host.Session.HintsLimited ? "Hint " + used + " of " + host.Session.HintLimit + ": " : "Hint: ") + last.Text;
             Slot(0, "Hint", () => _flow.Hint());
             if (_flow.SubmitArmed)
             {

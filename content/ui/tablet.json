@@ -853,6 +853,128 @@
      ]
     },
     {
+     "label": "Order a scan (with transport)",
+     "verb": "order_investigation",
+     "params": {},
+     "enabled": "always",
+     "fields": [
+      {
+       "key": "test",
+       "label": "Scan",
+       "kind": "choice",
+       "options": [
+        {
+         "value": "ultrasound",
+         "label": "Ultrasound"
+        },
+        {
+         "value": "ct",
+         "label": "CT"
+        },
+        {
+         "value": "mri",
+         "label": "MRI"
+        },
+        {
+         "value": "mrcp",
+         "label": "MRCP"
+        },
+        {
+         "value": "chest_xray",
+         "label": "Chest X-ray"
+        }
+       ]
+      },
+      {
+       "key": "mode",
+       "label": "How",
+       "kind": "choice",
+       "options": [
+        {
+         "value": "walk",
+         "label": "Walking"
+        },
+        {
+         "value": "wheelchair",
+         "label": "Wheelchair"
+        },
+        {
+         "value": "trolley",
+         "label": "Trolley"
+        }
+       ]
+      },
+      {
+       "key": "escort",
+       "label": "Escort",
+       "kind": "multi",
+       "options": [
+        {
+         "value": "porter",
+         "label": "Porter"
+        },
+        {
+         "value": "nurse",
+         "label": "Nurse"
+        },
+        {
+         "value": "doctor",
+         "label": "Doctor"
+        }
+       ]
+      },
+      {
+       "key": "monitoring",
+       "label": "Monitoring",
+       "kind": "choice",
+       "options": [
+        {
+         "value": "none",
+         "label": "No monitoring"
+        },
+        {
+         "value": "portable",
+         "label": "Portable monitor"
+        },
+        {
+         "value": "full",
+         "label": "Full monitoring"
+        }
+       ]
+      },
+      {
+       "key": "oxygen",
+       "label": "Oxygen",
+       "kind": "choice",
+       "options": [
+        {
+         "value": "true",
+         "label": "Yes"
+        },
+        {
+         "value": "false",
+         "label": "No"
+        }
+       ]
+      },
+      {
+       "key": "accompany",
+       "label": "You go too",
+       "kind": "choice",
+       "options": [
+        {
+         "value": "true",
+         "label": "Yes"
+        },
+        {
+         "value": "false",
+         "label": "No"
+        }
+       ]
+      }
+     ]
+    },
+    {
      "label": "Take a blood sample",
      "verb": "take_sample",
      "params": {},

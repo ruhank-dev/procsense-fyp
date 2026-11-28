@@ -66,5 +66,19 @@ namespace ProcSense.Core.Flow
             foreach (var kv in (Dictionary<string, object?>)root.Any("credits")!) result[kv.Key] = (int)(long)kv.Value!;
             return result;
         }
+
+        /// <summary>
+        /// The baseline for a session in this mode: the examination's own credits where the file gives them ("assessment_credits": the correct run in the examination earns fewer when one
+        /// of its events is approved for training only), else the case's credits. Quest test 29 Nov 2026: a perfect examination of SC-9 scored 75.
+        /// </summary>
+        public static IReadOnlyDictionary<string, int> Parse(string json, SessionMode mode)
+        {
+            var result = new Dictionary<string, int>(Parse(json), StringComparer.Ordinal);
+            if (mode != SessionMode.Assessment) return result;
+            var root = (Dictionary<string, object?>)Content.MiniJson.Parse(json)!;
+            if (root.TryGetValue("assessment_credits", out var exam) && exam is Dictionary<string, object?> map)
+                foreach (var kv in map) result[kv.Key] = (int)(long)kv.Value!;
+            return result;
+        }
     }
 }

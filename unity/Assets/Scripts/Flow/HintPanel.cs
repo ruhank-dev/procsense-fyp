@@ -70,12 +70,21 @@ namespace ProcSense.VR.Flow
 
         private void OnDestroy() { if (Flow != null) Flow.Changed -= Refresh; }
 
+        private float _nextRefresh;
+        private void Update()
+        {
+            // training: the step moves on with every action, without a change of screen
+            if (Canvas == null || Examination || Time.unscaledTime < _nextRefresh || _hintFor == null) return;
+            _nextRefresh = Time.unscaledTime + .5f;
+            Refresh();
+        }
+
         /// <summary>The lightbulb: in the examination a confirmation with the cost first, in training the hint at once.</summary>
         public void Press()
         {
             if (Session == null || Flow.Phase != MenuPhase.Playing) return;
             int left = Session.HintLimit - Session.Hints.Count;
-            if (left <= 0) { Card.text = "You have used all " + Session.HintLimit + " hints."; return; }
+            if (Session.HintsLimited && left <= 0) { Card.text = "You have used all " + Session.HintLimit + " hints."; return; }
             if (!Examination) { Ask(); return; }
             if (Dialog != null) DestroyNow(Dialog.gameObject);
             Dialog = Kit.Dialog(Canvas.transform, "Use a hint?", "It costs " + Cost + " points (" + left + " of " + Session.HintLimit + " left).", "Use a hint", "Cancel",
@@ -83,9 +92,20 @@ namespace ProcSense.VR.Flow
             Dialog.Open();
         }
 
+        private string _hintFor;   // training: the step the shown hint is about; the card goes back to its prompt when that step is done
+
         private void Ask()
         {
             var o = Flow.Hint();
+            if (!Examination)
+            {
+                // training: the hint is the guided step itself, so it never disagrees with the guidance line, the stand screen or the board (Quest test 29 Nov 2026)
+                string step = ProcSense.VR.UI.Training.GuidanceArrow.Explain();
+                _hintFor = ProcSense.VR.UI.Training.GuidanceArrow.StepText;
+                Card.text = step.Length > 0 ? step : "There is nothing to hint at right now.";
+                Refresh();
+                return;
+            }
             if (!o.Accepted) Card.text = o.RejectReason == ExamControl.HintLimitReached ? "You have used all " + Session.HintLimit + " hints."
                                        : o.RejectReason == ExamControl.NoHintAvailable ? "There is nothing to hint at right now." : "That is not available right now.";
             Refresh();
@@ -98,12 +118,20 @@ namespace ProcSense.VR.Flow
             Canvas.gameObject.SetActive(playing);
             if (!playing) return;
             int used = Session.Hints.Count;
-            Counter.text = "Hints used: " + used + " of " + Session.HintLimit + "\n" + (Examination ? Cost + " points each" : "Free in training");
+            if (!Examination)
+            {
+                Counter.text = "Hints are free and unlimited in training";
+                Lightbulb.interactable = true;
+                if (_hintFor == null || _hintFor != ProcSense.VR.UI.Training.GuidanceArrow.StepText) { _hintFor = null; Card.text = "Press the lightbulb to hear the next step and why it matters."; }
+                else Card.text = ProcSense.VR.UI.Training.GuidanceArrow.Explain();
+                return;
+            }
+            Counter.text = Examination ? "Hints used: " + used + " of " + Session.HintLimit + "\n" + Cost + " points each" : "Hints are free and unlimited in training";
             var last = Live(Session);
             if (last != null) Card.text = last.Text;
             else if (used == 0) Card.text = Examination ? "Stuck? A hint gives a nudge, not the answer." : "Press the lightbulb for a nudge towards the next step.";
             else Card.text = "Done. Press the lightbulb for a nudge towards the next step.";   // the hinted step is complete: its hint no longer shows (Quest test 23 Nov)
-            Lightbulb.interactable = used < Session.HintLimit;
+            Lightbulb.interactable = !Session.HintsLimited || used < Session.HintLimit;
         }
 
         /// <summary>The last hint while the goal it pointed to is still open; null once that goal is complete (a hint about a finished step only misleads).</summary>

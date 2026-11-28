@@ -65,10 +65,12 @@ namespace ProcSense.Tests.PlayMode
         public void A_correct_step_is_kept_and_a_wrong_one_is_undone_back_to_the_last_correct_action()
         {
             Start(SessionMode.Practice);
-            Assert.AreEqual("G-S1-IDENTITY", _guided.Current);
+            Assert.AreEqual("path.0", _guided.Current, "the case's own path, step by step (Quest test 29 Nov 2026: the board, the hint and the guidance follow the same path)");
             Do(Act("introduce_self"));
             Do(Act("ask_identity"));
             Assert.IsEmpty(_guided.Mistakes, "correct steps are kept");
+            string identityStep = _guided.Current;
+            Assert.AreEqual("path.2", identityStep);
             string state = _host.Session.Observable.Hash();
             int count = _host.Session.Log.Count, facts = _host.Session.Observable.DisclosedFacts.Count;
 
@@ -81,12 +83,12 @@ namespace ProcSense.Tests.PlayMode
             Assert.IsNotEmpty(_host.Session.LastRejection);
             StringAssert.StartsWith("Not quite: ", _guided.LastMessage);
             StringAssert.DoesNotMatch("[A-Z]{3,}_[A-Z]", _guided.LastMessage, "no codes in what the trainee reads");
-            Assert.AreEqual("G-S1-IDENTITY", _guided.Current, "still on the same step");
+            Assert.AreEqual(identityStep, _guided.Current, "still on the same step");
 
             foreach (var v in new[] { "read_wristband", "open_notes", "confirm_identity" }) Do(Act(v));
             Assert.AreEqual(1, _guided.Mistakes.Count, "doing it right afterwards is not a mistake");
             Assert.IsTrue(_host.Session.Observable.IdentityConfirmed);
-            Assert.AreNotEqual("G-S1-IDENTITY", _guided.Current, "on to the next step");
+            Assert.AreNotEqual(identityStep, _guided.Current, "on to the next step");
 
             // an accepted action that counts against the trainee is undone: ticking the fasting line without checking it
             string log = _host.Session.Log.Hash(); state = _host.Session.Observable.Hash(); count = _host.Session.Log.Count;
@@ -145,12 +147,17 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [Test]
-        public void The_arrow_points_at_the_patient_for_the_identity_step_and_steps_aside_on_arrival()
+        public void The_arrow_points_at_the_stand_screen_for_every_step_and_steps_aside_on_arrival()
         {
+            // Quest test 29 Nov 2026: "only use the menu on the stand". Every step is done on the stand screen (the tablet); nobody in the room carries a menu, so the arrow points at the
+            // stand and the line names the tab and the button, even for a step about the patient.
             Start(SessionMode.Practice);
             var patient = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            patient.transform.position = new Vector3(3, 1, 3);
+            patient.transform.position = new Vector3(-3, 1, -3);
             Interactable.Mark(patient, "patient");
+            var stand = new GameObject("stand screen under test");
+            stand.transform.position = new Vector3(3, 1.2f, 3);
+            stand.AddComponent<ProcSense.VR.Views.TabletView>();
             var arrowGo = new GameObject("arrow under test");
             var arrow = arrowGo.AddComponent<GuidanceArrow>();
             try
@@ -162,18 +169,20 @@ namespace ProcSense.Tests.PlayMode
                 arrow.Catalogue = InteractionCatalogue.Parse(File.ReadAllText(Path.Combine(Repo, "content", "ui", "interactions.json")));
                 _head.transform.position = new Vector3(0, 1.6f, 0);
                 arrow.Step(0f);
-                Assert.AreEqual("patient", arrow.TargetType);
-                Assert.AreEqual(patient.GetComponent<Interactable>(), arrow.Target);
+                Assert.IsNull(arrow.Target, "no person carries a menu any more");
+                Assert.AreEqual(stand.transform, arrow.TargetPoint, "the arrow points at the stand screen");
                 Assert.IsTrue(arrow.ArrowShown && arrow.MarkerShown);
-                StringAssert.StartsWith("Next · the patient: ", arrow.Line);
-                StringAssert.IsMatch(@"(step 1 of \d+|action 1 of 5)", arrow.Line, "one action at a time (Quest test 27 Nov): the case's whole path when it has one, else the goal's actions");
-                StringAssert.Contains("“Introduce yourself”", arrow.Line, "the first action of the identity step, named as its button");
-                StringAssert.Contains("the patient", arrow.Line);
+                StringAssert.StartsWith("Next · the stand screen: ", arrow.Line);
+                StringAssert.IsMatch(@"step 1 of \d+", arrow.Line, "one action at a time (Quest test 27 Nov): the case's whole path");
+                StringAssert.Contains("open the “Admission” tab and press “Introduce yourself”", arrow.Line, "the tab and the button on the stand screen");
+                StringAssert.DoesNotContain("pull the trigger", arrow.Line);
+                Assert.AreEqual("admission", GuidanceArrow.StandTabId);
+                StringAssert.Contains("Introduce yourself", GuidanceArrow.Explain(), "the hint says the same step");
 
                 _head.transform.position = new Vector3(2.5f, 1.6f, 2.5f);                    // arrived
                 arrow.Step(0f);
                 Assert.IsFalse(arrow.ArrowShown, "the arrow steps aside");
-                Assert.IsTrue(arrow.MarkerShown, "the marker stays above the patient");
+                Assert.IsTrue(arrow.MarkerShown, "the marker stays above the stand screen");
 
                 Object.DestroyImmediate(_guided.gameObject); Object.DestroyImmediate(_head); Object.DestroyImmediate(_host.gameObject);
                 Start(SessionMode.Assessment);
@@ -181,7 +190,7 @@ namespace ProcSense.Tests.PlayMode
                 arrow.Step(0f);
                 Assert.IsFalse(arrow.ArrowShown || arrow.MarkerShown, "never in the examination");
             }
-            finally { Object.DestroyImmediate(patient); Object.DestroyImmediate(arrowGo); }   // nothing of this test may keep updating after it
+            finally { Object.DestroyImmediate(patient); Object.DestroyImmediate(arrowGo); Object.DestroyImmediate(stand); }   // nothing of this test may keep updating after it
         }
     }
 }

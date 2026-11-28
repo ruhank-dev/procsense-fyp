@@ -59,6 +59,33 @@ namespace ProcSense.VR.UI.Training
         }
 
         public static string NextChoiceKey { get; private set; } = "";
+        /// <summary>The next action in full (verb and every parameter), the stand screen's tab (id and label) and button that make it, and the step in words without "Next · where:".</summary>
+        public static string NextVerb { get; private set; } = "";
+        public static Dictionary<string, string> NextActionParams { get; private set; } = new Dictionary<string, string>();
+        public static string StandTabId { get; private set; } = "";
+        public static string StandTab { get; private set; } = "";
+        public static string StandButton { get; private set; } = "";
+        public static string StepText { get; private set; } = "";
+
+        private static (ProcSense.VR.UI.Tablet.TabletTab Tab, ProcSense.VR.UI.Tablet.TabletEntry Entry, int Index)? SafeLocate(string verb, Dictionary<string, string> p)
+        {
+            try { return ProcSense.VR.Views.TabletView.Layout.Locate(verb, p); } catch (Exception) { return null; }
+        }
+
+        /// <summary>
+        /// The training hint (Quest test 29 Nov 2026: "when pressed hint it says something else than the step shown"): the same step the guidance line, the stand screen and the board show, with
+        /// why that part of the work matters. Empty when there is no step to do.
+        /// </summary>
+        public static string Explain()
+        {
+            if (StepText.Length == 0) return "";
+            var (_, why) = ProcSense.VR.Flow.FlowPanel.Section(StandTabId);
+            string text = char.ToUpperInvariant(StepText[0]) + StepText.Substring(1);
+            return (NextVerb.Length > 0 ? "On the stand screen: " : "") + text + (why.Length > 0 ? "\nWhy: " + why : "");
+        }
+
+        /// <summary>A button's words without the "(tablet)" note and the trailing dots.</summary>
+        public static string CleanLabel(string label) => Regex.Replace(label ?? "", @"\s*\((tablet|on the tablet)\)", "").TrimEnd('.', '…', ' ');
         public static string NextChoice { get; private set; } = "";
         public bool ArrowShown => _arrow != null && _arrow.activeSelf;
         public bool MarkerShown => _marker != null && _marker.activeSelf;
@@ -192,13 +219,14 @@ namespace ProcSense.VR.UI.Training
             // the case's whole correct path when it has one (Quest test 27 Nov: a beginner has to be led through every step, not only the goals)
             string caseId = hostNow?.Session?.Case.Id ?? "";
             var path = on ? Paths?.For(caseId) : null;
-            var pathStep = path != null ? TrainingPaths.Next(path, log, out PathIndex) : null;
+            var pathStep = path != null ? TrainingPaths.Resolve(TrainingPaths.Next(path, log, out PathIndex), hostNow?.Session) : null;
             PathCount = path?.Count ?? 0;
             if (path != null && pathStep == null) objective = "";   // the whole path is done: only the submission is left
             if (string.IsNullOrEmpty(objective) && pathStep == null)
             {
                 Target = null; TargetType = ""; NextEntryId = ""; NextParams = new Dictionary<string, string>();
-                Line = on && path != null ? "Next · the patient: everything is done. Point at the patient and choose “Submit patient to OT”." : "";
+                Line = on && path != null ? "Next · the game menu: every step is done. Press “Submit patient to OT”." : "";
+                StepText = Line.Length > 0 ? "every step is done. Press “Submit patient to OT” on the game menu." : ""; NextVerb = ""; StandTab = StandTabId = StandButton = "";
                 if (_label != null) _label.text = Line;
                 Show(false, false);
                 if (Line.Length > 0) { _labelCanvas.gameObject.SetActive(true); PlaceLine(head); }
@@ -252,52 +280,42 @@ namespace ProcSense.VR.UI.Training
             if (next != null && Catalogue != null)
                 foreach (var ent in Catalogue.Entities.Values)
                     if (ent.Groups.Any(g => g.Entries.Contains(next.Id))) { TargetType = ent.Id; break; }
-            Target = TargetType.Length > 0 ? Nearest(TargetType, head.position, Interactable.All) : null;
+            // Quest test 29 Nov 2026: "only use the menu on the stand". Every step is done on the stand screen (the tablet): the guidance names its tab and its button, the screen lights them up,
+            // and the arrow points at the stand. Nobody in the room carries a menu any more.
+            Target = null;
+            var full = pathStep != null ? new Dictionary<string, string>(pathStep.Params) : next != null ? new Dictionary<string, string>(next.Params) : new Dictionary<string, string>();
+            if (pathStep == null) foreach (var kv in NextParams) full[kv.Key] = kv.Value;
+            NextVerb = pathStep != null ? pathStep.Verb : next?.Verb ?? "";
+            NextActionParams = full;
+            var stand = NextVerb.Length > 0 ? SafeLocate(NextVerb, full) : null;
+            StandTabId = stand?.Tab.Id ?? ""; StandTab = stand?.Tab.Label ?? ""; StandButton = stand != null ? CleanLabel(stand.Value.Entry.Label) : next != null ? CleanLabel(next.Label) : "";
             string what = TrainingBoardText.Instruction(Guide, objective, step != null ? step.Label : objective);   // what to DO, not the outcome (play test 27 Nov)
-            if (next != null)
+            if (next != null || stand != null)
             {
-                string label = "“" + Regex.Replace(next.Label, @"\s*\((tablet|on the tablet)\)", "").TrimEnd('.', '…', ' ') + "”";
-                bool panelOpen = ContextPanel.Open != null && ContextPanel.Open.Entity != null && ContextPanel.Open.Entity.EntityType == TargetType;   // the patient has several pointable parts
-                string detail = exam != null || pathButton != null ? "" : TrainingBoardText.Detail(Guide, objective, next, Catalogue);
-                string form = (next.HasForm ? (formWords.Length > 0 ? ", then on the tablet form " + (formWords.StartsWith("pick") || formWords.StartsWith("answer") ? "" : "pick ") + formWords : ", then fill in the form on the tablet") : "")
-                              + (detail.Length > 0 ? " (" + detail + ")" : "");
-                if (pathButton != null && next.Verb == "time_skip") form = ": let " + (pathStep.Params.TryGetValue("minutes", out var m) ? m + " minutes" : "time") + " pass while the results come back";
+                string label = "“" + StandButton + "”";
+                string press = (StandTab.Length > 0 ? "open the “" + StandTab + "” tab and press " : "press ") + label;
+                bool form = stand != null ? stand.Value.Entry.IsForm : next != null && next.HasForm;
+                string detail = exam != null || pathButton != null || next == null ? "" : TrainingBoardText.Detail(Guide, objective, next, Catalogue);
+                string fill = form ? (formWords.Length > 0 ? ", on the form " + formWords + ", then press “Send”" : ", fill in the form and press “Send”") : "";
+                if (NextVerb == "time_skip") fill = ", type " + (full.TryGetValue("minutes", out var m) ? m : "the") + " minutes and press “Send” (time passes while results come back)";
                 what = (pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : count > 1 ? "action " + index + " of " + count + ": " : "")
-                       + (panelOpen ? "choose " + label + form + "."
-                          : Target != null ? "point at " + Who(TargetType) + " and pull the trigger, then choose " + label + form + "."
-                          : "open the tablet (wrist button) and choose " + label + form + ".");
+                       + press + fill + (detail.Length > 0 ? " (" + detail + ")" : "") + ".";
                 if (NextWait)
                 {
                     string prefix = pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : "";
                     what = prefix + (NextWaitReason == "NOT_GIVEN"
-                            ? "wait: the nurse is giving the medicine. When it has been given, choose " + label + ". (To wait less, open the tablet and choose “Let time pass”.)"
+                            ? "wait: the nurse is giving the medicine. Then press " + label + ". (To wait less: “Treat” tab, “Let time pass”.)"
                             : NextWaitReason == "NOT_READY"
-                            ? "wait: the result is not back yet. Open the tablet and choose “Let time pass”, then choose " + label + "."
-                            : "wait a moment and do not press anything: " + Who(TargetType) + " is answering the checklist item before " + label + ".");
+                            ? "wait: the result is not back yet. On the “Treat” tab press “Let time pass”, then press " + label + "."
+                            : "wait a moment and press nothing: " + Who(TargetType) + " is answering the checklist item before " + label + ".");
                 }
                 else if (NextBlocked.Length > 0) what += " (Not yet: " + NextBlocked + ")";
             }
-            // Where it is done when nobody of that kind is in the room (play test 27 Nov: no nurse stands in the bay): ward checklist lines on the ward checklist board, anything else on the tablet.
-            string where = Who(TargetType);
-            TargetPoint = Target != null ? Target.PanelAnchor : null;
-            if (TargetPoint == null && TargetType.Length > 0)
-            {
-                bool wardLine = objective.StartsWith("ward.") || (step != null && (step.Section ?? "").Contains("ward")) || (next != null && (next.Verb == "tick_ward_item" || next.Verb == "sign_ward_checklist"));
-                var board = wardLine ? FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>() : null;
-                if (board != null && board.isActiveAndEnabled)
-                {
-                    TargetPoint = board.transform; where = "the ward checklist board";
-                    if (next == null && step != null) what = "walk to the board on the wall and tick “" + step.Label.TrimEnd('.', ' ') + "”.";
-                    else if (next != null)
-                    {
-                        string item = Regex.Replace(next.Label, @"^\s*Tick:\s*", "").TrimEnd('.', ' ');
-                        what = (pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : "")
-                               + (next.Verb == "sign_ward_checklist" ? "walk to the board on the wall and sign the ward checklist." : "walk to the board on the wall and tick “" + item + "”.");
-                    }
-                }
-                else { var tablet = FindAnyObjectByType<ProcSense.VR.Views.TabletView>(); if (tablet != null) { TargetPoint = tablet.transform; where = "the tablet (wrist button)"; } }
-            }
-            Line = "Next" + (where.Length > 0 ? " · " + where : "") + ": " + what;
+            StepText = what;
+            var tablet = FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
+            TargetPoint = tablet != null ? tablet.transform : null;
+            string where = "the stand screen";
+            Line = "Next · " + where + ": " + what;
             _label.text = Line;
             if (TargetPoint == null) { Show(false, false); _labelCanvas.gameObject.SetActive(what.Length > 0); PlaceLine(head); return; }
 

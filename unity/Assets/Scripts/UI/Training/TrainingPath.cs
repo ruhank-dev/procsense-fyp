@@ -80,10 +80,111 @@ namespace ProcSense.VR.UI.Training
 
         private static string Say(string value, Func<string, string> name = null) => OptionLabel(value) ?? name?.Invoke(value) ?? TrainingBoardText.Words(value);
 
-        public List<PathStep> For(string caseId) => caseId != null && Cases.TryGetValue(caseId, out var p) ? p : null;
+        public List<PathStep> For(string caseId)
+        {
+            if (caseId == null || !Cases.TryGetValue(caseId, out var p)) return null;
+            if (_completed.TryGetValue(caseId, out var done)) return done;
+            var host = ProcSense.VR.Bridge.SimulationHost.Instance;
+            var s = host != null ? host.Session : null;
+            if (s == null || s.Case.Id != caseId || host.Content == null) return p;
+            var tables = host.Content.Investigations;
+            var full = WithNeededTests(p, s.NeededTests, id => tables.Find(id));
+            _completed[caseId] = full;
+            return full;
+        }
+
+        private readonly Dictionary<string, List<PathStep>> _completed = new Dictionary<string, List<PathStep>>(StringComparer.Ordinal);
+
+        /// <summary>The WHO Time Out item "Is essential imaging displayed?".</summary>
+        public const string ImagingItem = "time_out.07";
+
+        /// <summary>A response worked out from the session when the step comes: "yes" when an imaging report has been viewed, else "na" (the checklist's own rule).</summary>
+        public const string ImagingAnswer = "=imaging";
+
+        /// <summary>The step with any answer that depends on the session worked out now; the same step when there is none.</summary>
+        public static PathStep Resolve(PathStep step, ProcSense.Core.Session s)
+        {
+            if (step == null || !step.Params.ContainsValue(ImagingAnswer)) return step;
+            bool shown = s != null && s.Patient.Clinical.Investigations.Any(x => x.Kind == "imaging" && x.Report != null && (x.State == "VIEWED" || x.State == "ACKNOWLEDGED"));
+            var now = new PathStep { Verb = step.Verb };
+            foreach (var kv in step.Params) now.Params[kv.Key] = kv.Value == ImagingAnswer ? (shown ? "yes" : "na") : kv.Value;
+            return now;
+        }
+
+        /// <summary>The trip to the scanner used for a scan the recorded path did not order, when the path orders no other scan to copy it from.</summary>
+        public static readonly Dictionary<string, string> DefaultScanTrip = new Dictionary<string, string>
+        {
+            ["mode"] = "trolley", ["escort"] = "porter,nurse", ["monitoring"] = "portable", ["oxygen"] = "false", ["accompany"] = "false",
+        };
+
+        /// <summary>
+        /// Quest test 29 Nov 2026: a trainee who did every guided step still did not pass (SC-7: 77, SC-3: 85). The recorded paths leave out some of the tests the engine counts as needed for the
+        /// case (SC-7 orders the chest X-ray but not the blood count, CRP, kidney tests and urine dipstick), so the goals "tests ordered" and "results reviewed" were missed. A path that goes on to
+        /// the readiness decision gets every needed test it lacks: ordered with the others (a blood test with its sample in the right tube, a bedside test done at the bedside, a scan with the trip
+        /// to the scanner), and its result read with the others. A path that stops early (a postponement) is left as it is: the case ends before results matter. The engine still decides.
+        /// </summary>
+        public static List<PathStep> WithNeededTests(List<PathStep> path, IReadOnlyList<string> needed, Func<string, ProcSense.Core.Clinical.InvestigationDef> find)
+        {
+            if (path == null || needed == null || needed.Count == 0 || !path.Any(x => x.Verb == "decide_ready")) return path;
+            string Test(PathStep x) => x.Params.TryGetValue("test", out var t) ? t : "";
+            var ordered = new HashSet<string>(path.Where(x => x.Verb == "order_investigation").Select(Test));
+            var viewed = new HashSet<string>(path.Where(x => x.Verb == "view_result").Select(Test));
+            var trip = path.FirstOrDefault(x => x.Verb == "order_investigation" && x.Params.ContainsKey("mode"));
+            var orders = new List<PathStep>();
+            var views = new List<PathStep>();
+            PathStep Step(string verb, params (string k, string v)[] p) { var st = new PathStep { Verb = verb }; foreach (var (k, v) in p) st.Params[k] = v; return st; }
+            foreach (var test in needed)
+            {
+                var def = find?.Invoke(test);
+                if (def == null) continue;
+                if (!ordered.Contains(test))
+                {
+                    if (def.Kind == "imaging")
+                    {
+                        var order = Step("order_investigation", ("test", test));
+                        foreach (var kv in trip != null ? trip.Params.Where(kv => kv.Key != "test") : DefaultScanTrip) order.Params[kv.Key] = kv.Value;
+                        orders.Add(order);
+                    }
+                    else
+                    {
+                        orders.Add(Step("order_investigation", ("test", test)));
+                        if (def.Kind == "blood" && def.Tube.Length > 0) orders.Add(Step("take_sample", ("test", test), ("tube", def.Tube)));
+                        else if (def.Kind == "bedside") orders.Add(Step("perform_bedside_test", ("test", test)));
+                    }
+                }
+                if (!viewed.Contains(test)) views.Add(Step("view_result", ("test", test)));
+            }
+            if (orders.Count == 0 && views.Count == 0) return path;
+            var full = new List<PathStep>(path);
+            // the orders go after the path's last order or sample, else before its first wait for results, else before the readiness decision
+            int lastOrder = full.FindLastIndex(x => x.Verb == "order_investigation" || x.Verb == "take_sample" || x.Verb == "perform_bedside_test");
+            int at = lastOrder >= 0 ? lastOrder + 1 : full.FindIndex(x => x.Verb == "time_skip" || x.Verb == "view_result");
+            int decide = full.FindIndex(x => x.Verb == "decide_ready");
+            if (at < 0 || at > decide) at = decide;
+            full.InsertRange(at, orders);
+            // the results are read with the others (after the path's last result read), else just before the readiness decision; the guidance says when to let time pass
+            int lastView = full.FindLastIndex(x => x.Verb == "view_result" || x.Verb == "acknowledge_result");
+            decide = full.FindIndex(x => x.Verb == "decide_ready");
+            int viewAt = lastView >= 0 && lastView < decide ? lastView + 1 : decide;
+            full.InsertRange(viewAt, views);
+            // with a scan added here "Is essential imaging displayed?" depends on the scan: "Yes" once an imaging report has been viewed, else "Not applicable" (content/checklist/
+            // safety_checklist.json time_out.07). STK-S2-C and STK-S2-D failed when it stayed "Not applicable"; STK-S2-A's ultrasound has no approved report, so there it stays "Not applicable".
+            // The answer is worked out from the session when the step comes (<see cref="Resolve"/>).
+            bool scanAdded = orders.Any(o => o.Verb == "order_investigation" && o.Params.ContainsKey("mode"));
+            if (scanAdded)
+                for (int i = 0; i < full.Count; i++)
+                    if (full[i].Verb == "checklist_item" && full[i].Params.TryGetValue("item", out var item) && item == ImagingItem && full[i].Params.TryGetValue("response", out var r) && r == "na")
+                    {
+                        var yes = new PathStep { Verb = full[i].Verb };
+                        foreach (var kv in full[i].Params) yes.Params[kv.Key] = kv.Value;
+                        yes.Params["response"] = ImagingAnswer;
+                        full[i] = yes;
+                    }
+            return full;
+        }
 
         private static bool Matches(PathStep step, LogEntry l) =>
-            l.Accepted && l.Verb == step.Verb && step.Params.All(kv => l.Params != null && l.Params.TryGetValue(kv.Key, out var v) && string.Equals(v, kv.Value, StringComparison.OrdinalIgnoreCase));
+            l.Accepted && l.Verb == step.Verb && step.Params.All(kv => l.Params != null && l.Params.TryGetValue(kv.Key, out var v) && (kv.Value == ImagingAnswer || string.Equals(v, kv.Value, StringComparison.OrdinalIgnoreCase)));
 
         /// <summary>
         /// The first step of the path the log does not hold yet, and its place (1-based). A step that appears several times (Let a moment pass) needs as many accepted matches.

@@ -226,6 +226,7 @@ internal static class Commands
     {
         string dir = o.GetValueOrDefault("dir", "tests/golden");
         var rows = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var exam = new SortedDictionary<string, int>(StringComparer.Ordinal);   // the same run in the examination, where events approved for training only never happen (Quest test 29 Nov 2026)
         foreach (var script in Directory.GetFiles(dir, "*_correct*.actions.json").Where(f => !f.Contains("_correct_submit")).OrderBy(f => f, StringComparer.Ordinal))
         {
             string expectedPath = script.Replace(".actions.json", ".expected.json");
@@ -236,7 +237,13 @@ internal static class Commands
             var content = ContentLoader.Load(Reader(o), caseId);
             var report = GoldenRun.Report(File.ReadAllText(script), caseId, ulong.Parse((string)h["seed"]!, CultureInfo.InvariantCulture), Enum.Parse<SessionMode>((string)h["mode"]!, true), content, GoldenRun.Options(expectedText));
             int credits = report.Items.Where(i => i.Status == "credit").Sum(i => i.Points);
-            if (credits > 0 && !rows.ContainsKey(caseId)) rows[caseId] = credits;
+            if (credits > 0 && !rows.ContainsKey(caseId))
+            {
+                rows[caseId] = credits;
+                var inExam = GoldenRun.Report(File.ReadAllText(script), caseId, ulong.Parse((string)h["seed"]!, CultureInfo.InvariantCulture), SessionMode.Assessment, content, GoldenRun.Options(expectedText));
+                int examCredits = inExam.Items.Where(i => i.Status == "credit").Sum(i => i.Points);
+                if (examCredits > 0 && examCredits != credits) exam[caseId] = examCredits;
+            }
         }
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("{");
@@ -246,7 +253,15 @@ internal static class Commands
         int n = 0;
         char q = (char)34;
         foreach (var kv in rows) sb.AppendLine("  " + q + kv.Key + q + ": " + kv.Value.ToString(CultureInfo.InvariantCulture) + (++n < rows.Count ? "," : ""));
-        sb.AppendLine(" }");
+        sb.AppendLine(exam.Count > 0 ? " }," : " }");
+        if (exam.Count > 0)
+        {
+            sb.AppendLine(""" "assessment_credits_note": "The examination baseline where it differs: the same correct run played in the examination earns fewer credits when one of its events is approved for training only (it never happens in the examination).",""");
+            sb.AppendLine(""" "assessment_credits": {""");
+            int m = 0;
+            foreach (var kv in exam) sb.AppendLine("  " + q + kv.Key + q + ": " + kv.Value.ToString(CultureInfo.InvariantCulture) + (++m < exam.Count ? "," : ""));
+            sb.AppendLine(" }");
+        }
         sb.AppendLine("}");
         if (o.TryGetValue("write", out var path) && path.Length > 0) { File.WriteAllText(path, sb.ToString()); Console.WriteLine($"wrote {path} ({rows.Count} cases)"); }
         else Console.Write(sb.ToString());

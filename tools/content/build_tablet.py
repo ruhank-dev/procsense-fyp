@@ -160,6 +160,15 @@ def build() -> dict:
     places = [l for l in loc["locations"] if l["id"] not in ("patient_bay", "corridor")]
     tabs.append({"id": "orders", "label": "Orders", "step": 6, "entries": [
         form("Order a test", "order_investigation", [choice("test", "Test", [opt(i, l) for i, l, k in tests])]),
+        # Quest test 29 Nov 2026: every action on the stand screen. A scan is ordered with the trip to the scanner in one action (how, escort, monitoring, oxygen,
+        # whether you go too); until now only the menus over the people offered that form.
+        form("Order a scan (with transport)", "order_investigation",
+             [choice("test", "Scan", [opt(i, l) for i, l, k in tests if k == "imaging"]),
+              choice("mode", "How", [opt(m["id"], LABELS["modes"].get(m["id"], m["id"])) for m in loc["transport"]["modes"]]),
+              {"key": "escort", "label": "Escort", "kind": "multi", "options": [opt(e, LABELS["escort"].get(e, e)) for e in loc["transport"]["escort_roles"]]},
+              choice("monitoring", "Monitoring", [opt(m, LABELS["monitoring"].get(m, m)) for m in loc["transport"]["monitoring_levels"]]),
+              choice("oxygen", "Oxygen", [opt("true", "Yes"), opt("false", "No")]),
+              choice("accompany", "You go too", [opt("true", "Yes"), opt("false", "No")])]),
         form("Take a blood sample", "take_sample", [choice("test", "Test", [opt(i, l) for i, l in blood]),
                                                      choice("tube", "Tube", [opt(t, LABELS["tubes"].get(t, t)) for t in inv["tubes"]])]),
         form("Request a medicine", "request_medication", [choice("class", "Medicine", [opt(t["id"], t["label"]) for t in medicines]), text("indication", "For")]),

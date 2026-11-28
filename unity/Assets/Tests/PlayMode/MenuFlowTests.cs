@@ -215,7 +215,8 @@ namespace ProcSense.Tests.PlayMode
             StringAssert.Contains(_flow.Briefing.Name, panel.BodyText);
             Assert.IsTrue(panel.Click("Begin"));
             Assert.IsTrue(panel.Click("Hint"));
-            StringAssert.StartsWith("Hint 1 of 3", panel.BodyText);
+            Assert.AreEqual(1, _flow.Host.Session.Hints.Count, "the hint was asked");
+            StringAssert.DoesNotStartWith("Hint 1 of 3", panel.BodyText, "training: no count of a limit; the panel keeps the guided step (the same as the hint)");
             Assert.IsTrue(panel.Click("Submit patient to OT"));
             StringAssert.Contains("Press again", panel.StatusText);
             Assert.IsTrue(panel.Click("Confirm: submit patient to OT"));

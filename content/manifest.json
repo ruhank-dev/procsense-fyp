@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "53fd58ea185ee4b7c2c61456403624ea07873da70a1602997cdfaa0950037b3a",
+ "content_hash": "b6e60cd6f84b8afb9b040b3547ae26a83a67917f418cf9f768f7c4446a12bfcc",
  "files": 769,
- "bytes": 19202598,
+ "bytes": 19205505,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -2763,8 +2763,8 @@
    "sha256": "c25dab209685d8f9adacfd80a601d5e38df1db54d2aa023f2a0087fd796ca3e1"
   },
   "scoring/correct_path_credits.json": {
-   "bytes": 1265,
-   "sha256": "939ba47a5e4e4173a6eb1dd939818319795ebbe3e9f3327ab2627d96dc970263"
+   "bytes": 1905,
+   "sha256": "7e79850f113b2d6220cae430e4b888cc53f4ee8b1472f09d32bc17f8a0f052ce"
   },
   "scoring/grades.json": {
    "bytes": 478,
@@ -2827,8 +2827,8 @@
    "sha256": "60cf916e58e63ab637d96fbe8de2e97b9ccf2570ac2dd7115fbccd38e802da60"
   },
   "ui/tablet.json": {
-   "bytes": 63008,
-   "sha256": "7f3090676327dcc76027ff928e53466668b40cb633f50ea1c18c4b9f2063c011"
+   "bytes": 65275,
+   "sha256": "dc3a376a0562d7e4a37504036884f8199c5d5c05b43ea417be594e9983c1b961"
   },
   "ui/training_guide.json": {
    "bytes": 36748,

@@ -125,7 +125,7 @@ namespace ProcSense.VR.UI.Training
             }
             _body.text = sb.ToString();
             var selected = Model.AllSteps.FirstOrDefault(r => r.Id == SelectedId);
-            _how.text = selected == null ? "" : "<b>How (" + (InputMode == "voice" ? "voice" : "menu") + "):</b> " + selected.Label + "\n" + TrainingBoardText.HowTo(Guide, SelectedId, InputMode);
+            _how.text = selected == null ? "" : selected.How.Length > 0 ? "<b>How:</b> " + selected.How : "<b>How (" + (InputMode == "voice" ? "voice" : "menu") + "):</b> " + selected.Label + "\n" + TrainingBoardText.HowTo(Guide, SelectedId, InputMode);
             var fb = new StringBuilder(Model.Feedback);
             foreach (var b in Model.Blocked.Take(3)) { if (fb.Length > 0) fb.Append('\n'); fb.Append("Blocked: ").Append(b); }
             _feedback.text = fb.ToString();

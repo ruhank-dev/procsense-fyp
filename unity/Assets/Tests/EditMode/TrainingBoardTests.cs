@@ -47,9 +47,14 @@ namespace ProcSense.Tests.EditMode
             return _host.Session;
         }
 
+        // these tests are about the goal board, which a case without a recorded correct path shows; a case with one lists its path instead (QuestTest29NovTests)
+        [SetUp]
+        public void GoalBoard() => TrainingBoardText.Paths = new TrainingPaths();
+
         [TearDown]
         public void Reset()
         {
+            TrainingBoardText.Paths = null;
             if (_host != null) Object.DestroyImmediate(_host.gameObject);
             _host = null;
             ModeGate.SessionProvider = () => SimulationHost.Instance != null ? SimulationHost.Instance.Session : null;

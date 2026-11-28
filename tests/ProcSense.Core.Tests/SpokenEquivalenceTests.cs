@@ -78,7 +78,9 @@ namespace ProcSense.Core.Tests
                 Assert.Equal(m.Effects, v.Effects);
                 Assert.Equal(mode == SessionMode.Assessment, v.Effects.Contains("score:" + ExamControl.HintScoreItem));
                 for (int i = 0; i < 3; i++) { voice.Apply(hint); menu.Apply(hint); }
-                Assert.Equal(ExamControl.HintLimitReached, voice.Apply(hint).RejectReason);          // the same limit as the glass button
+                var fifth = voice.Apply(hint);
+                Assert.Equal(mode == SessionMode.Assessment ? ExamControl.HintLimitReached : "", fifth.RejectReason ?? "");          // the same limit as the glass button (training: none)
+                Assert.Equal(fifth.Accepted, menu.Apply(hint).Accepted);
                 var submit = new SimAction(ExamControl.SubmitPatient, "", Channel.Vr, new Dictionary<string, string>());
                 Assert.True(voice.Apply(submit).Accepted && menu.Apply(submit).Accepted);
                 Assert.Equal(menu.Observable.Hash(), voice.Observable.Hash());

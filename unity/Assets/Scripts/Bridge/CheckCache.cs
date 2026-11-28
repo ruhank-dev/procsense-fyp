@@ -16,7 +16,10 @@ namespace ProcSense.VR.Bridge
     {
         public const float RetryRefusedAfter = 2f;
 
-        private sealed class Answer { public Session.CheckResult Result; public float At; }
+        private sealed class Answer { public Session.CheckResult Result; public float At; public long Step; }
+
+        /// <summary>A refusal is also asked again once the simulated clock has moved this many steps (2 s of sim time): letting time pass, or a test that runs the clock without frames.</summary>
+        public static long RetryRefusedAfterSteps => (long)(RetryRefusedAfter / ProcSense.Core.Time.SimClock.Step);
 
         private static Session _session;
         private static int _logCount = -1;
@@ -35,10 +38,11 @@ namespace ProcSense.VR.Bridge
             int count = session.Log.Entries.Count;
             if (!ReferenceEquals(session, _session) || count != _logCount) { _session = session; _logCount = count; Answers.Clear(); }
             string key = Key(action);
-            if (Answers.TryGetValue(key, out var a) && (a.Result.Accepted || (now >= a.At && now - a.At < RetryRefusedAfter))) return a.Result;
+            long step = session.Clock.Steps;
+            if (Answers.TryGetValue(key, out var a) && (a.Result.Accepted || (now >= a.At && now - a.At < RetryRefusedAfter && step >= a.Step && step - a.Step < RetryRefusedAfterSteps))) return a.Result;
             EngineCalls++;
             var result = session.Check(action);
-            Answers[key] = new Answer { Result = result, At = now };
+            Answers[key] = new Answer { Result = result, At = now, Step = step };
             return result;
         }
 

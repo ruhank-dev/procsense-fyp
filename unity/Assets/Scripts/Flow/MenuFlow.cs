@@ -31,7 +31,7 @@ namespace ProcSense.VR.Flow
         private readonly CaseCatalogue _catalogue;
         private readonly IContentReader _reader;
         private readonly Func<ulong> _drawSeed;
-        private readonly IReadOnlyDictionary<string, int> _credits;
+        private readonly IReadOnlyDictionary<string, int> _credits, _examCredits;
         private readonly GradeTable _grades;
         private readonly List<string> _recent = new List<string>();
         private bool _submitPending;
@@ -48,7 +48,9 @@ namespace ProcSense.VR.Flow
             _drawSeed = drawSeed;
             CheckManifest = checkManifest;
             _catalogue = CaseCatalogue.Parse(reader.ReadText("ui/case_catalogue.json"));
-            _credits = CorrectPathCredits.Parse(reader.ReadText("scoring/correct_path_credits.json"));
+            string creditsText = reader.ReadText("scoring/correct_path_credits.json");
+            _credits = CorrectPathCredits.Parse(creditsText);
+            _examCredits = CorrectPathCredits.Parse(creditsText, SessionMode.Assessment);   // the examination's own baseline where it differs
             _grades = GradeTable.Parse(reader.ReadText("scoring/grades.json"));
             Current = this;
         }
@@ -215,7 +217,7 @@ namespace ProcSense.VR.Flow
             var outcome = ActionGateway.Apply(_host, new SimAction(ExamControl.SubmitPatient, "", Channel.Vr, p), ActionSource.Menu);
             if (outcome.Accepted)
             {
-                Summary = ResultSummary.From(_host.Session, _host.Content, _credits.TryGetValue(_host.Session.Case.Id, out var c) ? c : (int?)null, _grades);
+                Summary = ResultSummary.From(_host.Session, _host.Content, (_host.Session.Mode == SessionMode.Assessment ? _examCredits : _credits).TryGetValue(_host.Session.Case.Id, out var c) ? c : (int?)null, _grades);
                 if (EndSessionOnSubmit) _host.EndSession();
                 Go(MenuPhase.Results);
             }

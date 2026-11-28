@@ -107,14 +107,17 @@ namespace ProcSense.VR.Boot
         /// <summary>True when the point is inside (or within <see cref="WallSlack"/> of) one of the rooms.</summary>
         public bool InsideSomeRoom(Vector3 world)
         {
-            foreach (var layout in _layouts) if (layout != null && layout.Contains(world, -WallSlack)) return true;
+            foreach (var layout in _layouts) if (Live(layout) && layout.Contains(world, -WallSlack)) return true;
             return false;
         }
+
+        /// <summary>A room still loaded (a test or a scene change can unload one under the loader; its layout is then gone or its scene is closing).</summary>
+        private static bool Live(RoomLayout layout) => layout != null && layout.gameObject.scene.IsValid() && layout.gameObject.scene.isLoaded;
 
         /// <summary>Brings the trainee back to the start point when the eyes have been outside every room for <see cref="OutsideFor"/> seconds. Returns true when it did.</summary>
         public bool GuardPlayArea(float now)
         {
-            if (Busy || _rig == null || _rig.Camera == null || _start == null || _layouts.Count == 0) { _outsideSince = -1f; return false; }
+            if (Busy || _rig == null || _rig.Camera == null || _start == null || !_start.gameObject.scene.isLoaded || !_layouts.Any(Live)) { _outsideSince = -1f; return false; }   // no rooms to be outside of
             if (InsideSomeRoom(_rig.Camera.transform.position)) { _outsideSince = -1f; return false; }
             if (_outsideSince < 0f) { _outsideSince = now; return false; }
             if (now - _outsideSince < OutsideFor) return false;
@@ -133,7 +136,7 @@ namespace ProcSense.VR.Boot
             if (!Continuous || Busy || _rig == null || _rig.Camera == null) return;
             foreach (var layout in _layouts)
             {
-                if (layout == null || layout.gameObject.scene.name == CurrentRoom || !layout.Contains(_rig.Camera.transform.position)) continue;
+                if (!Live(layout) || layout.gameObject.scene.name == CurrentRoom || !layout.Contains(_rig.Camera.transform.position)) continue;
                 CurrentRoom = layout.gameObject.scene.name;
                 SceneManager.SetActiveScene(layout.gameObject.scene);
                 UpdateLighting();

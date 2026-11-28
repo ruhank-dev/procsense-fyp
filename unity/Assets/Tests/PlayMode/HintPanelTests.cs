@@ -65,22 +65,23 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [Test]
-        public void Training_hints_are_free_and_stop_at_the_limit_in_voice_mode_too()
+        public void Training_hints_are_free_and_unlimited_in_voice_mode_too()
         {
+            // Quest test 29 Nov 2026: "the hints in the training mode are 3 even though they should be free". The limit is for the examination only.
             ProcSense.VR.Settings.InteractionMode.Set(ProcSense.VR.Settings.InteractionModeSetting.Voice);
             try
             {
                 Play(SessionMode.Practice);
-                for (int i = 0; i < _host.Session.HintLimit; i++)
+                int many = _host.Session.HintLimit + 3;
+                for (int i = 0; i < many; i++)
                 {
                     _panel.Lightbulb.onClick.Invoke();
                     Assert.IsNull(_panel.Dialog, "no confirmation in training");
                 }
-                Assert.AreEqual(_host.Session.HintLimit, _host.Session.Hints.Count);
-                StringAssert.Contains("Free in training", _panel.Counter.text);
-                Assert.IsFalse(_panel.Lightbulb.interactable, "at the limit");
-                _panel.Press();
-                StringAssert.Contains("used all", _panel.Card.text);
+                Assert.AreEqual(many, _host.Session.Hints.Count, "past the examination's limit");
+                StringAssert.Contains("free and unlimited", _panel.Counter.text);
+                Assert.IsTrue(_panel.Lightbulb.interactable, "never at a limit in training");
+                StringAssert.DoesNotContain("used all", _panel.Card.text);
             }
             finally { ProcSense.VR.Settings.InteractionMode.Set(ProcSense.VR.Settings.InteractionModeSetting.Menu); }
         }

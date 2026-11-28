@@ -9,7 +9,7 @@ namespace ProcSense.VR.UI.Training
     /// <summary>One line of the board: the step, its state as the engine has it (done, active, open, waiting, missed, not_needed) and a short note (why it waits or is not needed).</summary>
     public sealed class BoardStep
     {
-        public string Id = "", Kind = "", Label = "", State = "", Note = "";
+        public string Id = "", Kind = "", Label = "", State = "", Note = "", How = "";
     }
 
     public sealed class BoardSection
@@ -107,7 +107,55 @@ namespace ProcSense.VR.UI.Training
             else if (o.LastRejection.Length > 0) m.Feedback = HintTexts.For(o.LastRejection);
             else if (!string.IsNullOrEmpty(o.Hint)) m.Feedback = o.Hint;
             m.Blocked = (o.Unavailable ?? new UnavailableAction[0]).Select(u => u.Message).Where(t => t.Length > 0).Distinct().ToList();
+            var path = PathsOrCurrent?.For(s.Case.Id);
+            if (path != null && path.Count > 0) UsePath(m, s, path);
             return m;
+        }
+
+        /// <summary>The cases' correct paths the board lists (tests may set their own).</summary>
+        public static TrainingPaths Paths = null;
+        private static TrainingPaths PathsOrCurrent => Paths ?? TrainingPaths.Current;
+
+        /// <summary>
+        /// Quest test 29 Nov 2026: "the step by step guidance does not contain all the steps": the board listed the generic walkthrough (45 steps for every case) while the guidance led through the
+        /// case's own correct path (13 steps for SC-6). A case with a path now lists exactly that path, every step as the stand screen tab and button that does it, grouped by part of the work, so the
+        /// board, the guidance line, the stand screen and the hint always name the same step.
+        /// </summary>
+        public static void UsePath(BoardModel m, Session s, List<PathStep> path)
+        {
+            var next = TrainingPaths.Next(path, s.Log?.Entries, out int index);
+            int current = next == null ? path.Count : index - 1;   // 0-based; == Count when every step is done
+            ProcSense.VR.Interaction.InteractionCatalogue catalogue = null;
+            try { catalogue = ProcSense.VR.Interaction.InteractionCatalogue.Current; } catch (System.Exception) { }
+            ProcSense.VR.UI.Tablet.TabletLayout layout = null;
+            try { layout = ProcSense.VR.Views.TabletView.Layout; } catch (System.Exception) { }
+            m.Sections = new List<BoardSection>();
+            BoardSection section = null;
+            for (int i = 0; i < path.Count; i++)
+            {
+                var step = TrainingPaths.Resolve(path[i], s);
+                var at = layout?.Locate(step.Verb, step.Params);
+                string tabId = at?.Tab.Id ?? "", tab = at?.Tab.Label ?? "";
+                string button = at != null ? GuidanceArrow.CleanLabel(at.Value.Entry.Label) : Words(step.Verb);
+                string form = TrainingPaths.FormWords(step, TrainingPaths.Button(step, catalogue));
+                if (step.Verb == "wait") { button = "Let a moment pass"; }
+                if (section == null || section.Id != tabId)
+                {
+                    var (part, _) = ProcSense.VR.Flow.FlowPanel.Section(tabId);
+                    section = new BoardSection { Id = tabId, Title = (tab.Length > 0 ? tab + ": " : "") + (part.Length > 0 ? part : "other steps") };
+                    m.Sections.Add(section);
+                }
+                section.Steps.Add(new BoardStep
+                {
+                    Id = "path." + i, Kind = "path", State = i < current ? "done" : i == current ? "active" : "open",
+                    Label = (i + 1) + ". " + button + (form.Length > 0 ? " (" + form + ")" : ""),
+                    How = (tab.Length > 0 ? "On the stand screen open the “" + tab + "” tab and press “" + button + "”" : "Press “" + button + "”")
+                          + (at != null && at.Value.Entry.IsForm ? (form.Length > 0 ? "; on the form: " + form + ", then “Send”." : "; fill in the form, then “Send”.") : "."),
+                });
+            }
+            m.ObjectiveId = current < path.Count ? "path." + current : "";
+            m.Objective = current < path.Count ? m.Sections.SelectMany(x => x.Steps).ElementAt(current).How : AllDone;   // the step itself, worked out now (the guidance line updates a frame later)
+            m.Progress = "Step " + System.Math.Min(current + 1, path.Count) + " of " + path.Count + "  |  " + current + " done";
         }
 
         public const string AllDone = "Everything at the bedside is done: submit the patient to theatre when you are ready.";

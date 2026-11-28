@@ -50,27 +50,38 @@ namespace ProcSense.VR.Views
             ProcSense.VR.UI.Kit.Kit.Panel(t, "Back", Vector2.zero, new Vector2(Width, Height), GlassPanel.Style.Dark, null, 22);
             _preview = ProcSense.VR.UI.Kit.Kit.Text(t, "Typed", "", new Vector2(24, 10), new Vector2(Width - 48, 40), TextStyle.Body);
             _preview.alignment = TextAlignmentOptions.MidlineLeft;
-            string[] rows = { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm" };
-            for (int r = 0; r < rows.Length; r++)
+            // every key has its own place (Quest test 29 Nov 2026: the marks were laid over the "l" key, so pressing l typed "/").
+            // The marks the forms need sit at the ends of rows: dates ("4/3/1956"), read-backs ("potassium=6.6"), times ("14:30")
+            foreach (var key in Layout())
             {
-                string keys = rows[r];
-                float rowWidth = keys.Length * 86f;
-                for (int c = 0; c < keys.Length; c++)
-                {
-                    string k = keys[c].ToString();
-                    var b = ProcSense.VR.UI.Kit.Kit.Button(t, k, new Vector2((Width - rowWidth) / 2 + c * 86f, 58 + r * 62f), new Vector2(80, 56), ButtonKind.Secondary, null, () => Letter(k));
-                    if (char.IsLetter(k[0])) _letters.Add(new KeyValuePair<UnityEngine.UI.Button, string>(b, k));
-                }
+                string k = key.Key;
+                var b = ProcSense.VR.UI.Kit.Kit.Button(t, k, key.Rect.position, key.Rect.size, ButtonKind.Secondary, null, () => Letter(k));
+                b.name = "Key " + k;
+                if (char.IsLetter(k[0])) _letters.Add(new KeyValuePair<UnityEngine.UI.Button, string>(b, k));
             }
-            // the marks the forms need: dates ("4 March 1956"), read-backs ("potassium=6.6"), times
-            string[] marks = { "-", "/", ".", ",", "=", ":" };
-            for (int i = 0; i < marks.Length; i++) { string m = marks[i]; ProcSense.VR.UI.Kit.Kit.Button(t, m, new Vector2(690 + (i % 3) * 82f, 182 + (i / 3) * 62f), new Vector2(76, 56), ButtonKind.Secondary, null, () => Insert(m)); }
             float y = Height - 72;
             ProcSense.VR.UI.Kit.Kit.Button(t, "Shift", new Vector2(24, y), new Vector2(120, 56), ButtonKind.Secondary, null, ToggleShift);
             ProcSense.VR.UI.Kit.Kit.Button(t, "Space", new Vector2(152, y), new Vector2(300, 56), ButtonKind.Secondary, null, () => Insert(" "));
             ProcSense.VR.UI.Kit.Kit.Button(t, "Delete", new Vector2(460, y), new Vector2(140, 56), ButtonKind.Secondary, null, Backspace);
             ProcSense.VR.UI.Kit.Kit.Button(t, "Clear", new Vector2(608, y), new Vector2(120, 56), ButtonKind.Secondary, null, Clear);
             ProcSense.VR.UI.Kit.Kit.Button(t, "Done", new Vector2(736, y), new Vector2(180, 56), ButtonKind.Primary, null, Hide);
+        }
+
+        public const float KeyPitch = 82f, KeyWidth = 76f, KeyHeight = 56f, RowPitch = 62f, FirstRow = 58f;
+        public static readonly string[] Rows = { "1234567890", "qwertyuiop-", "asdfghjkl:/", "zxcvbnm,.=" };
+
+        /// <summary>Where each typing key goes (top-left origin, pixels); rows are centred and no two keys overlap. Public for the layout test.</summary>
+        public static List<(string Key, Rect Rect)> Layout()
+        {
+            var keys = new List<(string, Rect)>();
+            for (int r = 0; r < Rows.Length; r++)
+            {
+                string row = Rows[r];
+                float left = (Width - row.Length * KeyPitch) / 2 + (KeyPitch - KeyWidth) / 2;
+                for (int c = 0; c < row.Length; c++)
+                    keys.Add((row[c].ToString(), new Rect(left + c * KeyPitch, FirstRow + r * RowPitch, KeyWidth, KeyHeight)));
+            }
+            return keys;
         }
 
         public void Show(TMP_InputField field)

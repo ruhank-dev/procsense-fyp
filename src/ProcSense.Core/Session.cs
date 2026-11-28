@@ -121,6 +121,9 @@ namespace ProcSense.Core
         /// <summary>How many hints this session gives (P3-EXM-01): content/scoring/grades.json "hint_limit", default 3. Saved in the header when not the default.</summary>
         public int HintLimit { get; }
 
+        /// <summary>True when <see cref="HintLimit"/> applies: in the examination only. Training hints are free and unlimited (Quest test 29 Nov 2026: "the hints in the training mode are 3 even though they should be free").</summary>
+        public bool HintsLimited => Mode == SessionMode.Assessment;
+
         /// <summary>Whether the live vital signs carry small seeded flicker (LitePhysio noise); off by default so exact-value tests and the golden runs stay exact.</summary>
         public bool Noise { get; }
 
@@ -221,6 +224,9 @@ namespace ProcSense.Core
 
         /// <summary>The test ordering system, or null when the session runs without one.</summary>
         internal Workflow.Steps.InvestigationsSubsystem? Investigations { get; set; }
+
+        /// <summary>The tests this case needs (the indications table for its scenario and the case's own tests); the goals "tests ordered" and "results reviewed" wait for every one. Read only.</summary>
+        public IReadOnlyList<string> NeededTests => Investigations?.NeededTests() ?? (IReadOnlyList<string>)System.Array.Empty<string>();
 
         /// <summary>Tests ordered, their states, tests not indicated and tests missed, with sim steps and score items.</summary>
         public IReadOnlyList<Workflow.GraphEvent> InvestigationHistory => Investigations?.History ?? (IReadOnlyList<Workflow.GraphEvent>)System.Array.Empty<Workflow.GraphEvent>();
@@ -365,7 +371,7 @@ namespace ProcSense.Core
 
         private void RunHint(ActionOutcome outcome)
         {
-            if (_hints.Count >= HintLimit) { outcome.Reject(ExamControl.HintLimitReached); return; }
+            if (HintsLimited && _hints.Count >= HintLimit) { outcome.Reject(ExamControl.HintLimitReached); return; }
             var next = Tracker?.NextGoalHint();
             if (next == null) { outcome.Reject(ExamControl.NoHintAvailable); return; }
             int tier = _hints.Any(h => h.GoalId == next.Value.Id) ? 2 : 1;

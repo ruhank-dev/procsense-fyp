@@ -81,6 +81,24 @@ namespace ProcSense.Core.Tests
         }
 
         [Fact]
+        public void A_correct_run_scores_100_in_the_examination_too_with_the_examination_baseline()
+        {
+            // Quest test 29 Nov 2026: a perfect examination of SC-9 scored 75, because its fever event is approved for training only and never happens in the examination, yet the
+            // baseline was the training run's credits. The examination now has its own baseline ("assessment_credits") where it differs.
+            var content = All.Value;
+            string json = File.ReadAllText(Path.Combine(TestCase.ContentRoot, "scoring", "correct_path_credits.json"));
+            var exam = CorrectPathCredits.Parse(json, SessionMode.Assessment);
+            var practice = CorrectPathCredits.Parse(json, SessionMode.Practice);
+            Assert.Equal(CorrectPathCredits.Parse(json), practice);
+            var g = Read(Names().First(n => n.StartsWith("SC-9_correct", StringComparison.Ordinal)));
+            var s = new Session(content.Cases[g.CaseId], g.Seed, SessionMode.Assessment, Subsystems.Default(content), g.Options);
+            SessionFile.Play(s, g.Script);
+            Assert.True(exam["SC-9"] < practice["SC-9"]);
+            Assert.Equal(100, ResultSummary.From(s, content, exam["SC-9"]).Grade!.Score100);
+            Assert.True(ResultSummary.From(s, content, practice["SC-9"]).Grade!.Score100 < 100);   // what it was
+        }
+
+        [Fact]
         public void The_summary_equals_the_scorer_and_the_debrief_for_every_golden_session()
         {
             var content = All.Value;

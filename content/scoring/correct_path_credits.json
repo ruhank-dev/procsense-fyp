@@ -66,5 +66,32 @@
   "VAR-S2-L": 18,
   "VAR-S2-PC": 15,
   "VAR-S2-PD": 23
+ },
+ "assessment_credits_note": "The examination baseline where it differs: the same correct run played in the examination earns fewer credits when one of its events is approved for training only (it never happens in the examination).",
+ "assessment_credits": {
+  "SC-1": 14,
+  "SC-10": 19,
+  "SC-14": 22,
+  "SC-15": 17,
+  "SC-19": 14,
+  "SC-22": 3,
+  "SC-25": 3,
+  "SC-28": 12,
+  "SC-29": 14,
+  "SC-3": 19,
+  "SC-30": 13,
+  "SC-31": 19,
+  "SC-32": 3,
+  "SC-8": 23,
+  "SC-9": 3,
+  "STK-S1-D": 5,
+  "STK-S2-A": 23,
+  "STK-S2-B": 16,
+  "STK-S2-C": 12,
+  "VAR-S1-E": 3,
+  "VAR-S2-I": 20,
+  "VAR-S2-K": 19,
+  "VAR-S2-PC": 14,
+  "VAR-S2-PD": 22
  }
 }

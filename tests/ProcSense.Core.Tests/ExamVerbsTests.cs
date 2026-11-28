@@ -33,7 +33,7 @@ namespace ProcSense.Core.Tests
         [Fact]
         public void Hints_have_two_tiers_a_limit_of_three_and_the_same_log_gives_the_same_hints()
         {
-            var a = New(SessionMode.Practice);
+            var a = New(SessionMode.Assessment);
             for (int i = 0; i < 3; i++) Assert.True(a.Apply(Hint()).Accepted);
             Assert.Equal(new[] { 1, 2, 2 }, a.Hints.Select(h => h.Tier));                       // first request for a goal: what to think about; later requests for the same goal: what to do
             Assert.Single(a.Hints.Select(h => h.GoalId).Distinct());
@@ -42,13 +42,23 @@ namespace ProcSense.Core.Tests
             Assert.False(fourth.Accepted);
             Assert.Equal(ExamControl.HintLimitReached, fourth.RejectReason);
 
-            var b = New(SessionMode.Practice);
+            var b = New(SessionMode.Assessment);
             for (int i = 0; i < 4; i++) b.Apply(Hint());
             Assert.Equal(a.Hints, b.Hints);
             Assert.Equal(SessionFile.Write(a), SessionFile.Write(b));
             var replayed = SessionFile.Replay(SessionFile.Write(a), Content, () => Subsystems.Default(Content));
             Assert.True(replayed.Match);
             Assert.Equal(a.Hints, replayed.Session.Hints);
+        }
+
+        [Fact]
+        public void Training_hints_are_unlimited_the_limit_is_for_the_examination_only()
+        {
+            var practice = New(SessionMode.Practice);
+            Assert.False(practice.HintsLimited);
+            for (int i = 0; i < 10; i++) Assert.True(practice.Apply(Hint()).Accepted);
+            Assert.Equal(10, practice.Hints.Count);
+            Assert.True(New(SessionMode.Assessment).HintsLimited);
         }
 
         [Fact]
@@ -60,7 +70,7 @@ namespace ProcSense.Core.Tests
             Assert.Equal(3, New(SessionMode.Practice).HintLimit);
 
             var content = Content;
-            var two = new Session(content.Cases[Case], 42, SessionMode.Practice, Subsystems.Default(content), new SessionOptions(HintLimit: 2));
+            var two = new Session(content.Cases[Case], 42, SessionMode.Assessment, Subsystems.Default(content), new SessionOptions(HintLimit: 2));
             Assert.True(two.Apply(Hint()).Accepted);
             Assert.True(two.Apply(Hint()).Accepted);
             Assert.Equal(ExamControl.HintLimitReached, two.Apply(Hint()).RejectReason);
