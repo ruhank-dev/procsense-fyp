@@ -156,9 +156,9 @@ namespace ProcSense.EditorTools
                 var passwordError = Text(card, "Password error", "", 44, 414, 412, 20, 14, new Color(.66f, .20f, .20f));
                 var status = Text(card, "Status", "", 44, 442, 412, 24, 14, new Color(.66f, .20f, .20f));
                 var signIn = Button(card, "Sign in", "Sign in", 44, 471, 412, 60, Teal, Color.white, 22);
-                var demo = Panel(card, "Demo account", 44, 553, 412, 85, new Color(.89f, .93f, .895f), 12);
-                Text(demo.transform, "Demo heading", "DEMO ACCESS", 16, 10, 380, 21, 12, Teal, true).characterSpacing = 1;
-                Text(demo.transform, "Demo credentials", DemoLoginSettings.DemoEmail + "\n" + DemoLoginSettings.DemoPassword, 16, 33, 380, 43, 16, Muted);
+                var demo = Panel(card, DemoLoginView.InstantPanelName, 44, 553, 412, 85, new Color(.89f, .93f, .895f), 12);   // DemoLoginView makes it the instant sign-in button
+                Text(demo.transform, "Demo heading", "INSTANT SIGN-IN", 16, 10, 380, 21, 12, Teal, true).characterSpacing = 1;
+                Text(demo.transform, "Demo credentials", "Tap here to sign in with the demo account\n" + DemoLoginSettings.DemoEmail, 16, 33, 380, 43, 16, Muted);
                 var footer = Text(root.transform, "Footer", "Demo environment  /  ProcSense", 0, 0, 700, 34, 16, new Color(.52f, .65f, .67f)).rectTransform;
                 footer.anchorMin = footer.anchorMax = new Vector2(.07f, .04f); footer.pivot = Vector2.zero; footer.anchoredPosition = Vector2.zero;
                 root.AddComponent<DemoLoginView>().Configure(email, password, status, reveal.GetComponentInChildren<TMP_Text>(), signIn, reveal, card, introduction.gameObject, divider.gameObject);

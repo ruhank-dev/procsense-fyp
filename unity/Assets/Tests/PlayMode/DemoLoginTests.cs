@@ -61,6 +61,26 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator One_tap_on_the_instant_sign_in_box_signs_in_with_the_demo_account()
+        {
+            DemoLoginSettings.LoginRequiredOverride = true;
+            yield return SceneManager.LoadSceneAsync("Boot");
+            for (int i = 0; i < 20; i++) yield return null;
+            var view = Object.FindFirstObjectByType<DemoLoginView>();
+            Assert.IsNotNull(view.InstantButton, "the demo box is a button");
+            var box = view.transform.Find("Sign-in card/" + DemoLoginView.InstantPanelName).gameObject;
+            StringAssert.Contains("INSTANT", box.transform.Find("Demo heading").GetComponent<TMPro.TMP_Text>().text);
+            StringAssert.DoesNotContain(DemoLoginSettings.DemoPassword, box.transform.Find("Demo credentials").GetComponent<TMPro.TMP_Text>().text, "the password is not shown on the card");
+            ExecuteEvents.Execute(box, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
+            Assert.IsTrue(view.Completed, view.Status);
+            Assert.AreEqual("", view.Password.text);
+            Assert.IsFalse(view.InstantButton.interactable);
+            yield return TestHostHygiene.WaitForWorkspaceSettled();
+            Assert.IsNotNull(SimulationHost.Instance);
+            SimulationHost.Instance.SaveLogOnDestroy = false;
+        }
+
+        [UnityTest]
         public IEnumerator Field_errors_clear_on_correction_and_password_spaces_are_not_trimmed()
         {
             DemoLoginSettings.LoginRequiredOverride = true;

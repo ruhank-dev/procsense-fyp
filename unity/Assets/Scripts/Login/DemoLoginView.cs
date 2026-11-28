@@ -65,7 +65,45 @@ namespace ProcSense.VR.Login
             password.onValueChanged.AddListener(_ => { ClearStatus(); if (_validatePassword) ValidatePassword(); });
             email.onEndEdit.AddListener(_ => { _validateEmail = email.text.Length > 0 || _validateEmail; if (_validateEmail) ValidateEmail(); });
             password.onEndEdit.AddListener(_ => { _validatePassword = password.text.Length > 0 || _validatePassword; if (_validatePassword) ValidatePassword(); });
+            AddInstantSignIn();
             Resize();
+        }
+
+        // ---- instant sign-in (testing on the headset, 28 Nov 2026): the "Demo access" box on the card becomes a button; one tap signs in with the demo account, nothing to type ----
+
+        public const string InstantPanelName = "Demo account";
+        private UnityEngine.UI.Button _instant;
+        /// <summary>The instant sign-in button (null when the offline demo account is switched off for a release build).</summary>
+        public UnityEngine.UI.Button InstantButton => _instant;
+
+        private void AddInstantSignIn()
+        {
+            var panel = card.Find(InstantPanelName);
+            if (panel == null) return;
+            if (!DemoLoginSettings.OfflineDemoAllowed) { panel.gameObject.SetActive(false); return; }   // a release build has no demo account to offer
+            var graphic = panel.GetComponent<UnityEngine.UI.Graphic>();
+            if (graphic == null) return;
+            graphic.raycastTarget = true;
+            _instant = panel.gameObject.GetComponent<UnityEngine.UI.Button>() ?? panel.gameObject.AddComponent<UnityEngine.UI.Button>();
+            _instant.targetGraphic = graphic;
+            var colors = _instant.colors;
+            colors.normalColor = Color.white; colors.highlightedColor = colors.selectedColor = new Color(.86f, .95f, .92f);
+            colors.pressedColor = new Color(.74f, .86f, .83f); colors.disabledColor = new Color(.85f, .85f, .85f); colors.fadeDuration = .1f;
+            _instant.colors = colors;
+            var heading = panel.Find("Demo heading")?.GetComponent<TMP_Text>();
+            var body = panel.Find("Demo credentials")?.GetComponent<TMP_Text>();
+            if (heading != null) heading.text = "INSTANT SIGN-IN";
+            if (body != null) { body.text = "<b>Tap here</b> to sign in with the demo account\n" + DemoLoginSettings.DemoEmail; body.richText = true; }
+            _instant.onClick.AddListener(InstantSignIn);
+        }
+
+        /// <summary>Signs in with the demo account in one press: the same road as typing it and pressing Sign in (offline, or the laptop's demonstration identity when paired).</summary>
+        public void InstantSignIn()
+        {
+            if (!IsReady || Completed || _busy || !DemoLoginSettings.OfflineDemoAllowed) return;
+            email.text = DemoLoginSettings.DemoEmail;
+            password.text = DemoLoginSettings.DemoPassword;
+            Submit();
         }
 
         private void Update()
@@ -152,6 +190,7 @@ namespace ProcSense.VR.Login
             submit.interactable = false;
             reveal.interactable = false;
             email.interactable = password.interactable = false;
+            if (_instant != null) _instant.interactable = false;
             status.color = new Color(.10f, .49f, .45f);
             status.text = "Opening your workspace...";
             SessionUploader.Instance?.Kick();   // sessions saved earlier by this person can go now
