@@ -82,7 +82,7 @@ def _attempts(client, prompt, system: str, user: str, schema, validate, chosen: 
     """One model, up to retries + 1 tries; appends a record per try to `attempts`. Returns (value, last reply, ok)."""
     avoid = ""
     for attempt in range(retries + 1):
-        reply = client.chat(chosen, system, routing.prompt_for(chosen, user, schema) + avoid, schema=schema, think=prompt.think, timeout=timeout, num_predict=routing.tokens_for(chosen, prompt.num_predict))
+        reply = client.chat(chosen, system, routing.prompt_for(chosen, user, schema) + avoid, schema=schema, think=prompt.think, timeout=timeout, num_predict=routing.tokens_for(chosen, prompt.num_predict), role=prompt.role)
         record = {"attempt": len(attempts), "model": chosen, "ok": reply.ok, "latency_ms": reply.latency_ms, "error": reply.error, "digest": reply.digest, "output_tokens": reply.output_tokens, "reported_model": reply.host_model}
         defects: list[str] = []
         if reply.ok and schema is not None:

@@ -52,6 +52,7 @@ class Provider:
     model: str                      # the host's own name for Gemma 4 31B
     key_env: str                    # the environment variable that holds the key (server/.env; never committed, never logged)
     rpm: int                        # requests a minute this server allows itself on the host (below the host's own limit)
+    live_model: str = ""            # the host's model for live work (a spoken command waits for it); "" = `model`. Owner's choice 30 Nov 2026: a fast model live, Gemma 4 31B in the background
 
 
 # Google AI Studio's free key serves Gemma 4 31B at about 15-30 requests a minute and 1,500+ a day; OpenRouter's free variant at 20 a minute but 50 a day (1,000 after a $10 top-up).
@@ -88,7 +89,7 @@ def cloud_providers() -> list[Provider]:
             continue
         model = _env(n.upper() + "_MODEL") or p.model
         rpm = int(_env(n.upper() + "_RPM") or p.rpm)
-        out.append(Provider(p.name, p.base_url, model, p.key_env, max(1, rpm)))
+        out.append(Provider(p.name, p.base_url, model, p.key_env, max(1, rpm), _env(n.upper() + "_LIVE_MODEL")))
     return out
 
 
@@ -175,9 +176,9 @@ class OllamaClient:
 
     # ---- calls ------------------------------------------------------------------------------------------
     def chat(self, model: str, system: str, user: str, schema: dict | None = None, think: bool = False, timeout: float | None = None, num_predict: int = 400,
-             num_ctx: int = 4096, options: dict | None = None, keep_alive: str = "30m") -> Reply:
+             num_ctx: int = 4096, options: dict | None = None, keep_alive: str = "30m", role: str = "batch") -> Reply:
         if self.providers and (model.endswith("-cloud") or ":cloud" in model):
-            return self._chat_provider(model, system, user, schema, timeout, num_predict, options)
+            return self._chat_provider(model, system, user, schema, timeout, num_predict, options, role)
         body = {"model": model, "stream": False, "think": think, "keep_alive": keep_alive,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "options": {**SAMPLING, "num_predict": num_predict, "num_ctx": num_ctx, **(options or {})}}
@@ -213,7 +214,7 @@ class OllamaClient:
                 reply.ok, reply.error, reply.detail = False, "NOT_JSON", content[:200]
         return reply
 
-    def _chat_provider(self, model: str, system: str, user: str, schema: dict | None, timeout: float | None, num_predict: int, options: dict | None) -> Reply:
+    def _chat_provider(self, model: str, system: str, user: str, schema: dict | None, timeout: float | None, num_predict: int, options: dict | None, role: str = "batch") -> Reply:
         """A cloud model name answered by the configured providers in order: the first that has room this minute and answers wins; a refusal (429), an outage or a timeout tries the next.
         The schema is in the prompt already (routing.prompt_for); Gemma has no JSON mode on these hosts, so the JSON is read from the text."""
         sampling = {k: v for k, v in {**SAMPLING, **(options or {})}.items() if k in ("temperature", "top_p")}
@@ -222,7 +223,8 @@ class OllamaClient:
             if not _Pace.take(p.name, p.rpm, wait=min(2.0, (timeout or 4.0) / 2)):
                 last = Reply(False, model=model, error="HTTP_ERROR", detail=f"{p.name}: the {p.rpm} requests a minute this server allows itself are used")
                 continue
-            body = {"model": p.model, "max_tokens": num_predict, **sampling,
+            host_model = p.live_model if role == "live" and p.live_model else p.model   # live: the fast model; background: Gemma 4 31B
+            body = {"model": host_model, "max_tokens": num_predict, **sampling,
                     "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
             headers = {"Authorization": "Bearer " + _env(p.key_env)}
             started = time.monotonic()
@@ -246,7 +248,7 @@ class OllamaClient:
                 last = Reply(False, model=model, latency_ms=latency, error="NOT_JSON", detail=f"{p.name}: the host's answer is not JSON")
                 continue
             reply = Reply(True, text=content, model=model, digest="provider:" + p.name, latency_ms=latency, prompt_tokens=int(usage.get("prompt_tokens", 0) or 0),
-                          output_tokens=int(usage.get("completion_tokens", 0) or 0), host_model=p.name + ":" + str(doc.get("model", "") or p.model))
+                          output_tokens=int(usage.get("completion_tokens", 0) or 0), host_model=p.name + ":" + str(doc.get("model", "") or host_model))
             if not content.strip():
                 last = Reply(False, model=model, latency_ms=latency, error="EMPTY", detail=f"{p.name}: no text")
                 continue

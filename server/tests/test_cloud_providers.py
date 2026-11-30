@@ -1,4 +1,4 @@
-"""The cloud model answered directly by an OpenAI-compatible host (Google AI Studio, OpenRouter) for the voice demonstration (owner's request after the Quest test of 29 Nov 2026).
+﻿"""The cloud model answered directly by an OpenAI-compatible host (Google AI Studio, OpenRouter) for the voice demonstration (owner's request after the Quest test of 29 Nov 2026).
 No network: httpx.MockTransport stands in for the hosts. The key is read from the environment and only ever travels in the Authorization header."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ SCHEMA = {"type": "object", "properties": {"verb": {"type": "string"}}, "require
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
     client_mod._Pace.reset()
-    for name in ("CLOUD_PROVIDERS", "GOOGLE_AI_API_KEY", "OPENROUTER_API_KEY", "GOOGLE_MODEL", "OPENROUTER_MODEL", "GOOGLE_RPM", "OPENROUTER_RPM"):
+    for name in ("CLOUD_PROVIDERS", "GOOGLE_AI_API_KEY", "OPENROUTER_API_KEY", "GOOGLE_MODEL", "OPENROUTER_MODEL", "GOOGLE_RPM", "OPENROUTER_RPM", "GOOGLE_LIVE_MODEL", "OPENROUTER_LIVE_MODEL"):
         monkeypatch.setenv(name, "")          # set, so the real server/.env is not read
     yield
     client_mod._Pace.reset()
@@ -108,3 +108,26 @@ def test_local_models_still_go_to_ollama_and_cloud_names_are_listed_when_a_provi
 def test_without_providers_nothing_changes():
     c = client_mod.OllamaClient(providers=[])
     assert c.providers == []
+
+
+def test_live_work_uses_the_fast_model_and_background_work_gemma(monkeypatch):
+    monkeypatch.setenv("GOOGLE_AI_API_KEY", "g")
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content)["model"])
+        return _answer('{"verb": "x"}')(request)
+
+    p = client_mod.Provider("google", client_mod.PROVIDERS["google"].base_url, "gemma-4-31b-it", "GOOGLE_AI_API_KEY", 10, "gemini-3.5-flash-lite")
+    c = client_mod.OllamaClient(providers=[p], provider_transport=httpx.MockTransport(handler))
+    assert c.chat("gemma4:31b-cloud", "s", "u", schema=SCHEMA, timeout=4, role="live").ok
+    assert c.chat("gemma4:31b-cloud", "s", "u", schema=SCHEMA, timeout=4).ok
+    assert seen == ["gemini-3.5-flash-lite", "gemma-4-31b-it"]
+
+
+def test_the_live_model_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("CLOUD_PROVIDERS", "google")
+    monkeypatch.setenv("GOOGLE_AI_API_KEY", "g")
+    monkeypatch.setenv("GOOGLE_LIVE_MODEL", "gemini-3.5-flash-lite")
+    p = client_mod.cloud_providers()[0]
+    assert p.live_model == "gemini-3.5-flash-lite" and p.model == "gemma-4-31b-it"
