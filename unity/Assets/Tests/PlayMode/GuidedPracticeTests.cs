@@ -147,16 +147,16 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [Test]
-        public void The_arrow_points_at_the_stand_screen_for_every_step_and_steps_aside_on_arrival()
+        public void The_arrow_points_at_the_patient_for_bedside_work_and_steps_aside_on_arrival()
         {
-            // Quest test 29 Nov 2026: "only use the menu on the stand". Every step is done on the stand screen (the tablet); nobody in the room carries a menu, so the arrow points at the
-            // stand and the line names the tab and the button, even for a step about the patient.
+            // Quest test 29 Nov 2026, second round: "I want to move around and do the work where it happens". Bedside work is done in the patient's window (walk there, pull the trigger);
+            // the stand screen keeps its own work (orders, results, letting time pass).
             Start(SessionMode.Practice);
             var patient = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            patient.transform.position = new Vector3(-3, 1, -3);
+            patient.transform.position = new Vector3(3, 1, 3);
             Interactable.Mark(patient, "patient");
             var stand = new GameObject("stand screen under test");
-            stand.transform.position = new Vector3(3, 1.2f, 3);
+            stand.transform.position = new Vector3(-3, 1.2f, -3);
             stand.AddComponent<ProcSense.VR.Views.TabletView>();
             var arrowGo = new GameObject("arrow under test");
             var arrow = arrowGo.AddComponent<GuidanceArrow>();
@@ -169,20 +169,20 @@ namespace ProcSense.Tests.PlayMode
                 arrow.Catalogue = InteractionCatalogue.Parse(File.ReadAllText(Path.Combine(Repo, "content", "ui", "interactions.json")));
                 _head.transform.position = new Vector3(0, 1.6f, 0);
                 arrow.Step(0f);
-                Assert.IsNull(arrow.Target, "no person carries a menu any more");
-                Assert.AreEqual(stand.transform, arrow.TargetPoint, "the arrow points at the stand screen");
+                Assert.AreEqual(patient.GetComponent<Interactable>(), arrow.Target, "the patient carries the step");
+                Assert.AreEqual(patient.GetComponent<Interactable>().PanelAnchor, arrow.TargetPoint);
                 Assert.IsTrue(arrow.ArrowShown && arrow.MarkerShown);
-                StringAssert.StartsWith("Next · the stand screen: ", arrow.Line);
+                StringAssert.StartsWith("Next · the patient: ", arrow.Line);
                 StringAssert.IsMatch(@"step 1 of \d+", arrow.Line, "one action at a time (Quest test 27 Nov): the case's whole path");
-                StringAssert.Contains("open the “Admission” tab and press “Introduce yourself”", arrow.Line, "the tab and the button on the stand screen");
-                StringAssert.DoesNotContain("pull the trigger", arrow.Line);
-                Assert.AreEqual("admission", GuidanceArrow.StandTabId);
+                StringAssert.Contains("go to the patient, point at them and pull the trigger, then press “Introduce yourself”", arrow.Line);
+                Assert.IsFalse(GuidanceArrow.NextAtStand, "not the stand screen's work");
+                Assert.AreEqual("admission", GuidanceArrow.PlaceTabId);
                 StringAssert.Contains("Introduce yourself", GuidanceArrow.Explain(), "the hint says the same step");
 
                 _head.transform.position = new Vector3(2.5f, 1.6f, 2.5f);                    // arrived
                 arrow.Step(0f);
                 Assert.IsFalse(arrow.ArrowShown, "the arrow steps aside");
-                Assert.IsTrue(arrow.MarkerShown, "the marker stays above the stand screen");
+                Assert.IsTrue(arrow.MarkerShown, "the marker stays above the patient");
 
                 Object.DestroyImmediate(_guided.gameObject); Object.DestroyImmediate(_head); Object.DestroyImmediate(_host.gameObject);
                 Start(SessionMode.Assessment);

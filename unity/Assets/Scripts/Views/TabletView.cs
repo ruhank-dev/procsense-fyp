@@ -50,6 +50,37 @@ namespace ProcSense.VR.Views
         private readonly List<GameObject> _tabRoots = new List<GameObject>();
         private readonly List<string> _tabIds = new List<string>();
         private readonly List<Button> _tabButtons = new List<Button>();
+        private readonly List<string> _tabLabels = new List<string>();
+
+        /// <summary>
+        /// Quest test 29 Nov 2026 (second round): the stand screen keeps its own work. Its tabs are the orders, results and treatment (letting time pass), what is known, the debrief, the
+        /// fallbacks, the session, the settings and diagnostics; the actions of the other tabs are done at the person or thing that carries them (StepPlace). A hidden tab still shows while the
+        /// training guidance sends the trainee to it (an action whose carrier is not in the game), and programmatic presses reach every tab.
+        /// </summary>
+        public static bool OwnWorkOnly = true;
+        public static readonly HashSet<string> OwnTabs = new HashSet<string>(StringComparer.Ordinal) { "orders", "results", "treat", "known", "debrief", MoreTab, SessionTabId, DiagnosticsTabId, SettingsTabId };
+
+        public bool TabShown(string id) => !OwnWorkOnly || OwnTabs.Contains(id) || (_guided != null && _guided.Tab < _tabIds.Count && _tabIds[_guided.Tab] == id);
+
+        /// <summary>Puts the shown tab buttons in two rows, in order; the others are hidden.</summary>
+        private void LayoutTabs()
+        {
+            var shown = Enumerable.Range(0, _tabButtons.Count).Where(i => TabShown(_tabIds[i])).ToList();
+            int perRow = Mathf.Max(1, (shown.Count + 1) / 2);
+            float width = 880f / perRow;
+            for (int i = 0; i < _tabButtons.Count; i++) _tabButtons[i].gameObject.SetActive(false);
+            for (int k = 0; k < shown.Count; k++)
+            {
+                var b = _tabButtons[shown[k]];
+                b.gameObject.SetActive(true);
+                var r = (RectTransform)b.transform;
+                r.anchoredPosition = new Vector2(10 + (k % perRow) * width, -(114 + (k / perRow) * 40));
+                r.sizeDelta = new Vector2(width - 4, 36);
+                var label = b.GetComponentInChildren<TMP_Text>(true);
+                if (label != null) label.rectTransform.sizeDelta = new Vector2(width - 20, 36);
+            }
+            if (!TabShown(_tabIds[_tab]) && shown.Count > 0 && _form == null) ShowTab(shown[0]);
+        }
         private readonly Dictionary<int, int> _page = new Dictionary<int, int>();
         private readonly List<Row> _rows = new List<Row>();
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -176,7 +207,7 @@ namespace ProcSense.VR.Views
         {
             Item want = null;
             string verb = ProcSense.VR.UI.Training.GuidanceArrow.NextVerb;
-            if (ModeGate.PracticeAids && verb.Length > 0 && !ProcSense.VR.UI.Training.GuidanceArrow.NextWait)
+            if (ModeGate.PracticeAids && verb.Length > 0 && !ProcSense.VR.UI.Training.GuidanceArrow.NextWait && ProcSense.VR.UI.Training.GuidanceArrow.NextAtStand)
             {
                 var at = Layout.Locate(verb, ProcSense.VR.UI.Training.GuidanceArrow.NextActionParams);
                 if (at != null) want = _items.FirstOrDefault(i => ReferenceEquals(i.Entry, at.Value.Entry));
@@ -184,6 +215,7 @@ namespace ProcSense.VR.Views
             if (ReferenceEquals(want, _guided)) return;
             if (_guided != null) { Paint(_guided.Button, false); if (_guided.Tab < _tabButtons.Count) Paint(_tabButtons[_guided.Tab], false); }
             _guided = want;
+            LayoutTabs();
             if (_guided == null) return;
             Paint(_guided.Button, true);
             if (_guided.Tab < _tabButtons.Count) Paint(_tabButtons[_guided.Tab], true);
@@ -233,6 +265,7 @@ namespace ProcSense.VR.Views
                 tabButton.name = "Tab button - " + tabs[t].Label;
                 tabButton.onClick.AddListener(() => ShowTab(tab));
                 _tabButtons.Add(tabButton);
+                _tabLabels.Add(tabs[t].Label);
                 if (tabs[t].Id == SessionTabId || tabs[t].Id == DiagnosticsTabId || tabs[t].Id == SettingsTabId) continue;
                 var tabRoot = Group(root, "Tab - " + tabs[t].Label);
                 _tabRoots.Add(tabRoot);
@@ -265,7 +298,8 @@ namespace ProcSense.VR.Views
             identity.Build(root);
             var waitStatus = GetComponent<DiagnosticWaitOverlay>() ?? gameObject.AddComponent<DiagnosticWaitOverlay>();
             waitStatus.Build();
-            ShowTab(0);
+            ShowTab(Enumerable.Range(0, _tabIds.Count).FirstOrDefault(i => TabShown(_tabIds[i])));
+            LayoutTabs();
         }
 
         private static GameObject Group(Transform parent, string name)

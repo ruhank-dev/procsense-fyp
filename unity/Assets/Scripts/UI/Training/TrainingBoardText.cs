@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProcSense.Core;
@@ -114,6 +115,10 @@ namespace ProcSense.VR.UI.Training
 
         /// <summary>The cases' correct paths the board lists (tests may set their own).</summary>
         public static TrainingPaths Paths = null;
+
+        /// <summary>Whether a kind of person or thing is in the game (tests set their own).</summary>
+        public static Func<string, bool> Present = ProcSense.VR.Interaction.StepPlace.Present;
+        public static Func<bool> WardBoard = ProcSense.VR.Interaction.StepPlace.WardBoardPresent;
         private static TrainingPaths PathsOrCurrent => Paths ?? TrainingPaths.Current;
 
         /// <summary>
@@ -134,26 +139,32 @@ namespace ProcSense.VR.UI.Training
             for (int i = 0; i < path.Count; i++)
             {
                 var step = TrainingPaths.Resolve(path[i], s);
-                var at = layout?.Locate(step.Verb, step.Params);
-                string tabId = at?.Tab.Id ?? "", tab = at?.Tab.Label ?? "";
-                string button = at != null ? GuidanceArrow.CleanLabel(at.Value.Entry.Label) : Words(step.Verb);
+                // where it is done (Quest test 29 Nov 2026, second round): the stand screen keeps its own work, the rest is done at the person or thing that carries it
+                var place = ProcSense.VR.Interaction.StepPlace.For(step.Verb, step.Params, catalogue, layout, Present, WardBoard);
+                string tabId = place.TabId, tab = place.Tab?.Label ?? "";
+                string button = place.Button.Length > 0 ? place.Button : Words(step.Verb);
                 string form = TrainingPaths.FormWords(step, TrainingPaths.Button(step, catalogue));
                 if (step.Verb == "wait") { button = "Let a moment pass"; }
-                if (section == null || section.Id != tabId)
+                string where = place.Where == ProcSense.VR.Interaction.StepPlace.Kind.Entity ? GuidanceArrow.Who(place.EntityTypes[0])
+                             : place.Where == ProcSense.VR.Interaction.StepPlace.Kind.WardBoard ? "the ward checklist board" : "the stand screen";
+                string sectionId = where + "|" + tabId;
+                if (section == null || section.Id != sectionId)
                 {
                     var (part, _) = ProcSense.VR.Flow.FlowPanel.Section(tabId);
-                    section = new BoardSection { Id = tabId, Title = (tab.Length > 0 ? tab + ": " : "") + (part.Length > 0 ? part : "other steps") };
+                    section = new BoardSection { Id = sectionId, Title = "At " + where + ": " + (part.Length > 0 ? part : "other steps") };
                     m.Sections.Add(section);
                 }
+                string how = place.Where == ProcSense.VR.Interaction.StepPlace.Kind.Entity
+                    ? "Go to " + where + ", point at " + (GuidanceArrow.IsPerson(place.EntityTypes[0]) || place.EntityTypes[0] == "patient" ? "them" : "it") + " and pull the trigger, then press “" + button + "”"
+                    : place.Where == ProcSense.VR.Interaction.StepPlace.Kind.WardBoard ? "At the ward checklist board on the wall press “" + button + "”"
+                    : (tab.Length > 0 ? "On the stand screen open the “" + tab + "” tab and press “" + button + "”" : "On the stand screen press “" + button + "”");
                 section.Steps.Add(new BoardStep
                 {
                     Id = "path." + i, Kind = "path", State = i < current ? "done" : i == current ? "active" : "open",
                     Label = (i + 1) + ". " + button + (form.Length > 0 ? " (" + form + ")" : ""),
-                    How = (tab.Length > 0 ? "On the stand screen open the “" + tab + "” tab and press “" + button + "”" : "Press “" + button + "”")
-                          + (at != null && at.Value.Entry.IsForm ? (form.Length > 0 ? "; on the form: " + form + ", then “Send”." : "; fill in the form, then “Send”.") : "."),
+                    How = how + (place.HasForm ? (form.Length > 0 ? "; on the form: " + form + ", then “Send”." : "; fill in the form, then “Send”.") : "."),
                 });
-            }
-            m.ObjectiveId = current < path.Count ? "path." + current : "";
+            }            m.ObjectiveId = current < path.Count ? "path." + current : "";
             m.Objective = current < path.Count ? m.Sections.SelectMany(x => x.Steps).ElementAt(current).How : AllDone;   // the step itself, worked out now (the guidance line updates a frame later)
             m.Progress = "Step " + System.Math.Min(current + 1, path.Count) + " of " + path.Count + "  |  " + current + " done";
         }

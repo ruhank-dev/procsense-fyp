@@ -164,6 +164,9 @@ namespace ProcSense.EditorTools.QA
             var flow = MenuFlow.Current;
             var sb = new StringBuilder((mode == SessionMode.Practice ? "STAND TRAINING " : "STAND EXAMINATION ") + procedure + " " + caseId + "\n");
             if (!StartCase(flow, mode, procedure, caseId)) return sb.Append("could not start the case\n").ToString();
+            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++) InteractableBinder.BindScene(UnityEngine.SceneManagement.SceneManager.GetSceneAt(i));   // the people a case places, as the next frame marks them
+            InteractableBinder.BindRuntime();
+            foreach (var st in UnityEngine.Object.FindObjectsByType<ProcSense.VR.UI.ClinicalPanelStation>(FindObjectsSortMode.None)) st.Sync();   // the ward board of this case, as its next frame makes it
             var host = SimulationHost.Instance;
             var tablet = UnityEngine.Object.FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
             var arrow = UnityEngine.Object.FindAnyObjectByType<GuidanceArrow>();
@@ -173,11 +176,33 @@ namespace ProcSense.EditorTools.QA
             int refused = 0, mismatches = 0, steps = 0, waits = 0, missing = 0, repeat = 0, corrected = 0;
             string lastLine = "", lastMsg = gp != null ? gp.LastMessage : "";
             void Mismatch(string what) { mismatches++; sb.AppendLine("     MISMATCH " + what); }
+            var places = new Dictionary<string, int>();
+            // where the trainee does it (Quest test 29 Nov 2026, second round): the stand screen for its own work, the window of the person or thing that carries it, the ward checklist board
             bool Press(string verb, Dictionary<string, string> p, out string reason)
             {
                 int before = host.Session.Log.Entries.Count;
-                bool made = tablet.PressAction(verb, p);
+                var place = StepPlace.InGame(verb, p);
+                string key = place.Where == StepPlace.Kind.Entity ? place.EntityTypes[0] : place.Where.ToString();
+                places[key] = places.TryGetValue(key, out var n) ? n + 1 : 1;
+                bool made;
                 reason = "";
+                if (place.Where == StepPlace.Kind.Entity)
+                {
+                    var head = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+                    var who = GuidanceArrow.Nearest(place.EntityTypes, head);
+                    if (who == null) { reason = "NOBODY TO DO IT"; return false; }
+                    if (ContextPanel.Open == null || ContextPanel.Open.Entity != who) ContextPanel.Toggle(who);
+                    made = ContextPanel.Open != null && ContextPanel.Open.PressAction(verb, p) != null;
+                    if (!made) { reason = "NOT IN " + who.EntityType.ToUpperInvariant() + "'S WINDOW"; return false; }
+                }
+                else if (place.Where == StepPlace.Kind.WardBoard)
+                {
+                    var wb = UnityEngine.Object.FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>();
+                    if (wb == null) { reason = "NO WARD BOARD"; return false; }
+                    if (verb == "sign_ward_checklist") wb.Sign(); else wb.Verify(p.TryGetValue("item", out var it) ? it : "");
+                    made = true;
+                }
+                else made = tablet.PressAction(verb, p);
                 if (!made) { reason = "NOT ON THE STAND"; return false; }
                 var entries = host.Session.Log.Entries;
                 if (entries.Count == before) { reason = "nothing sent"; return false; }
@@ -201,9 +226,23 @@ namespace ProcSense.EditorTools.QA
                     // the other places a trainee looks must name the same step
                     string hint = GuidanceArrow.Explain();
                     if (!hint.Contains(GuidanceArrow.StepText.Length > 1 ? GuidanceArrow.StepText.Substring(1) : "")) Mismatch("hint: " + hint);
-                    if (line.Contains("“") && GuidanceArrow.StandButton.Length == 0) Mismatch("no stand button for: " + GuidanceArrow.NextVerb);
-                    if (!GuidanceArrow.NextWait && GuidanceArrow.NextVerb.Length > 0)
+                    if (line.Contains("“") && GuidanceArrow.StandButton.Length == 0) Mismatch("no button named for: " + GuidanceArrow.NextVerb);
+                    if (!GuidanceArrow.NextWait && GuidanceArrow.Place.Where == StepPlace.Kind.Entity)
                     {
+                        // walk up and pull the trigger: the window must open with the named button lit
+                        var who = GuidanceArrow.Nearest(GuidanceArrow.Place.EntityTypes, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+                        if (who == null) Mismatch("nobody to go to for " + GuidanceArrow.NextVerb);
+                        else
+                        {
+                            if (ContextPanel.Open == null || ContextPanel.Open.Entity != who) ContextPanel.Toggle(who); else ContextPanel.Open.FollowGuidance();   // what its Update does every frame
+                            var lit = ContextPanel.Open != null ? ContextPanel.Open.Guided : null;
+                            if (lit == null || lit.Entry.Id != GuidanceArrow.Place.Entry.Id) Mismatch("window of " + who.EntityType + " lit '" + (lit != null ? lit.Entry.Label : "(none)") + "' but the line says '" + GuidanceArrow.StandButton + "'");
+                            if (!line.Contains("“" + GuidanceArrow.StandButton + "”")) Mismatch("the line does not name the window's button");
+                        }
+                    }
+                    if (!GuidanceArrow.NextWait && GuidanceArrow.NextAtStand)
+                    {
+                        if (ContextPanel.Open != null) ContextPanel.Open.Close();
                         var lit = tablet.GuidedButton;
                         string litLabel = lit != null ? lit.GetComponentInChildren<TMPro.TMP_Text>(true).text : "(none)";
                         if (lit == null || !litLabel.StartsWith(GuidanceArrow.StandButton)) Mismatch("lit button '" + litLabel + "' but the line says '" + GuidanceArrow.StandButton + "'");
@@ -254,6 +293,8 @@ namespace ProcSense.EditorTools.QA
                 if (tablet.GuidedButton != null) Mismatch("a lit button in the examination");
             }
             if (flow.Phase == MenuPhase.Playing) { flow.Submit(); var s = flow.Submit(); sb.AppendLine("submit: " + (s.Accepted ? "accepted" : "refused " + s.RejectReason)); }
+            if (ContextPanel.Open != null) ContextPanel.Open.Close();
+            sb.AppendLine("places: " + string.Join(", ", places.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + kv.Value)));
             sb.AppendLine("RESULT: " + (flow.Summary != null ? flow.Summary.Headline : "-") + (flow.Summary?.Grade != null ? "  score " + flow.Summary.Grade.Score100 : "")
                           + "  | steps " + steps + ", refused " + refused + ", not on the stand " + missing + ", mismatches " + mismatches + ", corrections " + corrected);
             Write((mode == SessionMode.Practice ? "stand_training_" : "stand_exam_") + caseId, sb.ToString());

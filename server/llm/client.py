@@ -44,14 +44,108 @@ class Reply:
     at: str = field(default_factory=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
 
+@dataclass(frozen=True)
+class Provider:
+    """An OpenAI-compatible host that serves the cloud model directly (owner's request after the Quest test of 29 Nov 2026: the voice demonstration on a free key with enough requests a minute)."""
+    name: str
+    base_url: str
+    model: str                      # the host's own name for Gemma 4 31B
+    key_env: str                    # the environment variable that holds the key (server/.env; never committed, never logged)
+    rpm: int                        # requests a minute this server allows itself on the host (below the host's own limit)
+
+
+# Google AI Studio's free key serves Gemma 4 31B at about 15-30 requests a minute and 1,500+ a day; OpenRouter's free variant at 20 a minute but 50 a day (1,000 after a $10 top-up).
+PROVIDERS = {
+    "google": Provider("google", "https://generativelanguage.googleapis.com/v1beta/openai", "gemma-4-31b-it", "GOOGLE_AI_API_KEY", 14),
+    "openrouter": Provider("openrouter", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "OPENROUTER_API_KEY", 18),
+}
+
+
+def _env(name: str) -> str:
+    """An environment variable, else the same line in server/.env (where the keys live; pydantic reads that file for the settings but does not put it in the environment)."""
+    v = os.environ.get(name)
+    if v is not None:
+        return v.strip()
+    env_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    try:
+        with open(env_file, encoding="utf-8") as fh:
+            for line in fh:
+                k, sep, val = line.strip().partition("=")
+                if sep and k.strip() == name and not line.lstrip().startswith("#"):
+                    return val.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return ""
+
+
+def cloud_providers() -> list[Provider]:
+    """The hosts that answer cloud model names, in order, from CLOUD_PROVIDERS (for example "google,openrouter"); only those with a key. Empty = the Ollama relay (the earlier behaviour)."""
+    names = [n.strip().lower() for n in _env("CLOUD_PROVIDERS").split(",") if n.strip()]
+    out = []
+    for n in names:
+        p = PROVIDERS.get(n)
+        if p is None or not _env(p.key_env):
+            continue
+        model = _env(n.upper() + "_MODEL") or p.model
+        rpm = int(_env(n.upper() + "_RPM") or p.rpm)
+        out.append(Provider(p.name, p.base_url, model, p.key_env, max(1, rpm)))
+    return out
+
+
+class _Pace:
+    """At most `rpm` requests in any 60 s window per host. A live request waits up to `wait` seconds for room, then the host is skipped (the next host or the local fallback answers)."""
+    _lock = __import__("threading").Lock()
+    _sent: dict[str, list[float]] = {}
+
+    @classmethod
+    def take(cls, host: str, rpm: int, wait: float) -> bool:
+        deadline = time.monotonic() + wait
+        while True:
+            with cls._lock:
+                now = time.monotonic()
+                sent = [t for t in cls._sent.get(host, []) if now - t < 60.0]
+                if len(sent) < rpm:
+                    sent.append(now)
+                    cls._sent[host] = sent
+                    return True
+                cls._sent[host] = sent
+                free_at = sent[0] + 60.0
+            if free_at > deadline:
+                return False
+            time.sleep(min(.25, max(0.0, free_at - time.monotonic())))
+
+    @classmethod
+    def reset(cls) -> None:
+        with cls._lock:
+            cls._sent.clear()
+
+
+def _json_text(content: str) -> str:
+    """The JSON object in a reply that wraps it in a code fence or a sentence (hosts without a JSON mode for Gemma)."""
+    s = content.strip()
+    if s.startswith("```"):
+        s = s.split("\n", 1)[1] if "\n" in s else s[3:]
+        s = s.rsplit("```", 1)[0]
+    a, b = s.find("{"), s.rfind("}")
+    return s[a:b + 1] if a >= 0 and b > a else s
+
+
 class OllamaClient:
-    def __init__(self, base_url: str = DEFAULT_URL, transport: httpx.BaseTransport | None = None, default_timeout: float = 30.0):
+    def __init__(self, base_url: str = DEFAULT_URL, transport: httpx.BaseTransport | None = None, default_timeout: float = 30.0, providers: list[Provider] | None = None,
+                 provider_transport: httpx.BaseTransport | None = None):
         self.base_url = base_url.rstrip("/")
         self._http = httpx.Client(base_url=self.base_url, transport=transport, timeout=default_timeout)
         self._digests: dict[str, str] = {}
+        self.providers = cloud_providers() if providers is None else providers
+        self._provider_http = {p.name: httpx.Client(base_url=p.base_url, transport=provider_transport, timeout=default_timeout) for p in self.providers}
 
     def close(self) -> None:
         self._http.close()
+        for h in self._provider_http.values():
+            h.close()
+
+    # the cloud model names the routes use (content/ai/model_routes.json) that a configured provider answers
+    CLOUD_NAMES = ("gemma4:31b-cloud",)
 
     # ---- state ------------------------------------------------------------------------------------------
     def models(self) -> dict[str, str]:
@@ -61,7 +155,12 @@ class OllamaClient:
             r.raise_for_status()
             self._digests = {m["name"]: m.get("digest", "") for m in r.json().get("models", [])}
         except (httpx.HTTPError, ValueError, KeyError):
-            return {}
+            self._digests = {}
+            if not self.providers:
+                return {}
+        if self.providers:                                    # a provider answers the cloud names directly; the digest says which host
+            for name in self.CLOUD_NAMES:
+                self._digests[name] = "provider:" + ",".join(p.name for p in self.providers)
         # Benchmarks only: cloud models relayed by a signed-in Ollama are not installed locally, so they are not listed by /api/tags. PROCSENSE_RELAY_MODELS="gemma4:31b-cloud,..." names them for the
         # evaluation tools' "is it installed" check; the digest is the word "relay". Unset in production, where a missing model must stay missing.
         for name in filter(None, (n.strip() for n in os.environ.get("PROCSENSE_RELAY_MODELS", "").split(","))):
@@ -77,6 +176,8 @@ class OllamaClient:
     # ---- calls ------------------------------------------------------------------------------------------
     def chat(self, model: str, system: str, user: str, schema: dict | None = None, think: bool = False, timeout: float | None = None, num_predict: int = 400,
              num_ctx: int = 4096, options: dict | None = None, keep_alive: str = "30m") -> Reply:
+        if self.providers and (model.endswith("-cloud") or ":cloud" in model):
+            return self._chat_provider(model, system, user, schema, timeout, num_predict, options)
         body = {"model": model, "stream": False, "think": think, "keep_alive": keep_alive,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "options": {**SAMPLING, "num_predict": num_predict, "num_ctx": num_ctx, **(options or {})}}
@@ -111,6 +212,51 @@ class OllamaClient:
             except ValueError:
                 reply.ok, reply.error, reply.detail = False, "NOT_JSON", content[:200]
         return reply
+
+    def _chat_provider(self, model: str, system: str, user: str, schema: dict | None, timeout: float | None, num_predict: int, options: dict | None) -> Reply:
+        """A cloud model name answered by the configured providers in order: the first that has room this minute and answers wins; a refusal (429), an outage or a timeout tries the next.
+        The schema is in the prompt already (routing.prompt_for); Gemma has no JSON mode on these hosts, so the JSON is read from the text."""
+        sampling = {k: v for k, v in {**SAMPLING, **(options or {})}.items() if k in ("temperature", "top_p")}
+        last = Reply(False, model=model, error="UNREACHABLE", detail="no provider had room")
+        for p in self.providers:
+            if not _Pace.take(p.name, p.rpm, wait=min(2.0, (timeout or 4.0) / 2)):
+                last = Reply(False, model=model, error="HTTP_ERROR", detail=f"{p.name}: the {p.rpm} requests a minute this server allows itself are used")
+                continue
+            body = {"model": p.model, "max_tokens": num_predict, **sampling,
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+            headers = {"Authorization": "Bearer " + _env(p.key_env)}
+            started = time.monotonic()
+            try:
+                r = self._provider_http[p.name].post("/chat/completions", json=body, headers=headers, timeout=timeout)
+            except httpx.TimeoutException:
+                last = Reply(False, model=model, latency_ms=self._ms(started), error="TIMEOUT", detail=f"{p.name}: no answer within {timeout} s")
+                continue
+            except httpx.HTTPError as e:
+                last = Reply(False, model=model, latency_ms=self._ms(started), error="UNREACHABLE", detail=f"{p.name}: {type(e).__name__}")
+                continue
+            latency = self._ms(started)
+            if r.status_code >= 400:                               # the key is never in the detail: only the host's status and the start of its message
+                last = Reply(False, model=model, latency_ms=latency, error="HTTP_ERROR", detail=f"{p.name}: {r.status_code} {r.text[:160]}")
+                continue
+            try:
+                doc = r.json()
+                content = (doc.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
+                usage = doc.get("usage") or {}
+            except (ValueError, AttributeError, IndexError):
+                last = Reply(False, model=model, latency_ms=latency, error="NOT_JSON", detail=f"{p.name}: the host's answer is not JSON")
+                continue
+            reply = Reply(True, text=content, model=model, digest="provider:" + p.name, latency_ms=latency, prompt_tokens=int(usage.get("prompt_tokens", 0) or 0),
+                          output_tokens=int(usage.get("completion_tokens", 0) or 0), host_model=p.name + ":" + str(doc.get("model", "") or p.model))
+            if not content.strip():
+                last = Reply(False, model=model, latency_ms=latency, error="EMPTY", detail=f"{p.name}: no text")
+                continue
+            if schema is not None:
+                try:
+                    reply.json = json.loads(_json_text(content))
+                except ValueError:
+                    reply.ok, reply.error, reply.detail = False, "NOT_JSON", content[:200]
+            return reply
+        return last
 
     @staticmethod
     def _ms(started: float) -> int:

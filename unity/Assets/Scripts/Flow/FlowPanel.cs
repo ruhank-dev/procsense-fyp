@@ -334,7 +334,7 @@ namespace ProcSense.VR.Flow
             // a case with a whole correct path: the part of the work the next button belongs to, what to do, and why that part matters
             if (ProcSense.VR.UI.Training.GuidanceArrow.PathCount > 0 && arrow != null && arrow.Line.Length > 0)
             {
-                var (part, reason) = Section(ProcSense.VR.UI.Training.GuidanceArrow.StandTabId);
+                var (part, reason) = Section(ProcSense.VR.UI.Training.GuidanceArrow.PlaceTabId);
                 return (part.Length > 0 ? "Now: " + part + "\n" : "") + arrow.Line + (reason.Length > 0 ? "\nWhy: " + reason : "");
             }
             // the goal being worked on, the one action to do now, and why it matters (Quest test 27 Nov: "I don't understand what to do")

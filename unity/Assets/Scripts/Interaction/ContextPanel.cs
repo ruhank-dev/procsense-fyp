@@ -51,8 +51,8 @@ namespace ProcSense.VR.Interaction
         public static float? PhysicsWall(Vector3 from, Vector3 dir, float max) =>
             Physics.Raycast(from, dir, out var h, max, ~0, QueryTriggerInteraction.Ignore) ? h.distance : (float?)null;
 
-        /// <summary>The panel's size in metres (the canvas is 640 x 760 at 0.9 mm a pixel).</summary>
-        public static Vector2 WorldSize = new Vector2(.58f, .68f);
+        /// <summary>The panel's size in metres (the canvas is 640 x 860 at 0.9 mm a pixel).</summary>
+        public static Vector2 WorldSize = new Vector2(.58f, .77f);
 
         /// <summary>
         /// Quest test 27 Nov: at the bedside the panel stood inside the patient and the bed, and the controller ray hit the patient before the lower buttons (clicking the patient closes the
@@ -112,7 +112,7 @@ namespace ProcSense.VR.Interaction
     /// </summary>
     public sealed class ContextPanel : MonoBehaviour
     {
-        public const float Width = 640, Height = 760, Distance = .9f;
+        public const float Width = 640, Height = 860, Distance = .9f;   // 860: six rows, "More" and the patient's Submit button without overlapping (Quest test 29 Nov 2026, second round)
         public const int PerPage = 6;
 
         public static ContextPanel Open { get; private set; }
@@ -168,6 +168,97 @@ namespace ProcSense.VR.Interaction
 
         private void OnDestroy() { if (Open == this) Open = null; SimFeedback.Default.Raised -= OnFeedback; }
 
+        // ------------------------------------------------------------- what this window offers (Quest test 29 Nov 2026, second round)
+
+        /// <summary>The row the training guidance lit (amber) when it was last drawn, or null.</summary>
+        public ContextRow Guided { get; private set; }
+
+        /// <summary>The open form, or null.</summary>
+        public ActionForm Form => _form;
+        private ActionForm _form;
+        private ContextButtonEmitter _formSend;
+
+        /// <summary>An entry this window offers: not the stand screen's own work (orders, samples, results, letting time pass are done there).</summary>
+        public static bool Offers(CatalogueEntry e) => e != null && !StepPlace.StandTabs.Contains(e.Tab);
+
+        private List<string> Ids(CatalogueGroup g) => g.Entries.Where(id => _catalogue.Entries.TryGetValue(id, out var e) && Offers(e)).ToList();
+        private List<CatalogueGroup> Groups(CatalogueEntity entity) => entity.Groups.Where(g => Ids(g).Count > 0).ToList();
+
+        /// <summary>The tablet form (content/ui/tablet.json) that makes this entry: the entry's tab, its verb, a form whose fixed parameters agree.</summary>
+        public static ProcSense.VR.UI.Tablet.TabletEntry FormFor(CatalogueEntry e)
+        {
+            var layout = ProcSense.VR.Views.TabletView.Layout;
+            bool Fits(ProcSense.VR.UI.Tablet.TabletEntry x) => x.IsForm && x.Verb == e.Verb && x.Params.All(kv => e.Params.TryGetValue(kv.Key, out var v) && v == kv.Value);
+            return layout.Tabs.Where(t => t.Id == e.Tab).SelectMany(t => t.Entries).FirstOrDefault(Fits) ?? layout.Entries.FirstOrDefault(Fits);
+        }
+
+        /// <summary>Opens the entry's form inside this window (it used to open on the stand screen).</summary>
+        public ActionForm OpenForm(CatalogueEntry e)
+        {
+            var form = FormFor(e);
+            if (form == null) { Say("This form is not available here.", true); return null; }
+            CloseForm(false);
+            _formEntry = e;
+            _form = new ActionForm(form, _body, 112 + 56, Height - 56 - 80, Width, () => SendForm(), () => CloseForm(true));
+            Redraw();
+            return _form;
+        }
+
+        private CatalogueEntry _formEntry;
+
+        public void CloseForm(bool redraw)
+        {
+            _form?.Destroy();
+            _form = null; _formEntry = null;
+            if (redraw && _body != null) Redraw();
+        }
+
+        private void DrawForm()
+        {
+            Kit.Text(_body, "Form title", _form.Entry.Label, new Vector2(24, 112), new Vector2(Width - 48, 48), TextStyle.Heading);
+            // the form's own rows stay (built once); the body's other children were cleared
+        }
+
+        /// <summary>Sends the open form through this window's menu emitter, then shows the rows again.</summary>
+        public ActionOutcome SendForm()
+        {
+            if (_form == null) return null;
+            if (_formSend == null) _formSend = gameObject.AddComponent<ContextButtonEmitter>();
+            _formSend.ConfigureParams(_form.Entry.Verb, _form.Params());
+            float debounce = _formSend.DebounceSeconds;
+            ActionOutcome outcome;
+            try { _formSend.DebounceSeconds = 0f; outcome = _formSend.Fire(); }
+            finally { _formSend.DebounceSeconds = debounce; }
+            CloseForm(true);
+            if (outcome != null)
+            {
+                React(outcome.Accepted ? ProcSense.VR.Views.CharacterReactions.State.Acknowledge : ProcSense.VR.Views.CharacterReactions.State.Refuse);
+                Say(outcome.Accepted ? "" : ModeGate.PracticeAids ? HintTexts.Readable(outcome.RejectReason) : "Not now.", !outcome.Accepted);
+            }
+            return outcome;
+        }
+
+        /// <summary>
+        /// Makes this action from this window as a trainee would (the QA run, tests): its row, or its form filled with these values and sent. Null when the window does not offer it.
+        /// </summary>
+        public ActionOutcome PressAction(string verb, IReadOnlyDictionary<string, string> p)
+        {
+            var e = StepPlace.EntryFor(verb, p, _catalogue);
+            if (e == null || !Offers(e) || !_catalogue.EntriesOf(Entity.EntityType).Contains(e)) return null;
+            if (e.HasForm)
+            {
+                var form = OpenForm(e);
+                if (form == null) return null;
+                form.Set(p);
+                return SendForm();
+            }
+            if (_formSend == null) _formSend = gameObject.AddComponent<ContextButtonEmitter>();
+            _formSend.ConfigureParams(e.Verb, e.Params);
+            float debounce = _formSend.DebounceSeconds;
+            try { _formSend.DebounceSeconds = 0f; return _formSend.Fire(); }
+            finally { _formSend.DebounceSeconds = debounce; if (this != null && Open == this) Redraw(); }
+        }
+
         // Play test 27 Nov: a greyed action stayed greyed after its prerequisite was done another way (the physical wristband, the tablet, voice). Any accepted action anywhere
         // redraws the open panel once, on the next frame (several actions in one frame make one redraw).
         private bool _redrawQueued;
@@ -186,8 +277,36 @@ namespace ProcSense.VR.Interaction
             OpenedFrom = head.position;
         }
 
+        private string _followed = "";
+
+        /// <summary>Shows the group and page that hold this entry; false when this window does not list it.</summary>
+        public bool MoveTo(string entryId)
+        {
+            var entity = _catalogue != null && Entity != null && _catalogue.Entities.TryGetValue(Entity.EntityType, out var e) ? e : null;
+            if (entity == null || string.IsNullOrEmpty(entryId)) return false;
+            var groups = Groups(entity);
+            for (int g = 0; g < groups.Count; g++)
+            {
+                int at = Ids(groups[g]).IndexOf(entryId);
+                if (at >= 0) { Group = g; Page = at / PerPage; return true; }
+            }
+            return false;
+        }
+
+        /// <summary>Training: when the guidance moves on to another button of this window, the window turns to it and lights it (Quest test 29 Nov 2026, second round).</summary>
+        public void FollowGuidance()
+        {
+            if (!ModeGate.PracticeAids || _form != null || _body == null) return;
+            string want = ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId;
+            if (want == _followed) return;
+            _followed = want;
+            MoveTo(want);
+            Redraw();
+        }
+
         private void Update()
         {
+            FollowGuidance();
             if (_redrawQueued && _body != null) { _redrawQueued = false; Redraw(); }
             if (Entity == null || !Entity.isActiveAndEnabled) { Close(); return; }   // the entity left (another room, the patient taken to CT)
             var head = HeadSource?.Invoke();
@@ -216,14 +335,8 @@ namespace ProcSense.VR.Interaction
             _body.sizeDelta = new Vector2(Width, Height);
             _status = Kit.Text(t, "Status", "", new Vector2(24, Height - 56), new Vector2(Width - 48, 40), TextStyle.Caption, UiTheme.Current.HintText);
             // training: open on the group and page that hold the action the guidance asks for next
-            string wanted = ModeGate.PracticeAids ? ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId : "";
-            if (entity != null && !string.IsNullOrEmpty(wanted))
-                for (int g = 0; g < entity.Groups.Count; g++)
-                {
-                    var ids = entity.Groups[g].Entries.Where(_catalogue.Entries.ContainsKey).ToList();
-                    int at = ids.IndexOf(wanted);
-                    if (at >= 0) { Group = g; Page = at / PerPage; break; }
-                }
+            _followed = ModeGate.PracticeAids ? ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId : "";
+            MoveTo(_followed);
             Redraw();
         }
 
@@ -233,22 +346,25 @@ namespace ProcSense.VR.Interaction
         /// <summary>Redraws the body: the reference card in voice mode, else the chosen group's rows with their availability.</summary>
         public void Redraw()
         {
-            for (int i = _body.childCount - 1; i >= 0; i--) DestroyImmediate(_body.GetChild(i).gameObject);
-            _rows.Clear(); _examples.Clear(); SubmitButton = null;
+            for (int i = _body.childCount - 1; i >= 0; i--) { var c = _body.GetChild(i).gameObject; if (_form != null && c.name.StartsWith("Form - ")) continue; DestroyImmediate(c); }
+            _rows.Clear(); _examples.Clear(); SubmitButton = null; Guided = null;
             var entity = _catalogue.Entities.TryGetValue(Entity.EntityType, out var e) ? e : null;
             float y = 112;
             if (ReferenceCard) y = DrawReference(y);
-            else if (entity != null && entity.Groups.Count > 0)
+            else if (_form != null) { DrawForm(); return; }
+            else if (entity != null && Groups(entity).Count > 0)
             {
-                Group = Mathf.Clamp(Group, 0, entity.Groups.Count - 1);
-                if (entity.Groups.Count > 1) { Kit.Segmented(_body, entity.Groups.Select(g => g.Label).ToArray(), new Vector2(24, y), new Vector2(Width - 48, 64), Group, ShowGroup); y += 80; }
-                var ids = entity.Groups[Group].Entries.Where(_catalogue.Entries.ContainsKey).ToList();
+                var groups = Groups(entity);
+                Group = Mathf.Clamp(Group, 0, groups.Count - 1);
+                if (groups.Count > 1) { Kit.Segmented(_body, groups.Select(g => g.Label).ToArray(), new Vector2(24, y), new Vector2(Width - 48, 64), Group, ShowGroup); y += 80; }
+                var ids = Ids(groups[Group]);
                 int pages = Mathf.Max(1, (ids.Count + PerPage - 1) / PerPage);
                 Page = ((Page % pages) + pages) % pages;
                 foreach (var id in ids.Skip(Page * PerPage).Take(PerPage)) { _rows.Add(Row(_catalogue.Entries[id], y)); y += 72; }
                 if (pages > 1) { Kit.Button(_body, "More (" + (Page + 1) + " of " + pages + ")", new Vector2(24, y), new Vector2(Width - 48, 56), ButtonKind.Secondary, null, NextPage).name = "Button More"; y += 64; }
             }
-            if (Entity.EntityType == "patient") DrawSubmit();
+            else if (entity != null) Kit.Text(_body, "Elsewhere", "What is done here (orders, samples, results) is on the stand screen.", new Vector2(24, y), new Vector2(Width - 48, 120), TextStyle.Body, UiTheme.Current.TextSecondary);
+            if (Entity.EntityType == "patient" && _form == null) DrawSubmit();
         }
 
         private float DrawReference(float y)
@@ -289,6 +405,7 @@ namespace ProcSense.VR.Interaction
             bool next = ModeGate.PracticeAids && entry.Id == ProcSense.VR.UI.Training.GuidanceArrow.NextEntryId;
             if (next) label = "<b>NEXT:</b> " + label;   // "▶" is not in the menu font: the Quest showed an empty box (simulator test 28 Nov)
             row.Button = Kit.Button(_body, label, new Vector2(24, y), new Vector2(Width - 48, 64), next ? ButtonKind.Primary : ButtonKind.Secondary, icon, () => Press(row));
+            if (next && row.Button.targetGraphic is GlassPanel glass) { glass.color = ProcSense.VR.Views.TabletView.GuideColor; Guided = row; }   // the same amber as the stand screen (Quest test 29 Nov)
             row.Button.name = "Button " + entry.Id;
             row.Button.interactable = row.Available;
             if (!entry.HasForm) row.Button.gameObject.AddComponent<ContextButtonEmitter>().ConfigureParams(entry.Verb, entry.Params);
@@ -299,17 +416,7 @@ namespace ProcSense.VR.Interaction
         public void Press(ContextRow row)
         {
             if (row == null || !row.Available) return;
-            if (row.Entry.HasForm)
-            {
-                var tablet = FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
-                var wrist = FindAnyObjectByType<WristMenu>();
-                if (tablet != null && tablet.OpenFormFor(row.Entry.Tab, row.Entry.Verb))
-                {
-                    if (wrist != null && !wrist.TabletSummoned) wrist.ToggleTablet();
-                    Say("The form is open on the tablet.", false);
-                }
-                return;
-            }
+            if (row.Entry.HasForm) { OpenForm(row.Entry); return; }
             if (row.Entry.Confirm) { Ask(row.Entry.Label + "?", "This cannot be undone.", () => Send(row)); return; }
             Send(row);
         }

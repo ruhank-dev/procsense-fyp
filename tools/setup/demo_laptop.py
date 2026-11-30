@@ -88,24 +88,50 @@ def listed_models(ollama: str, key: str = "") -> list[str]:
         return [m.get("name", "") for m in json.loads(answer.read().decode("utf-8")).get("models", [])]
 
 
+def providers() -> list[str]:
+    """The OpenAI-compatible hosts that answer the cloud model directly (server/llm/client.py: CLOUD_PROVIDERS and their keys in server/.env), by name."""
+    sys.path.insert(0, str(ROOT))
+    from server.llm import client as client_mod
+    return [p.name for p in client_mod.cloud_providers()]
+
+
 def models_check(ollama: str) -> tuple[bool, str]:
+    """The cloud model (Gemma 4 31B): answered by a provider with a key, or listed by the signed-in local Ollama."""
+    hosts = providers()
+    cloud = [m for m in model_names() if m.endswith("-cloud")]
+    if hosts:
+        return True, "answered by " + ", ".join(hosts) + " (" + ", ".join(cloud) + ")"
     try:
-        missing = missing_models(model_names(), listed_models(ollama))
+        missing = missing_models(cloud, listed_models(ollama))
     except Exception as exc:        # Ollama not running is reported by its own row
-        return False, "not checked: " + type(exc).__name__
-    return not missing, "all route models are listed" if not missing else "not listed by Ollama: " + ", ".join(missing) + " (ollama pull / ollama signin)"
+        return False, "not checked: " + type(exc).__name__ + " (or set CLOUD_PROVIDERS and a key in server/.env)"
+    return not missing, "listed by Ollama" if not missing else "not listed by Ollama: " + ", ".join(missing) + " (ollama signin, or set CLOUD_PROVIDERS=google and GOOGLE_AI_API_KEY in server/.env)"
+
+
+def fallback_check(ollama: str) -> tuple[bool, str]:
+    """The small local model that answers when the cloud does not. Optional: without it a cloud outage falls back to the offline grammar (spoken orders) and the authored lines (dialogue)."""
+    local = [m for m in model_names() if not m.endswith("-cloud")]
+    try:
+        missing = missing_models(local, listed_models(ollama))
+    except Exception:
+        missing = local
+    return True, "installed" if not missing else "not installed (optional): " + ", ".join(missing) + " - cloud outages use the offline grammar; ollama pull to add it"
 
 
 def checklist(env: dict[str, str]) -> list[tuple[str, bool, str]]:
     ollama = env.get("OLLAMA_URL", "http://127.0.0.1:11434")
+    if env.get("CLOUD_PROVIDERS"):
+        os.environ.setdefault("CLOUD_PROVIDERS", env["CLOUD_PROVIDERS"])   # the demo profile's hosts; their keys stay in server/.env
     key = bool(os.environ.get("OLLAMA_API_KEY") or os.environ.get("SPEECH_EVAL_API_KEY"))
     app_env = os.environ.get("APP_ENV", env.get("APP_ENV", "dev"))
     return [
         ("APP_ENV is not prod (the synthetic demonstration profile refuses prod)", app_env != "prod", app_env),
         ("a private LAN address exists", bool(lan_addresses()), ", ".join(lan_addresses()) or "none: join the Wi-Fi network (Private profile) or use adb reverse"),
         ("Ollama answers", reachable(ollama + "/api/tags"), ollama),
-        ("every model named in content/ai/model_routes.json is listed by Ollama", *models_check(ollama)),
-        ("cloud key present or a signed-in local Ollama (ollama signin)", key or reachable(ollama + "/api/tags"), "OLLAMA_API_KEY set" if key else "relying on the signed-in local Ollama"),
+        ("Gemma 4 31B is reachable (a provider key in server/.env, or a signed-in local Ollama)", *models_check(ollama)),
+        ("local fallback model (optional)", *fallback_check(ollama)),
+        ("cloud key present or a signed-in local Ollama (ollama signin)", bool(providers()) or key or reachable(ollama + "/api/tags"),
+         "provider: " + ", ".join(providers()) if providers() else "OLLAMA_API_KEY set" if key else "relying on the signed-in local Ollama"),
         ("ffmpeg on PATH (Piper/ASR audio)", shutil.which("ffmpeg") is not None, shutil.which("ffmpeg") or "missing: winget install Gyan.FFmpeg"),
         ("demo profile file", DEMO_ENV.exists(), str(DEMO_ENV)),
     ]

@@ -66,6 +66,30 @@ namespace ProcSense.VR.UI.Training
         public static string StandTab { get; private set; } = "";
         public static string StandButton { get; private set; } = "";
         public static string StepText { get; private set; } = "";
+        /// <summary>Where the next action is done (the stand screen, a person or thing, the ward checklist board); true when it is the stand screen.</summary>
+        public static StepPlace Place { get; private set; } = new StepPlace();
+        public static bool NextAtStand { get; private set; }
+        /// <summary>The tablet tab the next action belongs to, wherever it is done (the part of the work it is).</summary>
+        public static string PlaceTabId { get; private set; } = "";
+
+        private static ProcSense.VR.UI.Tablet.TabletLayout SafeLayout() { try { return ProcSense.VR.Views.TabletView.Layout; } catch (Exception) { return null; } }
+
+        /// <summary>The nearest live person or thing of any of these kinds.</summary>
+        public static Interactable Nearest(IEnumerable<string> types, Vector3 from) =>
+            Interactable.All.Where(i => i != null && i.isActiveAndEnabled && types.Contains(i.EntityType) && InteractableSelector.Bounds(i, out _))
+                            .OrderBy(i => (i.PanelAnchor.position - from).sqrMagnitude).FirstOrDefault();
+
+        public static bool IsPerson(string type) => type == "nurse" || type == "doctor" || type == "anaesthetist" || type == "porter" || type == "theatre_team";
+
+        private static string Possessive(string type) => type == "records" ? "the notes'" : type == "theatre_team" ? "the theatre team's" : Who(type) + "'s";
+
+        /// <summary>" in the operating theatre" when the person is in another room than the trainee, else "".</summary>
+        private static string RoomWords(string scene)
+        {
+            var loader = FindAnyObjectByType<ProcSense.VR.Boot.RoomLoader>();
+            if (loader == null || string.IsNullOrEmpty(scene) || loader.CurrentRoom == scene) return "";
+            return scene == "OT" ? " in the operating theatre" : scene == "Corridor" ? " in the corridor" : scene == "PatientBay" ? " in the patient bay" : "";
+        }
 
         private static (ProcSense.VR.UI.Tablet.TabletTab Tab, ProcSense.VR.UI.Tablet.TabletEntry Entry, int Index)? SafeLocate(string verb, Dictionary<string, string> p)
         {
@@ -79,9 +103,9 @@ namespace ProcSense.VR.UI.Training
         public static string Explain()
         {
             if (StepText.Length == 0) return "";
-            var (_, why) = ProcSense.VR.Flow.FlowPanel.Section(StandTabId);
+            var (_, why) = ProcSense.VR.Flow.FlowPanel.Section(PlaceTabId);
             string text = char.ToUpperInvariant(StepText[0]) + StepText.Substring(1);
-            return (NextVerb.Length > 0 ? "On the stand screen: " : "") + text + (why.Length > 0 ? "\nWhy: " + why : "");
+            return text + (why.Length > 0 ? "\nWhy: " + why : "");
         }
 
         /// <summary>A button's words without the "(tablet)" note and the trailing dots.</summary>
@@ -225,8 +249,8 @@ namespace ProcSense.VR.UI.Training
             if (string.IsNullOrEmpty(objective) && pathStep == null)
             {
                 Target = null; TargetType = ""; NextEntryId = ""; NextParams = new Dictionary<string, string>();
-                Line = on && path != null ? "Next · the game menu: every step is done. Press “Submit patient to OT”." : "";
-                StepText = Line.Length > 0 ? "every step is done. Press “Submit patient to OT” on the game menu." : ""; NextVerb = ""; StandTab = StandTabId = StandButton = "";
+                Line = on && path != null ? "Next · the patient: every step is done. Point at the patient and press “Submit patient to OT” in their window, or use the game menu." : "";
+                StepText = Line.Length > 0 ? "every step is done. Press “Submit patient to OT” in the patient's window or on the game menu." : ""; NextVerb = ""; StandTab = StandTabId = StandButton = PlaceTabId = ""; NextAtStand = false; Place = new StepPlace();
                 if (_label != null) _label.text = Line;
                 Show(false, false);
                 if (Line.Length > 0) { _labelCanvas.gameObject.SetActive(true); PlaceLine(head); }
@@ -276,27 +300,34 @@ namespace ProcSense.VR.UI.Training
                 catch (Exception) { }
             }
             NextChoiceKey = choiceKey; NextChoice = choice;
-            NextEntryId = next?.Id ?? "";
-            if (next != null && Catalogue != null)
-                foreach (var ent in Catalogue.Entities.Values)
-                    if (ent.Groups.Any(g => g.Entries.Contains(next.Id))) { TargetType = ent.Id; break; }
-            // Quest test 29 Nov 2026: "only use the menu on the stand". Every step is done on the stand screen (the tablet): the guidance names its tab and its button, the screen lights them up,
-            // and the arrow points at the stand. Nobody in the room carries a menu any more.
-            Target = null;
             var full = pathStep != null ? new Dictionary<string, string>(pathStep.Params) : next != null ? new Dictionary<string, string>(next.Params) : new Dictionary<string, string>();
             if (pathStep == null) foreach (var kv in NextParams) full[kv.Key] = kv.Value;
             NextVerb = pathStep != null ? pathStep.Verb : next?.Verb ?? "";
             NextActionParams = full;
-            var stand = NextVerb.Length > 0 ? SafeLocate(NextVerb, full) : null;
-            StandTabId = stand?.Tab.Id ?? ""; StandTab = stand?.Tab.Label ?? ""; StandButton = stand != null ? CleanLabel(stand.Value.Entry.Label) : next != null ? CleanLabel(next.Label) : "";
+            // Quest test 29 Nov 2026 (second round): "I want to move around and do the work where it happens". The stand screen keeps its own work (orders, samples, results, letting time pass);
+            // everything else is done at the person or thing that carries it: walk there, pull the trigger on them, press the lit button in their window (StepPlace).
+            var place = NextVerb.Length > 0 ? StepPlace.For(NextVerb, full, Catalogue, SafeLayout(), StepPlace.Present, StepPlace.WardBoardPresent) : new StepPlace();
+            Place = place;
+            NextAtStand = place.Where == StepPlace.Kind.Stand;
+            PlaceTabId = place.TabId;
+            NextEntryId = place.Entry?.Id ?? next?.Id ?? "";
+            StandTabId = NextAtStand ? place.Tab?.Id ?? "" : ""; StandTab = NextAtStand ? place.Tab?.Label ?? "" : "";
+            StandButton = place.Button.Length > 0 ? place.Button : next != null ? CleanLabel(next.Label) : "";
+            Target = place.Where == StepPlace.Kind.Entity ? Nearest(place.EntityTypes, head.position) : null;
+            TargetType = Target != null ? Target.EntityType : place.Where == StepPlace.Kind.Entity ? place.EntityTypes[0] : TargetType;
+            bool panelOpen = Target != null && ContextPanel.Open != null && ContextPanel.Open.Entity != null && ContextPanel.Open.Entity.EntityType == TargetType;
+            string room = Target != null ? RoomWords(Target.gameObject.scene.name) : "";
             string what = TrainingBoardText.Instruction(Guide, objective, step != null ? step.Label : objective);   // what to DO, not the outcome (play test 27 Nov)
-            if (next != null || stand != null)
+            if (place.Where != StepPlace.Kind.None || next != null)
             {
                 string label = "“" + StandButton + "”";
-                string press = (StandTab.Length > 0 ? "open the “" + StandTab + "” tab and press " : "press ") + label;
-                bool form = stand != null ? stand.Value.Entry.IsForm : next != null && next.HasForm;
+                string press = place.Where == StepPlace.Kind.Entity
+                    ? (panelOpen ? "in " + Possessive(TargetType) + " window press " : "go to " + Who(TargetType) + room + ", point at " + (TargetType == "patient" || IsPerson(TargetType) ? "them" : "it") + " and pull the trigger, then press ") + label
+                    : place.Where == StepPlace.Kind.WardBoard
+                    ? "walk to the ward checklist board on the wall and press " + label
+                    : (StandTab.Length > 0 ? "on the stand screen open the “" + StandTab + "” tab and press " : "on the stand screen press ") + label;
                 string detail = exam != null || pathButton != null || next == null ? "" : TrainingBoardText.Detail(Guide, objective, next, Catalogue);
-                string fill = form ? (formWords.Length > 0 ? ", on the form " + formWords + ", then press “Send”" : ", fill in the form and press “Send”") : "";
+                string fill = place.HasForm ? (formWords.Length > 0 ? ", on the form " + formWords + ", then press “Send”" : ", fill in the form and press “Send”") : "";
                 if (NextVerb == "time_skip") fill = ", type " + (full.TryGetValue("minutes", out var m) ? m : "the") + " minutes and press “Send” (time passes while results come back)";
                 what = (pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : count > 1 ? "action " + index + " of " + count + ": " : "")
                        + press + fill + (detail.Length > 0 ? " (" + detail + ")" : "") + ".";
@@ -304,24 +335,27 @@ namespace ProcSense.VR.UI.Training
                 {
                     string prefix = pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : "";
                     what = prefix + (NextWaitReason == "NOT_GIVEN"
-                            ? "wait: the nurse is giving the medicine. Then press " + label + ". (To wait less: “Treat” tab, “Let time pass”.)"
+                            ? "wait: the nurse is giving the medicine. Then press " + label + ". (To wait less: stand screen, “Treat” tab, “Let time pass”.)"
                             : NextWaitReason == "NOT_READY"
-                            ? "wait: the result is not back yet. On the “Treat” tab press “Let time pass”, then press " + label + "."
+                            ? "wait: the result is not back yet. On the stand screen open the “Treat” tab and press “Let time pass”, then press " + label + "."
                             : "wait a moment and press nothing: " + Who(TargetType) + " is answering the checklist item before " + label + ".");
                 }
                 else if (NextBlocked.Length > 0) what += " (Not yet: " + NextBlocked + ")";
             }
             StepText = what;
             var tablet = FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
-            TargetPoint = tablet != null ? tablet.transform : null;
-            string where = "the stand screen";
+            var board = place.Where == StepPlace.Kind.WardBoard ? FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>() : null;
+            TargetPoint = place.Where == StepPlace.Kind.Entity && Target != null ? Target.PanelAnchor
+                        : board != null ? board.transform
+                        : tablet != null ? tablet.transform : null;
+            string where = place.Where == StepPlace.Kind.Entity ? Who(TargetType) : place.WhereWords(Who);
+            if (where.Length == 0) where = "the stand screen";
             Line = "Next · " + where + ": " + what;
             _label.text = Line;
             if (TargetPoint == null) { Show(false, false); _labelCanvas.gameObject.SetActive(what.Length > 0); PlaceLine(head); return; }
-
             var to = TargetPoint.position;
             float distance = Vector3.ProjectOnPlane(to - head.position, Vector3.up).magnitude;
-            bool arrived = distance < ArriveMetres || (Target != null && ContextPanel.Open != null && ContextPanel.Open.Entity != null && ContextPanel.Open.Entity.EntityType == TargetType);
+            bool arrived = distance < ArriveMetres || panelOpen;
             Show(!arrived, true);
             _marker.transform.position = to + Vector3.up * (MarkerAbove + Mathf.Sin(time * 3f) * .04f);
             _marker.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.ProjectOnPlane(head.position - to, Vector3.up).normalized + Vector3.forward * 1e-3f);
