@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
@@ -80,6 +81,60 @@ namespace ProcSense.EditorTools.QA
                 Done();
             }
             void Done() => UnityEditor.EditorApplication.update -= Step;
+            UnityEditor.EditorApplication.update += Step;
+        }
+
+        /// <summary>The report of the last <see cref="OpenEveryWindow"/>: "" while it runs.</summary>
+        public static string WindowsReport { get; private set; } = "";
+
+        /// <summary>
+        /// Quest test 30 Nov 2026 ("I click on the doctor and nothing pops up"): for every person and thing a trainee can point at, stand 1.2 m in front of it facing it, point the right
+        /// controller at it, pull the trigger and see whether its window opened. Runs over frames; poll <see cref="WindowsReport"/>.
+        /// </summary>
+        public static void OpenEveryWindow()
+        {
+            WindowsReport = "";
+            var targets = ProcSense.VR.Interaction.Interactable.All.Where(i => i != null && i.isActiveAndEnabled && ProcSense.VR.Interaction.InteractableSelector.Bounds(i, out _))
+                                   .GroupBy(i => i.EntityType + "|" + i.name).Select(g => g.First()).ToList();
+            var lines = new System.Collections.Generic.List<string>();
+            int index = 0, frame = 0, side = 0, opened = 0;
+            Vector3 aim = Vector3.zero;
+            void Step()
+            {
+                if (index >= targets.Count) { WindowsReport = string.Join("\n", lines) + "\nDONE"; UnityEditor.EditorApplication.update -= Step; if (ProcSense.VR.Interaction.ContextPanel.Open != null) ProcSense.VR.Interaction.ContextPanel.Open.Close(); return; }
+                var t = targets[index];
+                frame++;
+                if (frame == 1)
+                {
+                    if (ProcSense.VR.Interaction.ContextPanel.Open != null) ProcSense.VR.Interaction.ContextPanel.Open.Close();
+                    ProcSense.VR.Interaction.InteractableSelector.Bounds(t, out var b);
+                    aim = b.center;
+                    var rig = UnityEngine.Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>(); var cam = Camera.main.transform;
+                    var to = Quaternion.Euler(0, 90 * side, 0) * Vector3.forward;   // from four sides
+                    var stand = new Vector3(aim.x, rig.transform.position.y, aim.z) - to * (1.2f + Mathf.Max(b.extents.x, b.extents.z));
+                    var off = cam.position - rig.transform.position; off.y = 0;
+                    rig.transform.SetPositionAndRotation(stand - off, Quaternion.LookRotation(to, Vector3.up));
+                    Aim(aim, false);
+                    return;
+                }
+                if (frame < 8) { Aim(aim, false); return; }                    // the ray settles on it
+                if (frame < 11) { Aim(aim, true); return; }                    // trigger down
+                if (frame < 14) { Aim(aim, false); return; }                   // released
+                var open = ProcSense.VR.Interaction.ContextPanel.Open;
+                if (open != null && open.Entity == t) opened++;
+                else
+                {
+                    var sel = UnityEngine.Object.FindAnyObjectByType<ProcSense.VR.Interaction.InteractableSelector>();
+                    var hand = UnityEngine.Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor>(FindObjectsSortMode.None).FirstOrDefault(x => x.handedness == UnityEngine.XR.Interaction.Toolkit.Interactors.InteractorHandedness.Right);
+                    var picked = hand != null ? ProcSense.VR.Interaction.InteractableSelector.Pick(new Ray(hand.transform.position, hand.transform.forward), ProcSense.VR.Interaction.Interactable.All, out float at) : null;
+                    float at2 = 0; if (hand != null) ProcSense.VR.Interaction.InteractableSelector.Pick(new Ray(hand.transform.position, hand.transform.forward), ProcSense.VR.Interaction.Interactable.All, out at2);
+                    lines.Add("     side " + side + ": window " + (open != null ? open.Entity.name : "none") + ", picks " + (picked != null ? picked.name + " at " + at2.ToString("F2") : "none") + ", busy " + (hand != null && ProcSense.VR.Interaction.InteractableSelector.Busy(hand.transform, at2)) + ", " + RayHit());
+                }
+                frame = 0;
+                if (++side < 4) return;
+                lines.Add((opened > 0 ? "OPENS   " : "NOTHING ") + t.EntityType + " (" + t.name + ", " + t.gameObject.scene.name + ") from " + opened + " of 4 sides");
+                index++; side = 0; opened = 0;
+            }
             UnityEditor.EditorApplication.update += Step;
         }
 

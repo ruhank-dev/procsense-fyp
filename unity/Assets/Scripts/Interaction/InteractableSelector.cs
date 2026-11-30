@@ -43,13 +43,28 @@ namespace ProcSense.VR.Interaction
         public static Interactable Pick(Ray ray, IEnumerable<Interactable> all, out float distance)
         {
             Interactable best = null; distance = MaxDistance;
+            Bounds bestBox = default;
+            var hits = new List<(Interactable i, float d, Bounds b)>();
             foreach (var i in all)
             {
                 if (i == null || !i.isActiveAndEnabled || !Bounds(i, out var b)) continue;
-                if (b.IntersectRay(ray, out float d) && d < distance) { distance = d; best = i; }
+                if (!b.IntersectRay(ray, out float d) || d > MaxDistance) continue;
+                hits.Add((i, d, b));
+                if (d < distance) { distance = d; best = i; bestBox = b; }
+            }
+            // Quest test 30 Nov 2026: the anaesthetist stands inside the theatre team's group and the notes folder lies inside the patient's box, so the bigger box always won. A smaller
+            // thing the ray reaches inside the chosen box (or a person nested under it) is the one meant.
+            foreach (var (i, d, b) in hits)
+            {
+                if (i == best) continue;
+                bool nested = i.transform.IsChildOf(best.transform);
+                bool inside = bestBox.Contains(ray.GetPoint(d)) && Volume(b) < Volume(bestBox) * .35f;
+                if ((nested || inside) && Volume(b) < Volume(bestBox)) { best = i; bestBox = b; distance = d; }
             }
             return best;
         }
+
+        private static float Volume(Bounds b) => Mathf.Max(1e-6f, b.size.x * b.size.y * b.size.z);
 
         /// <summary>An interactable within reach of a hand (poke selection at arm's length), or null.</summary>
         public static Interactable Poke(Vector3 hand, IEnumerable<Interactable> all)
@@ -158,7 +173,11 @@ namespace ProcSense.VR.Interaction
             var hit = model.currentRaycast;
             // Quest test 30 Nov 2026: "I press Introduce yourself in the patient's window and nothing happens". At the bedside the hand is inside the patient's selection box, so the entity
             // was "nearer" than the button (distance 0): the trigger toggled the patient's window shut before the button saw the click. A ray on a button, field or slider always belongs to it.
-            return OnControl(hit.gameObject);
+            // Quest test 30 Nov 2026 (later): that made a button far behind a person (a screen behind the doctor) block the doctor too. The button wins when it is in the open window, nearer
+            // than the person, or the hand is inside the person's selection box (distance 0).
+            if (!OnControl(hit.gameObject)) return false;
+            bool inOpenWindow = ContextPanel.Open != null && hit.gameObject.transform.IsChildOf(ContextPanel.Open.transform);
+            return inOpenWindow || hit.distance <= entityAt || entityAt < .05f;
         }
 
         /// <summary>True for a UI object that does something when pressed (a Selectable or inside one); a panel's background or a label is not.</summary>
