@@ -168,6 +168,7 @@ def main(argv: list[str]) -> int:
         scheme, extra = "https", ["--ssl-certfile", str(cert), "--ssl-keyfile", str(key)]
         print(f"\nCertificate fingerprint (SHA-256; pin it on the headset, a different certificate must be refused): {fingerprint}")
     store = get_store()
+    os.environ["LAN_PAIRING_CODE"] = store.code   # the server (a child process) uses the code printed here
     print(f"\nPairing code (enter once on the headset): {store.code}")
     for ip in lan_addresses():
         address = f"{scheme}://{ip}:{PORT}"

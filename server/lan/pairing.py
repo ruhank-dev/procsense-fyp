@@ -4,6 +4,8 @@ The laptop shows a six-digit code. The headset sends it once and receives a rand
 call the server. Wrong codes are rate limited. A token can be revoked from the laptop. Nothing here is used unless Settings.lan_profile is on."""
 from __future__ import annotations
 
+import os
+
 import hashlib
 import hmac
 import json
@@ -28,7 +30,10 @@ class PairingStore:
         self._path = Path(path) if path else None
         self._clock = clock
         self._lock = threading.Lock()
-        self._code = self._new_code()
+        # Quest test 30 Nov 2026: the code `task demo-laptop` prints is made in its own process and the server runs in a child process with a store of its own, so the printed code was
+        # always "wrong". The launcher hands its code over in LAN_PAIRING_CODE.
+        given = os.environ.get("LAN_PAIRING_CODE", "").strip()
+        self._code = given if len(given) == CODE_DIGITS and given.isdigit() else self._new_code()
         self._wrong = 0
         self._locked_until = 0.0
         self._devices: dict[str, dict] = {}     # token hash -> {"id", "name"}
