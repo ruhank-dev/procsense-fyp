@@ -140,6 +140,9 @@ namespace ProcSense.VR.UI.SettingsUi
                 case Tab.Session:
                     Row(at => _laptops = Explain(LaptopText(), at));                                    // P3-NET-06: laptops heard on this Wi-Fi
                     Row(at => _laptopButtons = LaptopButtons(at, w));
+                    // Quest test 30 Nov 2026: when the Wi-Fi hides the laptop (a guest network, a firewall), the USB cable still works: on the laptop `adb reverse tcp:8000 tcp:8000`
+                    Row(at => Kit.Kit.Button(_content, "Use the laptop over the USB cable", new Vector2(0, at), new Vector2(w, Kit.Kit.ButtonHeight), ButtonKind.Secondary, UiIcons.Records,
+                                             () => UseLaptop(new ProcSense.VR.Auth.FoundLaptop { Url = "http://127.0.0.1:" + ProcSense.VR.Auth.ServerEndpoint.DefaultPort, Name = "the laptop (USB)" })));
                     Row(at => Kit.Kit.Button(_content, "Return to main menu", new Vector2(0, at), new Vector2(w, Kit.Kit.ButtonHeight), ButtonKind.Secondary, UiIcons.Back,
                                              () => Confirm("Return to the main menu?", "The case you are in ends here.", "Return", true, () => { Close(); ReturnToMenu?.Invoke(); })));
                     Row(at => Kit.Kit.Button(_content, "Quit ProcSense", new Vector2(0, at), new Vector2(w, Kit.Kit.ButtonHeight), ButtonKind.Danger, UiIcons.Quit,

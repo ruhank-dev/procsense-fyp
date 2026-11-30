@@ -156,7 +156,9 @@ namespace ProcSense.VR.Interaction
             if (i.hasSelection) return true;
             if (!(i is UnityEngine.XR.Interaction.Toolkit.UI.IUIInteractor ui) || !ui.TryGetUIModel(out var model)) return false;
             var hit = model.currentRaycast;
-            return OnControl(hit.gameObject) && hit.distance <= entityAt;
+            // Quest test 30 Nov 2026: "I press Introduce yourself in the patient's window and nothing happens". At the bedside the hand is inside the patient's selection box, so the entity
+            // was "nearer" than the button (distance 0): the trigger toggled the patient's window shut before the button saw the click. A ray on a button, field or slider always belongs to it.
+            return OnControl(hit.gameObject);
         }
 
         /// <summary>True for a UI object that does something when pressed (a Selectable or inside one); a panel's background or a label is not.</summary>

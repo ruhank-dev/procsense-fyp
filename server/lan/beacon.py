@@ -44,15 +44,32 @@ class Beacon:
             sock.sendto(message(url), (self.target, self.port))
             self.sent += 1
 
+    @staticmethod
+    def _host(url: str) -> str:
+        return url.split("//", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0]
+
+    def _send_each(self) -> None:
+        """Each address from its own network card (Quest test 30 Nov 2026: with WSL or VMware installed, Windows sent the broadcast out of the virtual card it ranks first and the headset
+        on the Wi-Fi never heard it). A socket bound to the card's own address sends there, to the general broadcast and to its /24 broadcast."""
+        for url in self.urls:
+            host = self._host(url)
+            targets = {self.target}
+            if host.count(".") == 3:
+                targets.add(host.rsplit(".", 1)[0] + ".255")
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                    sock.bind((host, 0))
+                    for target in targets:
+                        sock.sendto(message(url), (target, self.port))
+                        self.sent += 1
+            except OSError:
+                pass   # that card is down or the address is not local: the others still go
+
     def _run(self) -> None:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-            while not self._stop.is_set():
-                try:
-                    self.send_once(sock)
-                except OSError:
-                    pass   # no network for a moment: try again next second
-                self._stop.wait(self.interval)
+        while not self._stop.is_set():
+            self._send_each()
+            self._stop.wait(self.interval)
 
     def start(self) -> "Beacon":
         self._thread = threading.Thread(target=self._run, name="procsense-beacon", daemon=True)
