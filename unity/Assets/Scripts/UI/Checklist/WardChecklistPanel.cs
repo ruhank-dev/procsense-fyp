@@ -60,9 +60,23 @@ namespace ProcSense.VR.UI.Checklist
             if (Host != null && Host.Observable != _shown) RenderNow();
         }
 
-        public ActionOutcome Verify(string item, bool click = false) => After(PanelSend.Send(_send, TickVerb, new Dictionary<string, string> { ["item"] = item }, click));
+        // QA 1 Dec 2026 (Unity XR click runs, VAR-S1-C/D/I/J/M): the rows share one sender, so its double-press guard swallowed a tick on the next row pressed within 0.35 s and nothing
+        // happened. The guard now only stops the same row pressed twice in a row.
+        private string _lastItem = "";
 
-        public ActionOutcome Sign(bool click = false) => After(PanelSend.Send(_send, SignVerb, new Dictionary<string, string>(), click));
+        public ActionOutcome Verify(string item, bool click = false)
+        {
+            bool sameRow = click && item == _lastItem;
+            _lastItem = item;
+            return After(PanelSend.Send(_send, TickVerb, new Dictionary<string, string> { ["item"] = item }, sameRow));
+        }
+
+        public ActionOutcome Sign(bool click = false)
+        {
+            bool again = click && _lastItem == SignVerb;   // Sign pressed straight after the last tick is a new press
+            _lastItem = SignVerb;
+            return After(PanelSend.Send(_send, SignVerb, new Dictionary<string, string>(), again));
+        }
 
         private ActionOutcome After(ActionOutcome outcome)
         {

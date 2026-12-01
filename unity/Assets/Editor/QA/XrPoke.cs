@@ -172,6 +172,17 @@ namespace ProcSense.EditorTools.QA
         }
 
         /// <summary>What the right hand's ray is on now: the UI object and its distance, or "nothing".</summary>
+        /// <summary>The UI object the right hand's ray is on now, or null.</summary>
+        public static GameObject RayHitObject()
+        {
+            foreach (var i in UnityEngine.Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor>(FindObjectsSortMode.None))
+            {
+                if (i.handedness != UnityEngine.XR.Interaction.Toolkit.Interactors.InteractorHandedness.Right) continue;
+                if (i is UnityEngine.XR.Interaction.Toolkit.UI.IUIInteractor ui && ui.TryGetUIModel(out var m)) return m.currentRaycast.gameObject;
+            }
+            return null;
+        }
+
         public static string RayHit()
         {
             foreach (var i in UnityEngine.Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor>(FindObjectsSortMode.None))

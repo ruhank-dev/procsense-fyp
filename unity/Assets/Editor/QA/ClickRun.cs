@@ -134,7 +134,8 @@ namespace ProcSense.EditorTools.QA
                 bool roomy = !Physics.CheckSphere(spot + Vector3.down * .3f, .25f, ~0, QueryTriggerInteraction.Ignore);
                 roomy = roomy && !Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Any(cv => cv.isRootCanvas && cv.enabled && cv.renderMode == RenderMode.WorldSpace && cv.GetComponent<UnityEngine.EventSystems.BaseRaycaster>() != null && cv.GetComponentInParent<ContextPanel>() == null && Vector3.ProjectOnPlane(cv.transform.position - spot, Vector3.up).magnitude < .6f);   // not inside a screen
                 roomy = roomy && !Interactable.All.Any(o => o != null && o.isActiveAndEnabled && o.Hitboxes.Any(hb => { var w = o.transform.TransformPoint(hb.center); return Vector3.ProjectOnPlane(w - spot, Vector3.up).magnitude < Mathf.Max(hb.extents.x, hb.extents.z) + .45f && Vector3.ProjectOnPlane(w - target, Vector3.up).magnitude > .3f; }));   // never inside or touching another person or thing
-                clear = clear && !ScreenBetween(spot, target);
+                var right = Vector3.Cross(Vector3.up, (target - spot).normalized).normalized;
+                clear = clear && !ScreenBetween(spot, target) && !ScreenBetween(spot + Vector3.down * .15f + right * .2f, target);   // the eye's line and the right hand's
                 if (inside && clear && roomy) { from = dir; break; }
             }
             var stand = new Vector3(target.x, 0, target.z) + from.normalized * metres;
@@ -178,8 +179,8 @@ namespace ProcSense.EditorTools.QA
             {
                 XrPoke.Aim(target, false);
                 yield return null;
-                string hit = XrPoke.RayHit();
-                if (hit.Contains("ui: " + element.name + " ") || element.GetComponentsInChildren<Transform>(true).Any(t => hit.Contains("ui: " + t.name + " "))) { _ok = true; break; }
+                var hitObject = XrPoke.RayHitObject();   // the object itself: the ward board's rows all have the same name
+                if (hitObject != null && (hitObject == element.gameObject || hitObject.transform.IsChildOf(element.transform))) { _ok = true; break; }
             }
             if (!_ok) { Log.AppendLine("     FAIL the ray never reached '" + element.name + "': " + XrPoke.RayHit()); _fails++; yield break; }
             for (int i = 0; i < 3; i++) { XrPoke.Aim(target, true); yield return null; }
@@ -209,25 +210,22 @@ namespace ProcSense.EditorTools.QA
             var aim = XrPoke.AimPoint(who);
             StandBefore(aim, 1.0f + Mathf.Max(b.extents.x, b.extents.z));
             yield return Frames(2);
-            for (int i = 0; i < 6; i++) { XrPoke.Aim(aim, false); yield return null; }
-            string before = XrPoke.RayHit();
-            for (int i = 0; i < 3; i++) { XrPoke.Aim(aim, true); yield return null; }
-            for (int i = 0; i < 3; i++) { XrPoke.Aim(aim, false); yield return null; }
-            _ok = ContextPanel.Open != null && ContextPanel.Open.Entity == who;
-            if (!_ok)
+            // the first point, then other parts of whom they want (head, chest, legs) when something is in the line (a panel, a folder on the bed, a colleague's shoulder). A person never
+            // pulls the trigger while the ray rests on a button: that presses the button (exam SC-6 sent "Read name to patient" that way, 1 Dec 2026).
+            var tries = new List<Vector3> { aim };
+            foreach (var hb in who.Hitboxes) { var c = who.transform.TransformPoint(hb.center); tries.Add(c + Vector3.up * .3f); tries.Add(c + Vector3.down * .3f); tries.Add(c); }
+            tries.Add(aim + Vector3.left * .25f); tries.Add(aim + Vector3.right * .25f);
+            string before = "";
+            for (int k = 0; k < tries.Count && !_ok; k++)
             {
-                // something was in the line (a panel, a folder on the bed, a colleague's shoulder): a person moves the hand to another part of whom they want, head, chest or legs
-                var tries = new List<Vector3>();
-                foreach (var hb in who.Hitboxes) { var c = who.transform.TransformPoint(hb.center); tries.Add(c + Vector3.up * .3f); tries.Add(c + Vector3.down * .3f); tries.Add(c); }
-                tries.Add(aim + Vector3.left * .25f); tries.Add(aim + Vector3.right * .25f);
-                foreach (var t in tries)
-                {
-                    if (ContextPanel.Open != null) { ContextPanel.Open.Close(); yield return null; }
-                    for (int i = 0; i < 4; i++) { XrPoke.Aim(t, false); yield return null; }
-                    for (int i = 0; i < 3; i++) { XrPoke.Aim(t, true); yield return null; }
-                    for (int i = 0; i < 3; i++) { XrPoke.Aim(t, false); yield return null; }
-                    if (ContextPanel.Open != null && ContextPanel.Open.Entity == who) { _ok = true; break; }
-                }
+                var t = tries[k];
+                if (ContextPanel.Open != null) { ContextPanel.Open.Close(); yield return null; }
+                for (int i = 0; i < (k == 0 ? 6 : 4); i++) { XrPoke.Aim(t, false); yield return null; }
+                if (k == 0) before = XrPoke.RayHit();
+                if (XrPoke.RayHitObject() != null) continue;   // a button is under the ray: move the hand
+                for (int i = 0; i < 3; i++) { XrPoke.Aim(t, true); yield return null; }
+                for (int i = 0; i < 3; i++) { XrPoke.Aim(t, false); yield return null; }
+                _ok = ContextPanel.Open != null && ContextPanel.Open.Entity == who;
             }
             if (!_ok)
             {
@@ -267,12 +265,13 @@ namespace ProcSense.EditorTools.QA
                 }
                 var place = GuidanceArrow.Place;
                 var p = new Dictionary<string, string>(GuidanceArrow.NextActionParams);
+                string verb = GuidanceArrow.NextVerb;   // read with the line, before the clock moves on
                 int logBefore = host.Session.Log.Entries.Count;
                 host.Tick(4);   // a few seconds per press
                 if (place.Where == StepPlace.Kind.Entity) yield return AtEntity(place, p);
                 else if (place.Where == StepPlace.Kind.Stand) yield return AtStand(tablet, p);
-                else if (place.Where == StepPlace.Kind.WardBoard) yield return AtWardBoard(place, GuidanceArrow.NextVerb);
-                else { Log.AppendLine("     FAIL nowhere to do " + GuidanceArrow.NextVerb); _fails++; break; }
+                else if (place.Where == StepPlace.Kind.WardBoard) yield return AtWardBoard(place, verb);
+                else { Log.AppendLine("     FAIL nowhere to do " + verb); _fails++; break; }
                 yield return Frames(2);
                 var entries = host.Session.Log.Entries;
                 if (entries.Count == logBefore) { Log.AppendLine("     FAIL nothing was sent"); _fails++; }
@@ -431,7 +430,11 @@ namespace ProcSense.EditorTools.QA
                          (b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text ?? "").IndexOf(want.Length > 20 ? want.Substring(0, 20) : want, System.StringComparison.OrdinalIgnoreCase) >= 0);
             if (verb == "sign_ward_checklist") button = board.GetComponentsInChildren<Button>(true).LastOrDefault(b => b.gameObject.activeInHierarchy);
             if (button == null) { Log.AppendLine("     FAIL no board button for '" + want + "'"); _fails++; yield break; }
+            int before = SimulationHost.Instance.Session.Log.Entries.Count;
             yield return ClickUi(button);
+            yield return Frames(2);
+            if (SimulationHost.Instance.Session.Log.Entries.Count == before)
+                Log.AppendLine("     board: aimed '" + (button.GetComponentInChildren<TMPro.TMP_Text>(true)?.text ?? "").Replace("\n", " ") + "' hit " + (XrPoke.RayHitObject() != null ? XrPoke.RayHitObject().name : "nothing") + " clickOk " + _ok + " hint '" + board.HintText + "' t " + Time.unscaledTime.ToString("F2"));
         }
     }
 }
