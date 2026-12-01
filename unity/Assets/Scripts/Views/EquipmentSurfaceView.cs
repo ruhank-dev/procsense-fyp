@@ -44,8 +44,28 @@ namespace ProcSense.VR.Views
                 var value = state.Vitals.FirstOrDefault(v => v.Name == name);
                 return value == null ? "--" : value.Value + unit;
             }
+            // Quest test 1 Dec 2026: "I connect the cuff and nothing is shown". BP stays --/-- until a measurement (as on a real monitor), so the screen now says what is happening:
+            // the cuff is on and waits for "Measure BP", or it is measuring. Read from the session log (attach/detach and measure actions), no clinical state is invented.
+            string bp = Reading("systolic_bp", "") + "/" + Reading("diastolic_bp", " mmHg");
+            var log = ProcSense.VR.Bridge.SimulationHost.Instance?.Session?.Log?.Entries;
+            if (log != null)
+            {
+                bool cuffOn = false; long measureStep = -1;
+                foreach (var e in log)
+                {
+                    if (!e.Accepted) continue;
+                    if ((e.Verb == "attach_sensor" || e.Verb == "detach_sensor") && e.Params != null && e.Params.TryGetValue("sensor", out var sensor) && sensor == "nibp_cuff") cuffOn = e.Verb == "attach_sensor";
+                    if (e.Verb == "measure_nibp") measureStep = e.Step;
+                }
+                var sys = state.Vitals.FirstOrDefault(v => v.Name == "systolic_bp");
+                var measured = ProcSense.VR.Bridge.SimulationHost.Instance.Session.Patient.Physiological.Measured;
+                bool measuring = measureStep >= 0 && (!measured.TryGetValue("systolic_bp", out var lastBp) || lastBp.AtStep < measureStep);
+                if (cuffOn && measuring) bp = "measuring...";
+                else if (cuffOn && sys == null) bp = "cuff on - press Measure BP";
+                else if (!cuffOn && sys == null) bp = "--/-- (no cuff)";
+            }
             SetText(label, "SpO2   " + Reading("spo2", "%") + "\nPULSE  " + Reading("heart_rate", " bpm") +
-                "\nBP     " + Reading("systolic_bp", "") + "/" + Reading("diastolic_bp", " mmHg") +
+                "\nBP     " + bp +
                 "\nTEMP   " + Reading("temperature_c", " C"));
         }
     }

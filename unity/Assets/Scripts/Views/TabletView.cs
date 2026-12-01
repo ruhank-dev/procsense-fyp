@@ -447,12 +447,12 @@ namespace ProcSense.VR.Views
             _formRoot = Group(root, "Form");
             UiKit.Panel(_formRoot.transform, "FormBackground", new Vector2(10, 194), new Vector2(590, 396), new Color(0.11f, 0.14f, 0.21f, 1f));
             _formTitle = UiKit.Label(_formRoot.transform, "FormTitle", "", new Vector2(20, 198), new Vector2(570, 32), 21);
-            var bar = 548f;
-            UiKit.MakeButton(_formRoot.transform, "Cancel", new Vector2(14, bar), new Vector2(120, 38), 18).onClick.AddListener(CloseForm);
-            UiKit.MakeButton(_formRoot.transform, "<", new Vector2(142, bar), new Vector2(56, 38), 18).onClick.AddListener(() => TurnForm(-1));
-            _formPageLabel = UiKit.Label(_formRoot.transform, "FormPage", "", new Vector2(202, bar), new Vector2(150, 38), 16, TextAlignmentOptions.Center, UiKit.DimTextColor);
-            UiKit.MakeButton(_formRoot.transform, ">", new Vector2(356, bar), new Vector2(56, 38), 18).onClick.AddListener(() => TurnForm(1));
-            var send = UiKit.MakeButton(_formRoot.transform, "Send", new Vector2(456, bar), new Vector2(136, 38), 20);
+            var bar = 532f;   // QA run 1 Dec 2026: 38 px (2.3 cm) buttons were hard to hit with a controller ray; 54 px (3.2 cm)
+            UiKit.MakeButton(_formRoot.transform, "Cancel", new Vector2(14, bar), new Vector2(120, 54), 20).onClick.AddListener(CloseForm);
+            UiKit.MakeButton(_formRoot.transform, "<", new Vector2(142, bar), new Vector2(56, 54), 20).onClick.AddListener(() => TurnForm(-1));
+            _formPageLabel = UiKit.Label(_formRoot.transform, "FormPage", "", new Vector2(202, bar), new Vector2(150, 54), 16, TextAlignmentOptions.Center, UiKit.DimTextColor);
+            UiKit.MakeButton(_formRoot.transform, ">", new Vector2(356, bar), new Vector2(56, 54), 20).onClick.AddListener(() => TurnForm(1));
+            var send = UiKit.MakeButton(_formRoot.transform, "Send", new Vector2(436, bar), new Vector2(156, 54), 22);
             send.name = "Button - Send";
             _send = send.gameObject.AddComponent<FormSendEmitter>();
             send.onClick.AddListener(() => { Sync(); _send.Fire(); CloseForm(); });   // a click keeps the normal debounce
