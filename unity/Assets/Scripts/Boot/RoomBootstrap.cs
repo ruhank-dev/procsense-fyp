@@ -25,7 +25,7 @@ namespace ProcSense.VR.Boot
             if (Application.isEditor && !Application.isBatchMode && ProcSense.VR.XR.EditorInputSettings.ShouldUseSimulator
                 && !SceneManager.GetSceneByName("DevOnly").isLoaded)
                 yield return SceneManager.LoadSceneAsync("DevOnly", LoadSceneMode.Additive);
-            SceneManager.SetActiveScene(room);
+            if (room.IsValid() && room.isLoaded) SceneManager.SetActiveScene(room);   // the room may have been closed while the services loaded (a test that unloads it)
         }
     }
 }

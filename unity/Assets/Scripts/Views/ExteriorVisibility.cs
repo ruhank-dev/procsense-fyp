@@ -272,11 +272,15 @@ namespace ProcSense.VR.Views
             if (FastPath && !_sceneDirty && ++_idxTick < 300) return;                                   // scene events mark the index stale; the signature is still re-checked every 300 renders as a safety net
             _sceneDirty = false; _idxTick = 0;
             int signature = SceneManager.sceneCount;                                                      // the handles, not only the count: a reload of the same scenes (Boot, test runs) must index again
-            for (int i = 0; i < SceneManager.sceneCount; i++) signature = signature * 31 + SceneManager.GetSceneAt(i).handle.GetHashCode();
+            // and whether each has finished loading (QA 2 Dec 2026): a scene still loading is already in the list, so an index made mid-load had the final signature and was never redone,
+            // which left the corridor and theatre out (the city was drawn in the windowless theatre)
+            for (int i = 0; i < SceneManager.sceneCount; i++) { var sc = SceneManager.GetSceneAt(i); signature = signature * 31 + sc.handle.GetHashCode() * 2 + (sc.isLoaded ? 1 : 0); }
             if (signature == _indexedScenes) return;
             _indexedScenes = signature; IndexVersion++;
             Apply(false); _applied = -1; _pcValid = false; _dirtyAll = true; _city.Clear(); _authoredOff.Clear(); _rooms.Clear(); _apertures.Clear(); _chunk.Clear(); _chunkBounds.Clear(); _chunkTris.Clear(); _off.Clear(); _isChunk.Clear(); _rawApertures.Clear();
-            _rooms.AddRange(FindObjectsByType<RoomLayout>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+            // every room of a loaded scene, switched on or not (QA 2 Dec 2026: the theatre was hidden by room culling at the moment of indexing, was never indexed again because the scene
+            // list did not change, and the camera in the theatre was "in no room", so the whole city was drawn there)
+            _rooms.AddRange(FindObjectsByType<RoomLayout>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(l => l.gameObject.scene.IsValid() && l.gameObject.scene.isLoaded));
             foreach (var _ in _rooms) { _apertures.Add(new List<Bounds>()); _rawApertures.Add(new List<Bounds>()); }
             // the room whose floor plan holds the point deepest (glass in a shared wall sits on the boundary of two plans: the deeper one is the room it belongs to)
             int RoomOf(Vector3 p)
