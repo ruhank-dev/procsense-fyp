@@ -132,6 +132,7 @@ namespace ProcSense.VR.Interaction
             var local = new Ray(transform.InverseTransformPoint(worldRay.origin), transform.InverseTransformVector(worldRay.direction));   // a vector: a scaled entity scales the direction too
             foreach (var b in boxes)
             {
+                if (b.Contains(local.origin)) continue;   // the hand is inside this part (standing next to the doctor): it is not what is pointed at (QA run 1 Dec 2026)
                 if (!b.IntersectRay(local, out float d)) continue;
                 float world = Vector3.Distance(worldRay.origin, transform.TransformPoint(local.GetPoint(d)));
                 if (world < distance) distance = world;

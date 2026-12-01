@@ -118,6 +118,8 @@ namespace ProcSense.EditorTools.QA
                 bool inside = loader == null || loader.InsideSomeRoom(spot);
                 bool clear = !Physics.Linecast(spot, target + (spot - target).normalized * .35f, ~0, QueryTriggerInteraction.Ignore);
                 bool roomy = !Physics.CheckSphere(spot + Vector3.down * .3f, .25f, ~0, QueryTriggerInteraction.Ignore);
+                roomy = roomy && !Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Any(cv => cv.isRootCanvas && cv.enabled && cv.renderMode == RenderMode.WorldSpace && cv.GetComponent<UnityEngine.EventSystems.BaseRaycaster>() != null && cv.GetComponentInParent<ContextPanel>() == null && Vector3.ProjectOnPlane(cv.transform.position - spot, Vector3.up).magnitude < .6f);   // not inside a screen
+                roomy = roomy && !Interactable.All.Any(o => o != null && o.isActiveAndEnabled && o.Hitboxes.Any(hb => { var w = o.transform.TransformPoint(hb.center); return Vector3.ProjectOnPlane(w - spot, Vector3.up).magnitude < Mathf.Max(hb.extents.x, hb.extents.z) + .45f && Vector3.ProjectOnPlane(w - target, Vector3.up).magnitude > .3f; }));   // never inside or touching another person or thing
                 if (inside && clear && roomy) { from = dir; break; }
             }
             var stand = new Vector3(target.x, 0, target.z) + from.normalized * metres;
@@ -245,7 +247,7 @@ namespace ProcSense.EditorTools.QA
             yield return Frames(2);
             panel.FollowGuidance();
             var lit = panel.Guided;
-            if (lit == null || lit.Entry.Id != place.Entry.Id) { Log.AppendLine("     FAIL the window lit '" + (lit != null ? lit.Entry.Label : "nothing") + "', the line says '" + place.Button + "'"); _fails++; yield break; }
+            if (lit == null || lit.Entry.Id != place.Entry.Id) { Log.AppendLine("     FAIL the window lit '" + (lit != null ? lit.Entry.Label : "nothing") + "', the line says '" + place.Button + "' | window of " + panel.Entity.name + ", next " + GuidanceArrow.NextEntryId + ", want " + place.Entry.Id + ", form " + (panel.Form != null) + ", rows " + string.Join(",", panel.Rows.Select(r => r.Entry.Id))); _fails++; yield break; }
             yield return ClickUi(lit.Button);
             if (!_ok)
             {

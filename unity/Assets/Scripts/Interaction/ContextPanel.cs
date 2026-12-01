@@ -79,6 +79,32 @@ namespace ProcSense.VR.Interaction
             return Place(anchor, head, PhysicsWall);
         }
 
+        /// <summary>
+        /// QA run 1 Dec 2026: the patient's window opened behind the stand screen, whose tab buttons then took the clicks meant for it. True when another panel (a world-space canvas that
+        /// takes the controller ray) stands between the eyes and the panel's centre or corners at this spot.
+        /// </summary>
+        public static Func<Vector3, Quaternion, bool> CanvasBlocked(Vector3 head, Transform self) => (p, rot) =>
+        {
+            var half = new Vector3(WorldSize.x / 2f, WorldSize.y / 2f, 0f);
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!c.isRootCanvas || !c.enabled || !c.gameObject.activeInHierarchy || c.renderMode != RenderMode.WorldSpace) continue;
+                if (self != null && c.transform.IsChildOf(self)) continue;
+                if (c.GetComponent<UnityEngine.EventSystems.BaseRaycaster>() == null) continue;   // read-only panels (the guidance line) take no rays
+                var plane = new Plane(c.transform.forward, c.transform.position);
+                var rect = ((RectTransform)c.transform).rect;
+                foreach (var corner in new[] { Vector3.zero, new Vector3(-1, -1, 0), new Vector3(1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) })
+                {
+                    var point = p + rot * Vector3.Scale(corner, half * .9f);
+                    var ray = new Ray(head, (point - head).normalized);
+                    if (!plane.Raycast(ray, out float d) || d >= Vector3.Distance(head, point) - .02f) continue;
+                    var local = c.transform.InverseTransformPoint(ray.GetPoint(d));
+                    if (rect.Contains(new Vector2(local.x, local.y))) return true;
+                }
+            }
+            return false;
+        };
+
         /// <summary>True when a panel at this spot would touch a collider, or a collider stands between the eyes and its centre or corners (the game's test for <see cref="PlaceClear"/>).</summary>
         public static Func<Vector3, Quaternion, bool> PhysicsBlocked(Vector3 head) => (p, rot) =>
         {
@@ -154,6 +180,7 @@ namespace ProcSense.VR.Interaction
             p.Entity = entity;
             Open = p;
             p.Build();
+            p.HideMenus();
             p.Place();
             go.AddComponent<ProcSense.VR.UI.Kit.PanelGrab>();   // the grip moves it (Quest test 28 Nov)
             p.React(ProcSense.VR.Views.CharacterReactions.State.Addressed, 3f);   // the person turns to the trainee (P3-ANI-04)
@@ -166,7 +193,24 @@ namespace ProcSense.VR.Interaction
             if (this != null) Destroy(gameObject);
         }
 
-        private void OnDestroy() { if (Open == this) Open = null; SimFeedback.Default.Raised -= OnFeedback; }
+        private void OnDestroy() { if (Open == this) Open = null; SimFeedback.Default.Raised -= OnFeedback; ShowMenusAgain(); }
+
+        // QA run 1 Dec 2026: the game menu card and the hint panel follow the trainee into each room and stood in front of the anaesthetist's window, over its Send button. While a
+        // person's window is open they step aside (their canvases are hidden) and come back when it closes; the patient's window has its own Submit button.
+        private readonly List<Canvas> _menusHidden = new List<Canvas>();
+
+        private void HideMenus()
+        {
+            foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas && c.enabled && (c.GetComponentInParent<ProcSense.VR.Flow.FlowPanel>() != null || c.GetComponentInParent<ProcSense.VR.Flow.HintPanel>() != null))
+                { c.enabled = false; _menusHidden.Add(c); }
+        }
+
+        private void ShowMenusAgain()
+        {
+            foreach (var c in _menusHidden) if (c != null) c.enabled = true;
+            _menusHidden.Clear();
+        }
 
         // ------------------------------------------------------------- what this window offers (Quest test 29 Nov 2026, second round)
 
@@ -271,7 +315,7 @@ namespace ProcSense.VR.Interaction
             var head = HeadSource?.Invoke();
             if (head == null || Entity == null) return;
             var (pos, rot) = Application.isPlaying
-                ? PanelPlacement.PlaceClear(Entity.PanelAnchor.position, head.position, PanelPlacement.PhysicsBlocked(head.position))
+                ? PanelPlacement.PlaceClear(Entity.PanelAnchor.position, head.position, Blocked(head.position))
                 : PanelPlacement.Place(Entity.PanelAnchor.position, head.position);
             transform.SetPositionAndRotation(pos, rot);
             OpenedFrom = head.position;
@@ -303,6 +347,13 @@ namespace ProcSense.VR.Interaction
             _followed = want;
             MoveTo(want);
             Redraw();
+        }
+
+        private Func<Vector3, Quaternion, bool> Blocked(Vector3 head)
+        {
+            var physics = PanelPlacement.PhysicsBlocked(head);
+            var panels = PanelPlacement.CanvasBlocked(head, transform);
+            return (p, r) => physics(p, r) || panels(p, r);
         }
 
         private void Update()
