@@ -77,6 +77,25 @@ namespace ProcSense.Tests.EditMode
         }
 
         [Test]
+        public void Pointing_past_the_edge_of_a_big_box_at_a_small_thing_picks_the_small_thing()
+        {
+            // the patient's box reaches past her body; the trainee points over it at the monitor behind (the click-through run of 30 Nov opened the patient)
+            var patient = GameObject.CreatePrimitive(PrimitiveType.Cube); patient.transform.position = new Vector3(0, 1, 2); patient.transform.localScale = new Vector3(2f, 1f, 2f);
+            var monitor = GameObject.CreatePrimitive(PrimitiveType.Cube); monitor.transform.position = new Vector3(.8f, 1.4f, 3.4f); monitor.transform.localScale = Vector3.one * .3f;
+            var nurse = GameObject.CreatePrimitive(PrimitiveType.Cube); nurse.transform.position = new Vector3(0, 1, 6);
+            try
+            {
+                var p = Interactable.Mark(patient, "patient"); var m = Interactable.Mark(monitor, "monitor"); var n = Interactable.Mark(nurse, "nurse");
+                var all = new[] { p, m, n };
+                var head = new Vector3(0, 1.4f, 0);
+                Assert.AreSame(m, InteractableSelector.Pick(new Ray(head, (monitor.transform.position - head).normalized), all, out _), "pointed at the monitor");
+                Assert.AreSame(p, InteractableSelector.Pick(new Ray(head, (patient.transform.position - head).normalized), all, out _), "pointed at the patient");
+                Assert.AreSame(p, InteractableSelector.Pick(new Ray(new Vector3(0, 1, 0), Vector3.forward), all, out _), "the nearer of two straight ahead");
+            }
+            finally { Object.DestroyImmediate(patient); Object.DestroyImmediate(monitor); Object.DestroyImmediate(nurse); }
+        }
+
+        [Test]
         public void A_form_in_a_window_makes_the_same_action_as_the_stand_screen()
         {
             var layout = Layout;

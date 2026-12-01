@@ -175,6 +175,17 @@ namespace ProcSense.VR.Views
             return true;
         }
 
+        /// <summary>Puts these values in the open form's fields (the QA run fills a form it opened by clicking, then clicks Send). False when no form is open.</summary>
+        public bool FillOpenForm(IReadOnlyDictionary<string, string> values)
+        {
+            if (_form == null) return false;
+            foreach (var row in _rows) Set(row, values);
+            return true;
+        }
+
+        /// <summary>The Send button of the form, the tab buttons and the item buttons (the QA run clicks them through the controller).</summary>
+        public Button SendButton => _send != null ? _send.GetComponent<Button>() : null;
+
         /// <summary>True while a form is open on the tablet.</summary>
         public bool FormOpen => _rows.Count > 0;
 

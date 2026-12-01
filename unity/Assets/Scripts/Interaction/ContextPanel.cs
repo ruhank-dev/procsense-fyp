@@ -275,6 +275,7 @@ namespace ProcSense.VR.Interaction
                 : PanelPlacement.Place(Entity.PanelAnchor.position, head.position);
             transform.SetPositionAndRotation(pos, rot);
             OpenedFrom = head.position;
+            _openedAt = Vector3.ProjectOnPlane(Entity.PanelAnchor.position - head.position, Vector3.up).magnitude;
         }
 
         private string _followed = "";
@@ -312,12 +313,24 @@ namespace ProcSense.VR.Interaction
             var head = HeadSource?.Invoke();
             if (head == null) return;
             // Quest test 23 Nov: a panel that followed the trainee into other rooms. It belongs to its entity: walking away from it, or through a wall from it, closes it.
-            if (TooFar(head.position, Entity.PanelAnchor.position)) { Close(); return; }
+            // Quest test 30 Nov 2026 ("I point at the doctor and nothing pops up"): a person more than 3 m away opened their window and it closed on the next frame. The window now closes
+            // when the trainee walks away from where they opened it (or ends up far from the person beyond how far they were when they opened it).
+            if (WalkedAway(head.position, OpenedFrom, Entity.PanelAnchor.position, _openedAt)) { Close(); return; }
             // Quest test 28 Nov: "don't let the menus move with me": the panel stays beside its entity (or where the trainee put it with the grip); walking off closes it.
         }
 
         /// <summary>True when the trainee has walked away from the entity (more than <see cref="PanelPlacement.CloseBeyond"/> metres on the floor; leaving the room always is).</summary>
         public static bool TooFar(Vector3 head, Vector3 anchor) => Vector3.ProjectOnPlane(anchor - head, Vector3.up).magnitude > PanelPlacement.CloseBeyond;
+
+        /// <summary>True when the trainee has walked more than 2.5 m from where they opened the window, or is now more than 2 m further from the person than they were then.</summary>
+        public static bool WalkedAway(Vector3 head, Vector3 openedFrom, Vector3 anchor, float openedAt)
+        {
+            float moved = Vector3.ProjectOnPlane(head - openedFrom, Vector3.up).magnitude;
+            float now = Vector3.ProjectOnPlane(anchor - head, Vector3.up).magnitude;
+            return moved > 2.5f || now > Mathf.Max(PanelPlacement.CloseBeyond, openedAt + 2f);
+        }
+
+        private float _openedAt;
 
         private void Build()
         {

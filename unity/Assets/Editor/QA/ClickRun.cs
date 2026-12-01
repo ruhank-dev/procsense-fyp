@@ -1,0 +1,317 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using ProcSense.Core;
+using ProcSense.VR.Bridge;
+using ProcSense.VR.Flow;
+using ProcSense.VR.Interaction;
+using ProcSense.VR.UI.Training;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ProcSense.EditorTools.QA
+{
+    /// <summary>
+    /// Quest test 30 Nov 2026: "you say it completes but when I try I can't complete it". The earlier runs pressed the action behind a button; this one plays a training case the way a
+    /// trainee does in the headset, through the XR Device Simulator: walk up to the person or thing the guidance names (from where you stand), point the right controller at them and pull
+    /// the trigger, click the lit button in their window, fill a form and click Send; at the stand screen click the lit tab and the lit button. Only the clinical choices on a form are filled
+    /// in by the run (the guidance names them), and time is let pass the way the guidance says. Anything the hand could not do is written as a FAIL with what the ray was on.
+    /// Start with <see cref="Start"/> in Play mode; poll <see cref="Report"/> (ends with "DONE").
+    /// </summary>
+    public static class ClickRun
+    {
+        public static string Report { get; private set; } = "";
+        public static bool Running { get; private set; }
+
+        private static readonly Stack<IEnumerator> Stack = new Stack<IEnumerator>();
+        private static readonly StringBuilder Log = new StringBuilder();
+        private static int _fails, _steps;
+        private static bool _ok;   // the result of the last click or trigger
+
+        public static void Start(string procedure, string caseId)
+        {
+            Report = ""; Log.Clear(); _fails = 0; _steps = 0; Stack.Clear();
+            Stack.Push(Run(procedure, caseId));
+            Running = true;
+            EditorApplication.update -= Tick;
+            EditorApplication.update += Tick;
+        }
+
+        /// <summary>Several cases one after another ("appendicectomy:SC-7,cholecystectomy:SC-6"); each case's RESULT line goes to <see cref="Summary"/>.</summary>
+        public static void StartMany(string list)
+        {
+            Report = ""; Log.Clear(); Stack.Clear(); Summary = "";
+            Stack.Push(Many(list));
+            Running = true;
+            EditorApplication.update -= Tick;
+            EditorApplication.update += Tick;
+        }
+
+        public static string Summary { get; private set; } = "";
+
+        private static IEnumerator Many(string list)
+        {
+            foreach (var item in list.Split(',').Select(s => s.Trim()).Where(s => s.Contains(":")))
+            {
+                var parts = item.Split(':');
+                int before = Log.Length;
+                _fails = 0; _steps = 0;
+                yield return Run(parts[0], parts[1]);
+                var text = Log.ToString(before, Log.Length - before);
+                var result = text.Split('\n').LastOrDefault(l => l.StartsWith("RESULT") || l.StartsWith("could not")) ?? "no result";
+                var firstFail = text.Split('\n').FirstOrDefault(l => l.Contains("FAIL") || l.Contains("STUCK")) ?? "";
+                Summary += parts[1] + ": " + result.Trim() + (firstFail.Length > 0 ? "  | first problem: " + firstFail.Trim() : "") + "\n";
+                var flow = MenuFlow.Current;
+                if (flow.Phase != MenuPhase.MainMenu) flow.BackToMenu();
+                yield return Frames(5);
+            }
+        }
+
+        private static void Tick()
+        {
+            if (!EditorApplication.isPlaying) { Finish("stopped: not playing"); return; }
+            try
+            {
+                while (Stack.Count > 0)
+                {
+                    var top = Stack.Peek();
+                    if (!top.MoveNext()) { Stack.Pop(); continue; }
+                    if (top.Current is IEnumerator nested) { Stack.Push(nested); continue; }
+                    return;   // one frame
+                }
+                Finish("");
+            }
+            catch (System.Exception e) { Finish("EXCEPTION " + e.GetType().Name + ": " + e.Message); }
+        }
+
+        private static void Finish(string why)
+        {
+            EditorApplication.update -= Tick;
+            Running = false;
+            if (why.Length > 0) Log.AppendLine(why);
+            Report = Log.ToString() + "\nDONE";
+            var dir = Path.Combine(Application.dataPath, "../../artifacts/qa");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "clickrun_last.txt"), Report);
+        }
+
+        private static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+
+        // ------------------------------------------------------------------ the hand
+
+        private static void StandBefore(Vector3 target, float metres)
+        {
+            var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            var cam = Camera.main.transform;
+            var from = Vector3.ProjectOnPlane(cam.position - target, Vector3.up);
+            if (from.sqrMagnitude < 1e-4f) from = Vector3.back;
+            // a person steps into the room where they can see what they point at: the side they come from first, then round it, never in a doorway or behind a wall
+            var loader = Object.FindAnyObjectByType<ProcSense.VR.Boot.RoomLoader>();
+            float eye = cam.position.y;
+            for (int k = 0; k < 8; k++)
+            {
+                var dir = Quaternion.Euler(0, (k % 2 == 0 ? 1 : -1) * 45 * ((k + 1) / 2), 0) * from.normalized;
+                var spot = new Vector3(target.x, eye, target.z) + dir * metres;
+                bool inside = loader == null || loader.InsideSomeRoom(spot);
+                bool clear = !Physics.Linecast(spot, target + (spot - target).normalized * .35f, ~0, QueryTriggerInteraction.Ignore);
+                bool roomy = !Physics.CheckSphere(spot + Vector3.down * .3f, .25f, ~0, QueryTriggerInteraction.Ignore);
+                if (inside && clear && roomy) { from = dir; break; }
+            }
+            var stand = new Vector3(target.x, rig.transform.position.y, target.z) + from.normalized * metres;
+            var face = Vector3.ProjectOnPlane(target - stand, Vector3.up).normalized;
+            var off = cam.position - rig.transform.position; off.y = 0;
+            rig.transform.SetPositionAndRotation(stand, Quaternion.LookRotation(face, Vector3.up));
+            off = Camera.main.transform.position - rig.transform.position; off.y = 0;
+            rig.transform.position = stand - off;
+        }
+
+        /// <summary>Stands in front of a screen (on the side its text faces), as a trainee reads it.</summary>
+        private static void StandBeforeScreen(Transform screen, float metres)
+        {
+            var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            var front = Vector3.ProjectOnPlane(-screen.forward, Vector3.up).normalized;
+            var stand = new Vector3(screen.position.x, rig.transform.position.y, screen.position.z) + front * metres;
+            rig.transform.SetPositionAndRotation(stand, Quaternion.LookRotation(-front, Vector3.up));
+            var off = Camera.main.transform.position - rig.transform.position; off.y = 0;
+            rig.transform.position = stand - off;
+        }
+
+        /// <summary>Points at a UI element until the ray is on it, then holds and releases the trigger. Sets <see cref="_ok"/>.</summary>
+        private static IEnumerator ClickUi(Component element)
+        {
+            _ok = false;
+            if (element == null) yield break;
+            var rect = (RectTransform)element.transform;
+            var target = XrPoke.Centre(rect);
+            for (int i = 0; i < 30; i++)
+            {
+                XrPoke.Aim(target, false);
+                yield return null;
+                string hit = XrPoke.RayHit();
+                if (hit.Contains("ui: " + element.name + " ") || element.GetComponentsInChildren<Transform>(true).Any(t => hit.Contains("ui: " + t.name + " "))) { _ok = true; break; }
+            }
+            if (!_ok) { Log.AppendLine("     FAIL the ray never reached '" + element.name + "': " + XrPoke.RayHit()); _fails++; yield break; }
+            for (int i = 0; i < 3; i++) { XrPoke.Aim(target, true); yield return null; }
+            for (int i = 0; i < 3; i++) { XrPoke.Aim(target, false); yield return null; }
+            // an action that asks first ("Sign the consent form?"): answer Yes, as a trainee does
+            var dialog = ContextPanel.Open != null ? ContextPanel.Open.Confirmation : null;
+            if (dialog != null && dialog.gameObject.activeInHierarchy && dialog.Confirm != null && dialog.Confirm.gameObject.activeInHierarchy && element != dialog.Confirm)
+            {
+                yield return null;
+                yield return ClickUi(dialog.Confirm);
+            }
+        }
+
+        /// <summary>Walks up to a person or thing, points at it and pulls the trigger. Sets <see cref="_ok"/> when its window opened.</summary>
+        private static IEnumerator TriggerOn(Interactable who)
+        {
+            _ok = false;
+            if (ContextPanel.Open != null && ContextPanel.Open.Entity == who)
+            {
+                // still open from before: fine while the trainee stands by it; after walking away they come back and open it again
+                if (Vector3.ProjectOnPlane(Camera.main.transform.position - ContextPanel.Open.transform.position, Vector3.up).magnitude < 1.3f) { _ok = true; yield break; }
+                ContextPanel.Open.Close();
+                yield return null;
+            }
+            if (ContextPanel.Open != null) ContextPanel.Open.Close();
+            InteractableSelector.Bounds(who, out var b);
+            StandBefore(b.center, 1.0f + Mathf.Max(b.extents.x, b.extents.z));
+            yield return Frames(2);
+            for (int i = 0; i < 6; i++) { XrPoke.Aim(b.center, false); yield return null; }
+            string before = XrPoke.RayHit();
+            for (int i = 0; i < 3; i++) { XrPoke.Aim(b.center, true); yield return null; }
+            for (int i = 0; i < 3; i++) { XrPoke.Aim(b.center, false); yield return null; }
+            _ok = ContextPanel.Open != null && ContextPanel.Open.Entity == who;
+            if (!_ok)
+            {
+                _fails++;
+                Log.AppendLine("     FAIL pulling the trigger on " + who.EntityType + " (" + who.name + ") opened " + (ContextPanel.Open != null ? ContextPanel.Open.Entity.name + "'s window" : "nothing") + " | " + before);
+            }
+        }
+
+        // ------------------------------------------------------------------ the case
+
+        private static IEnumerator Run(string procedure, string caseId)
+        {
+            var flow = MenuFlow.Current;
+            if (!GuidedRun.StartCase(flow, SessionMode.Practice, procedure, caseId, 200)) { Log.AppendLine("could not start " + caseId); yield break; }
+            Log.AppendLine("CLICK RUN (training) " + procedure + " " + caseId);
+            yield return Frames(10);   // the case's people and panels are made over the next frames, as in the headset
+            float until = Time.realtimeSinceStartup + 3f;               // a person takes a few seconds to look around before the first press
+            while (Time.realtimeSinceStartup < until) yield return null;
+            var host = SimulationHost.Instance;
+            var tablet = Object.FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
+            string lastLine = ""; int repeat = 0, waits = 0;
+            for (int guard = 0; guard < 400 && flow.Phase == MenuPhase.Playing; guard++)
+            {
+                yield return Frames(3);
+                var arrow = Object.FindAnyObjectByType<GuidanceArrow>();
+                string line = arrow != null ? arrow.Line : "";
+                if (line == lastLine) { if (++repeat > 4) { Log.AppendLine("  STUCK on: " + line); _fails++; break; } } else { repeat = 0; Log.AppendLine(_steps + ". " + line); }
+                lastLine = line;
+                if (line.Contains("every step is done") || line.Length == 0) break;
+                if (GuidanceArrow.NextWait)
+                {
+                    if (GuidanceArrow.NextWaitReason == "ITEM_OUT_OF_ORDER") host.Tick(4);
+                    else tablet.PressAction("time_skip", new Dictionary<string, string> { ["minutes"] = "10" });
+                    repeat = 0;
+                    if (++waits > 40) { Log.AppendLine("  STUCK waiting"); _fails++; break; }
+                    continue;
+                }
+                var place = GuidanceArrow.Place;
+                var p = new Dictionary<string, string>(GuidanceArrow.NextActionParams);
+                int logBefore = host.Session.Log.Entries.Count;
+                host.Tick(4);   // a few seconds per press
+                if (place.Where == StepPlace.Kind.Entity) yield return AtEntity(place, p);
+                else if (place.Where == StepPlace.Kind.Stand) yield return AtStand(tablet, p);
+                else if (place.Where == StepPlace.Kind.WardBoard) yield return AtWardBoard(place);
+                else { Log.AppendLine("     FAIL nowhere to do " + GuidanceArrow.NextVerb); _fails++; break; }
+                yield return Frames(2);
+                var entries = host.Session.Log.Entries;
+                if (entries.Count == logBefore) { Log.AppendLine("     FAIL nothing was sent"); _fails++; }
+                else if (!entries[entries.Count - 1].Accepted) Log.AppendLine("     refused: " + entries[entries.Count - 1].Reject);
+                _steps++;
+            }
+            if (ContextPanel.Open != null) ContextPanel.Open.Close();
+            if (flow.Phase == MenuPhase.Playing) { flow.Submit(); flow.Submit(); }
+            Log.AppendLine("RESULT: " + (flow.Summary != null ? flow.Summary.Headline : "-") + " | steps " + _steps + ", hand FAILS " + _fails);
+        }
+
+        private static IEnumerator AtEntity(StepPlace place, Dictionary<string, string> p)
+        {
+            var who = Object.FindAnyObjectByType<GuidanceArrow>()?.Target ?? GuidanceArrow.Nearest(place.EntityTypes, Camera.main.transform.position);
+            if (who == null) { Log.AppendLine("     FAIL nobody to go to"); _fails++; yield break; }
+            yield return TriggerOn(who);
+            if (!_ok) yield break;
+            var panel = ContextPanel.Open;
+            yield return Frames(2);
+            panel.FollowGuidance();
+            var lit = panel.Guided;
+            if (lit == null || lit.Entry.Id != place.Entry.Id) { Log.AppendLine("     FAIL the window lit '" + (lit != null ? lit.Entry.Label : "nothing") + "', the line says '" + place.Button + "'"); _fails++; yield break; }
+            yield return ClickUi(lit.Button);
+            if (!_ok)
+            {
+                // a person who cannot reach the button closes the window and opens it again from where they stand
+                if (ContextPanel.Open != null) ContextPanel.Open.Close();
+                yield return null;
+                yield return TriggerOn(who);
+                if (!_ok) yield break;
+                panel = ContextPanel.Open;
+                yield return Frames(2);
+                panel.FollowGuidance();
+                lit = panel.Guided;
+                if (lit == null) yield break;
+                _fails--;                                               // the first try is not counted when the second works
+                yield return ClickUi(lit.Button);
+                if (!_ok) { _fails++; yield break; }
+            }
+            yield return Frames(2);
+            if (lit.Entry.HasForm)
+            {
+                if (panel == null || panel.Form == null) { Log.AppendLine("     FAIL the form did not open in the window"); _fails++; yield break; }
+                panel.Form.Set(p);
+                var send = panel.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == "Button Form Send");
+                yield return ClickUi(send);
+            }
+        }
+
+        private static IEnumerator AtStand(ProcSense.VR.Views.TabletView tablet, Dictionary<string, string> p)
+        {
+            if (ContextPanel.Open != null) ContextPanel.Open.Close();
+            StandBeforeScreen(tablet.Canvas.transform, .75f);
+            yield return Frames(3);
+            tablet.Guide();
+            var tab = tablet.GuidedTabButton; var item = tablet.GuidedButton;
+            if (tab == null || item == null) { Log.AppendLine("     FAIL nothing lit on the stand screen"); _fails++; yield break; }
+            yield return ClickUi(tab);
+            if (!_ok) yield break;
+            yield return Frames(2);
+            yield return ClickUi(item);
+            if (!_ok) yield break;
+            yield return Frames(2);
+            if (tablet.FormOpen)
+            {
+                tablet.FillOpenForm(p);
+                yield return ClickUi(tablet.SendButton);
+            }
+        }
+
+        private static IEnumerator AtWardBoard(StepPlace place)
+        {
+            if (ContextPanel.Open != null) ContextPanel.Open.Close();
+            var board = Object.FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>();
+            if (board == null) { Log.AppendLine("     FAIL no ward board"); _fails++; yield break; }
+            StandBeforeScreen(board.Canvas.transform, .9f);
+            yield return Frames(3);
+            string want = System.Text.RegularExpressions.Regex.Replace(place.Button, @"^\s*Tick:\s*", "").Trim();
+            var button = board.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.gameObject.activeInHierarchy &&
+                         (b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text ?? "").IndexOf(want.Length > 20 ? want.Substring(0, 20) : want, System.StringComparison.OrdinalIgnoreCase) >= 0);
+            if (GuidanceArrow.NextVerb == "sign_ward_checklist") button = board.GetComponentsInChildren<Button>(true).LastOrDefault(b => b.gameObject.activeInHierarchy);
+            if (button == null) { Log.AppendLine("     FAIL no board button for '" + want + "'"); _fails++; yield break; }
+            yield return ClickUi(button);
+        }
+    }
+}
