@@ -41,8 +41,11 @@ namespace ProcSense.EditorTools.QA
         }
 
         /// <summary>Several cases one after another ("appendicectomy:SC-7,cholecystectomy:SC-6"); each case's RESULT line goes to <see cref="Summary"/>.</summary>
-        public static void StartMany(string list)
+        public static bool Exam;
+
+        public static void StartMany(string list, bool exam = false)
         {
+            Exam = exam;
             Report = ""; Log.Clear(); Stack.Clear(); Summary = "";
             Stack.Push(Many(list));
             Running = true;
@@ -59,7 +62,7 @@ namespace ProcSense.EditorTools.QA
                 var parts = item.Split(':');
                 int before = Log.Length;
                 _fails = 0; _steps = 0;
-                yield return Run(parts[0], parts[1]);
+                yield return Exam ? RunExam(parts[0], parts[1]) : Run(parts[0], parts[1]);
                 var text = Log.ToString(before, Log.Length - before);
                 var result = text.Split('\n').LastOrDefault(l => l.StartsWith("RESULT") || l.StartsWith("could not")) ?? "no result";
                 var firstFail = text.Split('\n').FirstOrDefault(l => l.Contains("FAIL") || l.Contains("STUCK")) ?? "";
@@ -98,6 +101,17 @@ namespace ProcSense.EditorTools.QA
             File.WriteAllText(Path.Combine(dir, "clickrun_last.txt"), Report);
         }
 
+        private static bool StartAnyLevel(MenuFlow flow, SessionMode mode, string procedure, string caseId)
+        {
+            foreach (var level in new[] { TrainingLevel.Beginner, TrainingLevel.Intermediate, TrainingLevel.Advanced })
+            {
+                if (flow.Phase != MenuPhase.MainMenu) flow.BackToMenu();
+                flow.SetLevel(level);
+                if (GuidedRun.StartCase(flow, mode, procedure, caseId, 120)) return true;
+            }
+            return false;
+        }
+
         private static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
 
         // ------------------------------------------------------------------ the hand
@@ -120,10 +134,28 @@ namespace ProcSense.EditorTools.QA
                 bool roomy = !Physics.CheckSphere(spot + Vector3.down * .3f, .25f, ~0, QueryTriggerInteraction.Ignore);
                 roomy = roomy && !Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Any(cv => cv.isRootCanvas && cv.enabled && cv.renderMode == RenderMode.WorldSpace && cv.GetComponent<UnityEngine.EventSystems.BaseRaycaster>() != null && cv.GetComponentInParent<ContextPanel>() == null && Vector3.ProjectOnPlane(cv.transform.position - spot, Vector3.up).magnitude < .6f);   // not inside a screen
                 roomy = roomy && !Interactable.All.Any(o => o != null && o.isActiveAndEnabled && o.Hitboxes.Any(hb => { var w = o.transform.TransformPoint(hb.center); return Vector3.ProjectOnPlane(w - spot, Vector3.up).magnitude < Mathf.Max(hb.extents.x, hb.extents.z) + .45f && Vector3.ProjectOnPlane(w - target, Vector3.up).magnitude > .3f; }));   // never inside or touching another person or thing
+                clear = clear && !ScreenBetween(spot, target);
                 if (inside && clear && roomy) { from = dir; break; }
             }
             var stand = new Vector3(target.x, 0, target.z) + from.normalized * metres;
             XrPoke.Stand(stand, target - stand);
+        }
+
+        /// <summary>True when a lit world screen (the stand, a window) crosses the line from the eye to the target: screens have no colliders, so a linecast misses them, but the hand's ray stops on them.</summary>
+        private static bool ScreenBetween(Vector3 eye, Vector3 target)
+        {
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!cv.isActiveAndEnabled || cv.renderMode != RenderMode.WorldSpace || cv.GetComponentInParent<ContextPanel>() != null) continue;
+                if (cv.GetComponentInChildren<UnityEngine.EventSystems.BaseRaycaster>() == null && cv.GetComponentInParent<UnityEngine.EventSystems.BaseRaycaster>() == null) continue;
+                var rt = (RectTransform)cv.transform;
+                var plane = new Plane(rt.forward, rt.position);
+                var ray = new Ray(eye, target - eye);
+                if (!plane.Raycast(ray, out float d) || d > Vector3.Distance(eye, target) - .05f) continue;
+                var local = rt.InverseTransformPoint(ray.GetPoint(d));
+                if (rt.rect.Contains(new Vector2(local.x, local.y))) return true;
+            }
+            return false;
         }
 
         /// <summary>Stands in front of a screen (on the side its text faces), as a trainee reads it.</summary>
@@ -184,6 +216,21 @@ namespace ProcSense.EditorTools.QA
             _ok = ContextPanel.Open != null && ContextPanel.Open.Entity == who;
             if (!_ok)
             {
+                // something was in the line (a panel, a folder on the bed, a colleague's shoulder): a person moves the hand to another part of whom they want, head, chest or legs
+                var tries = new List<Vector3>();
+                foreach (var hb in who.Hitboxes) { var c = who.transform.TransformPoint(hb.center); tries.Add(c + Vector3.up * .3f); tries.Add(c + Vector3.down * .3f); tries.Add(c); }
+                tries.Add(aim + Vector3.left * .25f); tries.Add(aim + Vector3.right * .25f);
+                foreach (var t in tries)
+                {
+                    if (ContextPanel.Open != null) { ContextPanel.Open.Close(); yield return null; }
+                    for (int i = 0; i < 4; i++) { XrPoke.Aim(t, false); yield return null; }
+                    for (int i = 0; i < 3; i++) { XrPoke.Aim(t, true); yield return null; }
+                    for (int i = 0; i < 3; i++) { XrPoke.Aim(t, false); yield return null; }
+                    if (ContextPanel.Open != null && ContextPanel.Open.Entity == who) { _ok = true; break; }
+                }
+            }
+            if (!_ok)
+            {
                 _fails++;
                 Log.AppendLine("     FAIL pulling the trigger on " + who.EntityType + " (" + who.name + ") opened " + (ContextPanel.Open != null ? ContextPanel.Open.Entity.name + "'s window" : "nothing") + " | " + before);
             }
@@ -194,10 +241,10 @@ namespace ProcSense.EditorTools.QA
         private static IEnumerator Run(string procedure, string caseId)
         {
             var flow = MenuFlow.Current;
-            if (!GuidedRun.StartCase(flow, SessionMode.Practice, procedure, caseId, 200)) { Log.AppendLine("could not start " + caseId); yield break; }
+            if (!StartAnyLevel(flow, SessionMode.Practice, procedure, caseId)) { Log.AppendLine("could not start " + caseId); yield break; }
             Log.AppendLine("CLICK RUN (training) " + procedure + " " + caseId);
             yield return Frames(10);   // the case's people and panels are made over the next frames, as in the headset
-            float until = Time.realtimeSinceStartup + 3f;               // a person takes a few seconds to look around before the first press
+            float until = Time.realtimeSinceStartup + 6f;               // a person takes a few seconds to look around before the first press (the patient is laid in bed meanwhile)
             while (Time.realtimeSinceStartup < until) yield return null;
             var host = SimulationHost.Instance;
             var tablet = Object.FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
@@ -224,13 +271,89 @@ namespace ProcSense.EditorTools.QA
                 host.Tick(4);   // a few seconds per press
                 if (place.Where == StepPlace.Kind.Entity) yield return AtEntity(place, p);
                 else if (place.Where == StepPlace.Kind.Stand) yield return AtStand(tablet, p);
-                else if (place.Where == StepPlace.Kind.WardBoard) yield return AtWardBoard(place);
+                else if (place.Where == StepPlace.Kind.WardBoard) yield return AtWardBoard(place, GuidanceArrow.NextVerb);
                 else { Log.AppendLine("     FAIL nowhere to do " + GuidanceArrow.NextVerb); _fails++; break; }
                 yield return Frames(2);
                 var entries = host.Session.Log.Entries;
                 if (entries.Count == logBefore) { Log.AppendLine("     FAIL nothing was sent"); _fails++; }
                 else if (!entries[entries.Count - 1].Accepted) Log.AppendLine("     refused: " + entries[entries.Count - 1].Reject);
                 _steps++;
+            }
+            if (ContextPanel.Open != null) ContextPanel.Open.Close();
+            if (flow.Phase == MenuPhase.Playing) { flow.Submit(); flow.Submit(); }
+            Log.AppendLine("RESULT: " + (flow.Summary != null ? flow.Summary.Headline : "-") + " | steps " + _steps + ", hand FAILS " + _fails);
+        }
+
+        /// <summary>
+        /// The examination (QA 1 Dec 2026): no guidance and nothing lit. The trainee knows the case's correct path (the one training teaches) and does each step where it is done:
+        /// walks to the person or thing and clicks the button in their window, or clicks the tab and the button on the stand screen, or ticks the ward board; waits when a result or a
+        /// colleague is not ready yet.
+        /// </summary>
+        private static IEnumerator RunExam(string procedure, string caseId)
+        {
+            var flow = MenuFlow.Current;
+            if (!StartAnyLevel(flow, SessionMode.Assessment, procedure, caseId)) { Log.AppendLine("could not start " + caseId + " (exam)"); yield break; }
+            Log.AppendLine("CLICK RUN (examination) " + procedure + " " + caseId);
+            yield return Frames(10);
+            float until = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < until) yield return null;
+            var host = SimulationHost.Instance;
+            var tablet = Object.FindAnyObjectByType<ProcSense.VR.Views.TabletView>();
+            var path = TrainingPaths.Current.For(caseId) ?? new List<PathStep>();
+            if (path.Count == 0) Log.AppendLine("  no correct path");
+            foreach (var planned in path)
+            {
+                if (flow.Phase != MenuPhase.Playing) break;
+                if (planned.Verb == "wait") { host.Tick(4); continue; }
+                var st = TrainingPaths.Resolve(planned, host.Session);
+                for (int w = 0; w < 40; w++)   // wait for the clock (a result, a colleague) as a trainee would
+                {
+                    var check = host.Session.Check(new ProcSense.Core.Actions.SimAction(st.Verb, "patient", ProcSense.Core.Actions.Channel.Vr, new Dictionary<string, string>(st.Params)));
+                    if (check.Accepted || (check.Reason != "NOT_READY" && check.Reason != "NOT_GIVEN" && check.Reason != "ITEM_OUT_OF_ORDER")) break;
+                    if (check.Reason == "ITEM_OUT_OF_ORDER") host.Tick(4); else tablet.PressAction("time_skip", new Dictionary<string, string> { ["minutes"] = "10" });
+                }
+                var place = StepPlace.InGame(st.Verb, st.Params);
+                int before = host.Session.Log.Entries.Count;
+                host.Tick(4);
+                _steps++;
+                if (place.Where == StepPlace.Kind.Entity)
+                {
+                    var who = GuidanceArrow.Nearest(place.EntityTypes, Camera.main.transform.position);
+                    if (who == null) { Log.AppendLine("     FAIL nobody for " + st.Verb); _fails++; continue; }
+                    yield return TriggerOn(who);
+                    if (!_ok) continue;
+                    var panel = ContextPanel.Open;
+                    panel.MoveTo(place.Entry.Id); panel.Redraw();
+                    yield return Frames(2);
+                    var row = panel.Rows.FirstOrDefault(r => r.Entry.Id == place.Entry.Id);
+                    if (row == null) { Log.AppendLine("     FAIL '" + place.Button + "' is not in " + who.EntityType + "'s window"); _fails++; continue; }
+                    yield return ClickUi(row.Button);
+                    if (_ok && row.Entry.HasForm && ContextPanel.Open != null && ContextPanel.Open.Form != null)
+                    {
+                        ContextPanel.Open.Form.Set(st.Params);
+                        yield return ClickUi(ContextPanel.Open.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == "Button Form Send"));
+                    }
+                }
+                else if (place.Where == StepPlace.Kind.Stand)
+                {
+                    if (ContextPanel.Open != null) ContextPanel.Open.Close();
+                    StandBeforeScreen(tablet.Canvas.transform, .75f);
+                    yield return Frames(3);
+                    if (!tablet.TabShown(place.Tab.Id)) { Log.AppendLine("     FAIL the stand screen hides the '" + place.Tab.Label + "' tab needed for '" + place.Button + "'"); _fails++; continue; }
+                    yield return ClickUi(tablet.TabButtonFor(place.Tab.Id));
+                    yield return Frames(2);
+                    var btn = tablet.ShowEntry(place.TabletEntry);
+                    yield return Frames(2);
+                    yield return ClickUi(btn);
+                    yield return Frames(2);
+                    if (tablet.FormOpen) { tablet.FillOpenForm(st.Params); yield return ClickUi(tablet.SendButton); }
+                }
+                else if (place.Where == StepPlace.Kind.WardBoard) yield return AtWardBoard(place, st.Verb);
+                else { Log.AppendLine("     FAIL nowhere to do " + st.Verb); _fails++; continue; }
+                yield return Frames(2);
+                var entries = host.Session.Log.Entries;
+                if (entries.Count == before) { Log.AppendLine("     FAIL nothing was sent for " + st.Verb + " at " + place.Where); _fails++; }
+                else if (!entries[entries.Count - 1].Accepted) Log.AppendLine("     refused " + st.Verb + ": " + entries[entries.Count - 1].Reject);
             }
             if (ContextPanel.Open != null) ContextPanel.Open.Close();
             if (flow.Phase == MenuPhase.Playing) { flow.Submit(); flow.Submit(); }
@@ -296,7 +419,7 @@ namespace ProcSense.EditorTools.QA
             }
         }
 
-        private static IEnumerator AtWardBoard(StepPlace place)
+        private static IEnumerator AtWardBoard(StepPlace place, string verb)
         {
             if (ContextPanel.Open != null) ContextPanel.Open.Close();
             var board = Object.FindAnyObjectByType<ProcSense.VR.UI.Checklist.WardChecklistPanel>();
@@ -306,7 +429,7 @@ namespace ProcSense.EditorTools.QA
             string want = System.Text.RegularExpressions.Regex.Replace(place.Button, @"^\s*Tick:\s*", "").Trim();
             var button = board.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.gameObject.activeInHierarchy &&
                          (b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text ?? "").IndexOf(want.Length > 20 ? want.Substring(0, 20) : want, System.StringComparison.OrdinalIgnoreCase) >= 0);
-            if (GuidanceArrow.NextVerb == "sign_ward_checklist") button = board.GetComponentsInChildren<Button>(true).LastOrDefault(b => b.gameObject.activeInHierarchy);
+            if (verb == "sign_ward_checklist") button = board.GetComponentsInChildren<Button>(true).LastOrDefault(b => b.gameObject.activeInHierarchy);
             if (button == null) { Log.AppendLine("     FAIL no board button for '" + want + "'"); _fails++; yield break; }
             yield return ClickUi(button);
         }

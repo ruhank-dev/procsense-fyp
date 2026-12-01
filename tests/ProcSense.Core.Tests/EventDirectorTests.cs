@@ -62,6 +62,27 @@ namespace ProcSense.Core.Tests
             }
         }
 
+        [Fact]
+        public void Pending_lists_the_response_still_owed_until_it_is_given_or_late()
+        {
+            var s = Start(null);
+            var def = Content.Events.Events.First(e => e.Id == "E-HIGH-HR");
+            Assert.Empty(s.Director!.Pending());
+            s.Director.Fire(def);
+            var owed = Assert.Single(s.Director.Pending());
+            Assert.Equal("E-HIGH-HR", owed.Event);
+            Assert.Equal("escalate", owed.Response.Verb);
+            Assert.Equal(s.Clock.Steps + (long)Math.Round(300 / Time.SimClock.Step), owed.DeadlineStep);
+            s.Apply(new SimAction("escalate", "patient", Channel.Cli, new Dictionary<string, string> { ["role"] = "senior", ["s"] = "heart rate over 130", ["b"] = "monitor", ["a"] = "deteriorating", ["r"] = "review now" }));
+            Assert.Empty(s.Director.Pending());
+
+            var late = Start(null);
+            late.Director!.Fire(def);
+            late.Tick((int)Math.Round(301 / Time.SimClock.Step));
+            Assert.Empty(late.Director.Pending());
+            Assert.Contains(late.Director.History, h => h.Kind == "event_missed" && h.Id == "E-HIGH-HR");
+        }
+
         // ---------------------------------------------------------------- DT-087: what-ifs w11 and w27
 
         [Fact]

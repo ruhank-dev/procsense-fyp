@@ -40,6 +40,21 @@ namespace ProcSense.VR.UI.Training
         public static Dictionary<string, string> NextParams { get; private set; } = new Dictionary<string, string>();
         /// <summary>True when the next step must wait for a colleague (the trainee should press nothing yet).</summary>
         public static bool NextWait { get; private set; }
+        /// <summary>The next step answers something happening now (an event's expected response), not the recorded path.</summary>
+        public static bool NextUrgent { get; private set; }
+        public static string UrgentWhy => TrainingPaths.UrgentWhy;
+
+        /// <summary>True when this step lets time pass: "Let time pass" or "Let a moment pass", or a step that has to wait for a result, a colleague or the nurse.</summary>
+        private static bool TimePasses(PathStep step, ProcSense.Core.Session s)
+        {
+            if (step.Verb == "time_skip" || step.Verb == "wait") return true;
+            try
+            {
+                var check = ProcSense.VR.Bridge.CheckCache.Check(s, new ProcSense.Core.Actions.SimAction(step.Verb, "patient", ProcSense.Core.Actions.Channel.Vr, new Dictionary<string, string>(step.Params)));
+                return !check.Accepted && (check.Reason == "ITEM_OUT_OF_ORDER" || check.Reason == "NOT_GIVEN" || check.Reason == "NOT_READY");
+            }
+            catch (Exception) { return false; }
+        }
         /// <summary>The engine's reason for the wait (ITEM_OUT_OF_ORDER: a colleague answers first; NOT_GIVEN: the medicine is being given; NOT_READY: the result is not back).</summary>
         public static string NextWaitReason { get; private set; } = "";
         /// <summary>Why the engine would refuse the next step now, in words; empty when it would accept it.</summary>
@@ -244,6 +259,12 @@ namespace ProcSense.VR.UI.Training
             string caseId = hostNow?.Session?.Case.Id ?? "";
             var path = on ? Paths?.For(caseId) : null;
             var pathStep = path != null ? TrainingPaths.Resolve(TrainingPaths.Next(path, log, out PathIndex), hostNow?.Session) : null;
+            // something happening now (the heart rate past 130, an allergic reaction) comes before the recorded path: its response has a few minutes, the path can wait (QA 1 Dec 2026, SC-29)
+            var urgent = path != null ? TrainingPaths.Urgent(hostNow?.Session, path) : null;
+            if (urgent != null && urgent == pathStep) urgent = null;   // already the next step anyway
+            if (urgent != null && pathStep != null && TrainingPaths.UrgentSecondsLeft > 120 && !TimePasses(pathStep, hostNow.Session)) urgent = null;   // the path gets there in time: keep its order (the fever call a few steps on)
+            NextUrgent = urgent != null;
+            if (urgent != null) pathStep = urgent;
             PathCount = path?.Count ?? 0;
             if (path != null && pathStep == null) objective = "";   // the whole path is done: only the submission is left
             if (string.IsNullOrEmpty(objective) && pathStep == null)
@@ -329,7 +350,7 @@ namespace ProcSense.VR.UI.Training
                 string detail = exam != null || pathButton != null || next == null ? "" : TrainingBoardText.Detail(Guide, objective, next, Catalogue);
                 string fill = place.HasForm ? (formWords.Length > 0 ? ", on the form " + formWords + ", then press “Send”" : ", fill in the form and press “Send”") : "";
                 if (NextVerb == "time_skip") fill = ", type " + (full.TryGetValue("minutes", out var m) ? m : "the") + " minutes and press “Send” (time passes while results come back)";
-                what = (pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : count > 1 ? "action " + index + " of " + count + ": " : "")
+                what = (NextUrgent ? "urgent, before step " + PathIndex + ": " + UrgentWhy + " - " : pathButton != null ? "step " + PathIndex + " of " + PathCount + ": " : count > 1 ? "action " + index + " of " + count + ": " : "")
                        + press + fill + (detail.Length > 0 ? " (" + detail + ")" : "") + ".";
                 if (NextWait)
                 {

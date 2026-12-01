@@ -18,6 +18,9 @@ namespace ProcSense.Core.Events
     /// <summary>A cue the trainee can see while an event is active (what the monitor, the patient or the nurse shows).</summary>
     public sealed record ObservedCue(string Event, string Text);
 
+    /// <summary>A response an event that is happening now still expects, and the clock step by which it must come.</summary>
+    public sealed record PendingResponse(string Event, ExpectedResponse Response, long DeadlineStep);
+
     /// <summary>
     /// The Event Director (B-R14): fires approved events at the right moment and judges the trainee's response.
     /// Practice: a "caused" event fires when its trigger and eligibility rules are true, decided once with the seeded 'events' stream against base probability times the matching modifiers; a "random" event also waits for the warm-up and the global cooldown.
@@ -72,6 +75,20 @@ namespace ProcSense.Core.Events
         public bool IsActive(string eventId) => _active.Any(a => a.Def.Id == eventId);
 
         public bool HasFired(string eventId) => _firedAt.ContainsKey(eventId);
+
+        /// <summary>
+        /// The responses still owed to events that are happening now, the most urgent deadline first (QA 1 Dec 2026: SC-29's heart rate passed 130 while time was skipped, and training guidance went
+        /// on to "let time pass" until the five minutes to call the senior were gone). Read only; nothing here changes the event or its scoring.
+        /// </summary>
+        public IReadOnlyList<PendingResponse> Pending()
+        {
+            var list = new List<PendingResponse>();
+            foreach (var act in _active)
+                for (int r = 0; r < act.Def.Expected.Count; r++)
+                    if (!act.Done[r] && _s.Clock.Steps <= act.Deadlines[r]) list.Add(new PendingResponse(act.Def.Id, act.Def.Expected[r], act.Deadlines[r]));
+            list.Sort((a, b) => a.DeadlineStep.CompareTo(b.DeadlineStep));
+            return list;
+        }
 
         public void Init(Session session)
         {

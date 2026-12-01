@@ -111,6 +111,60 @@ namespace ProcSense.VR.UI.Training
             return now;
         }
 
+        /// <summary>Why the last <see cref="Urgent"/> step is needed, in words ("the heart rate is over 130").</summary>
+        public static string UrgentWhy { get; private set; } = "";
+
+        /// <summary>Simulated seconds left to answer the last <see cref="Urgent"/> step.</summary>
+        public static double UrgentSecondsLeft { get; private set; }
+
+        /// <summary>
+        /// The response an event happening now still expects, as a step, the nearest deadline first; null when nothing is owed. Training leads with it before the recorded path (QA 1 Dec 2026:
+        /// in SC-29 the heart rate passed 130 during "Let time pass" and the guidance went on waiting for results until the five minutes to call the senior were gone). A call to the senior
+        /// gets its SBAR words from the event. The engine still decides whether it counts.
+        /// </summary>
+        public static PathStep Urgent(ProcSense.Core.Session s, List<PathStep> path = null)
+        {
+            var pending = s?.Director?.Pending();
+            if (pending == null || pending.Count == 0) { UrgentWhy = ""; return null; }
+            var p = pending[0];
+            UrgentWhy = EventWords(p.Event);
+            // the path's own call still to come answers it as well (SC-29 calls the senior about the fever a few steps on): bring that one forward instead of a second call
+            // (only a near one: a call further on is about something else, such as SC-29's call about consent)
+            UrgentSecondsLeft = (p.DeadlineStep - s.Clock.Steps) * ProcSense.Core.Time.SimClock.Step;
+            var ahead = Remaining(path, s.Log.Entries).Take(3).FirstOrDefault(x => x.Verb == p.Response.Verb && p.Response.Params.All(kv => x.Params.TryGetValue(kv.Key, out var v) && string.Equals(v, kv.Value, StringComparison.OrdinalIgnoreCase)));
+            if (ahead != null) return ahead;
+            var step = new PathStep { Verb = p.Response.Verb };
+            foreach (var kv in p.Response.Params) step.Params[kv.Key] = kv.Value;
+            if (step.Verb == "escalate")
+            {
+                if (!step.Params.ContainsKey("role")) step.Params["role"] = "senior";
+                if (!step.Params.ContainsKey("s")) step.Params["s"] = "the patient has changed: " + UrgentWhy;
+                if (!step.Params.ContainsKey("b")) step.Params["b"] = "seen on the monitor and observations just now";
+                if (!step.Params.ContainsKey("a")) step.Params["a"] = "the patient may be deteriorating";
+                if (!step.Params.ContainsKey("r")) step.Params["r"] = "please come and review the patient now";
+            }
+            return step;
+        }
+
+        private static string EventWords(string id)
+        {
+            switch (id)
+            {
+                case "E-HIGH-HR": return "the heart rate is over 130";
+                case "E-LOW-HR": return "the heart rate is 40 or less";
+                case "E-LOW-BP": return "the systolic blood pressure is 90 or less";
+                case "E-LOW-OXYGEN": return "the oxygen saturation is 91% or less";
+                case "E-FAST-BREATHING": return "the breathing rate is 25 or more";
+                case "E-SLOW-BREATHING": return "the breathing rate is 8 or less";
+                case "E-FEVER": return "the temperature is 38 C or more";
+                case "E-COLD": return "the temperature is 36 C or less";
+                case "E-PAIN-WORSE": return "the pain is 9 out of 10 despite pain relief";
+                case "E-HYPERSENSITIVITY": return "the patient is having an allergic reaction";
+                case "E-TEST-DECLINED": return "the patient declined the test";
+                default: return TrainingBoardText.Words((id.StartsWith("E-") ? id.Substring(2) : id).ToLowerInvariant().Replace('-', '_'));
+            }
+        }
+
         /// <summary>The trip to the scanner used for a scan the recorded path did not order, when the path orders no other scan to copy it from.</summary>
         public static readonly Dictionary<string, string> DefaultScanTrip = new Dictionary<string, string>
         {
@@ -190,6 +244,22 @@ namespace ProcSense.VR.UI.Training
         /// The first step of the path the log does not hold yet, and its place (1-based). A step that appears several times (Let a moment pass) needs as many accepted matches.
         /// Null when every step is done.
         /// </summary>
+        /// <summary>The path's steps the log does not hold yet, in order.</summary>
+        public static List<PathStep> Remaining(List<PathStep> path, IEnumerable<LogEntry> log)
+        {
+            var left = new List<PathStep>();
+            if (path == null) return left;
+            var entries = (log ?? Enumerable.Empty<LogEntry>()).Where(l => l.Accepted).ToList();
+            var used = new bool[entries.Count];
+            foreach (var step in path)
+            {
+                int at = -1;
+                for (int j = 0; j < entries.Count; j++) if (!used[j] && Matches(step, entries[j])) { at = j; break; }
+                if (at < 0) left.Add(step); else used[at] = true;
+            }
+            return left;
+        }
+
         public static PathStep Next(List<PathStep> path, IEnumerable<LogEntry> log, out int index)
         {
             index = 0;

@@ -60,7 +60,46 @@ namespace ProcSense.VR.Views
         public static bool OwnWorkOnly = true;
         public static readonly HashSet<string> OwnTabs = new HashSet<string>(StringComparer.Ordinal) { "orders", "results", "treat", "known", "debrief", MoreTab, SessionTabId, DiagnosticsTabId, SettingsTabId };
 
-        public bool TabShown(string id) => !OwnWorkOnly || OwnTabs.Contains(id) || (_guided != null && _guided.Tab < _tabIds.Count && _tabIds[_guided.Tab] == id);
+        public bool TabShown(string id) => !OwnWorkOnly || OwnTabs.Contains(id) || (_guided != null && _guided.Tab < _tabIds.Count && _tabIds[_guided.Tab] == id) || HasOrphans(id);
+
+        /// <summary>
+        /// QA 1 Dec 2026: a tab holding an action nobody in the game can do (a nurse's "Prepare" with no nurse in the bay) stays on the stand screen, so the examination (no guidance to
+        /// reveal it) can still reach it. Worked out once per tab when the layout is drawn.
+        /// </summary>
+        private readonly Dictionary<string, bool> _orphans = new Dictionary<string, bool>(StringComparer.Ordinal);
+        private float _orphansAt = -1f;
+        private bool HasOrphans(string id)
+        {
+            if (Time.unscaledTime - _orphansAt > 5f) { _orphans.Clear(); _orphansAt = Time.unscaledTime; }
+            if (_orphans.TryGetValue(id, out var known)) return known;
+            bool any = false;
+            int tab = _tabIds.IndexOf(id);
+            if (tab >= 0 && tab < Layout.Tabs.Count)
+            {
+                var cat = ProcSense.VR.Interaction.InteractionCatalogue.Current;
+                foreach (var e in Layout.Tabs[tab].Entries)
+                {
+                    var p = new Dictionary<string, string>(e.Params);
+                    var place = ProcSense.VR.Interaction.StepPlace.For(e.Verb, p, cat, Layout, ProcSense.VR.Interaction.StepPlace.Present, ProcSense.VR.Interaction.StepPlace.WardBoardPresent);
+                    if (place.Where == ProcSense.VR.Interaction.StepPlace.Kind.Stand && !ProcSense.VR.Interaction.StepPlace.StandTabs.Contains(id)) { any = true; break; }
+                }
+            }
+            _orphans[id] = any;
+            return any;
+        }
+
+        /// <summary>The tab button for a tab id, and the button of a layout entry with its page shown (the examination QA run clicks them; nothing is lit there).</summary>
+        public Button TabButtonFor(string id) { int i = _tabIds.IndexOf(id); return i >= 0 && i < _tabButtons.Count ? _tabButtons[i] : null; }
+
+        public Button ShowEntry(ProcSense.VR.UI.Tablet.TabletEntry entry)
+        {
+            var item = _items.FirstOrDefault(x => ReferenceEquals(x.Entry, entry));
+            if (item == null) return null;
+            int index = _items.Where(x => x.Tab == item.Tab).ToList().IndexOf(item);
+            _page[item.Tab] = index / PerPage;
+            if (_tab == item.Tab && _form == null) ShowPage();
+            return item.Button;
+        }
 
         /// <summary>Puts the shown tab buttons in two rows, in order; the others are hidden.</summary>
         private void LayoutTabs()
