@@ -35,7 +35,8 @@ namespace ProcSense.Core.Flow
         /// Score100 = clamp(round(100 x (credits - penalties) / credits of the case's correct path) - HintPenalty x hints, 0, 100). The correct-path credits come from the case's golden correct script
         /// (the same Scorer on the correct session), so the number never depends on a second rubric. Passed = the engine's result is not FAIL, no critical item, Score100 at or above the pass mark.
         /// </summary>
-        public static ResultGrade From(ScoreReport report, int correctPathCredits, int hints, GradeTable? table = null, SessionMode mode = SessionMode.Assessment)
+        /// <param name="completion">The share of the case's goals the trainee completed (completed / (completed + missed)); 1 when not known.</param>
+        public static ResultGrade From(ScoreReport report, int correctPathCredits, int hints, GradeTable? table = null, SessionMode mode = SessionMode.Assessment, double completion = 1.0)
         {
             table ??= GradeTable.Default;
             if (mode != SessionMode.Assessment) hints = 0;                                   // plan P3-RES-10 / D5: hints cost points in the examination only; they are free in training
@@ -44,6 +45,10 @@ namespace ProcSense.Core.Flow
             double raw = correctPathCredits <= 0 ? 0 : 100.0 * (credits - penalties) / correctPathCredits;
             int score = (int)Math.Max(0, Math.Min(100, Math.Round(raw, MidpointRounding.AwayFromZero) - table.HintPenalty * Math.Max(0, hints)));
             bool critical = report.Critical.Count > 0;
+            // Quest test 1 Dec 2026: a case submitted half done showed "100, grade A, FAIL". The credits counted only what was done, so stopping early lost nothing. A failed or unfinished
+            // case now scores the share of its goals that were completed, and never a passing number: the letter agrees with the verdict.
+            bool failed = critical || report.Result == Scorer.ResultFail || report.Result == Scorer.ResultInProgress;
+            if (failed) score = Math.Min((int)Math.Round(score * Math.Max(0, Math.Min(1, completion)), MidpointRounding.AwayFromZero), Math.Max(0, table.PassMark - 1));
             bool passed = report.Result != Scorer.ResultFail && !critical && score >= table.PassMark;
             return new ResultGrade(score, table.Letter(score), passed, critical, hints);
         }

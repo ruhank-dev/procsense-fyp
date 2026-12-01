@@ -120,12 +120,8 @@ namespace ProcSense.EditorTools.QA
                 bool roomy = !Physics.CheckSphere(spot + Vector3.down * .3f, .25f, ~0, QueryTriggerInteraction.Ignore);
                 if (inside && clear && roomy) { from = dir; break; }
             }
-            var stand = new Vector3(target.x, rig.transform.position.y, target.z) + from.normalized * metres;
-            var face = Vector3.ProjectOnPlane(target - stand, Vector3.up).normalized;
-            var off = cam.position - rig.transform.position; off.y = 0;
-            rig.transform.SetPositionAndRotation(stand, Quaternion.LookRotation(face, Vector3.up));
-            off = Camera.main.transform.position - rig.transform.position; off.y = 0;
-            rig.transform.position = stand - off;
+            var stand = new Vector3(target.x, 0, target.z) + from.normalized * metres;
+            XrPoke.Stand(stand, target - stand);
         }
 
         /// <summary>Stands in front of a screen (on the side its text faces), as a trainee reads it.</summary>
@@ -133,10 +129,8 @@ namespace ProcSense.EditorTools.QA
         {
             var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
             var front = Vector3.ProjectOnPlane(-screen.forward, Vector3.up).normalized;
-            var stand = new Vector3(screen.position.x, rig.transform.position.y, screen.position.z) + front * metres;
-            rig.transform.SetPositionAndRotation(stand, Quaternion.LookRotation(-front, Vector3.up));
-            var off = Camera.main.transform.position - rig.transform.position; off.y = 0;
-            rig.transform.position = stand - off;
+            var stand = new Vector3(screen.position.x, 0, screen.position.z) + front * metres;
+            XrPoke.Stand(stand, -front);
         }
 
         /// <summary>Points at a UI element until the ray is on it, then holds and releases the trigger. Sets <see cref="_ok"/>.</summary>
@@ -178,12 +172,13 @@ namespace ProcSense.EditorTools.QA
             }
             if (ContextPanel.Open != null) ContextPanel.Open.Close();
             InteractableSelector.Bounds(who, out var b);
-            StandBefore(b.center, 1.0f + Mathf.Max(b.extents.x, b.extents.z));
+            var aim = XrPoke.AimPoint(who);
+            StandBefore(aim, 1.0f + Mathf.Max(b.extents.x, b.extents.z));
             yield return Frames(2);
-            for (int i = 0; i < 6; i++) { XrPoke.Aim(b.center, false); yield return null; }
+            for (int i = 0; i < 6; i++) { XrPoke.Aim(aim, false); yield return null; }
             string before = XrPoke.RayHit();
-            for (int i = 0; i < 3; i++) { XrPoke.Aim(b.center, true); yield return null; }
-            for (int i = 0; i < 3; i++) { XrPoke.Aim(b.center, false); yield return null; }
+            for (int i = 0; i < 3; i++) { XrPoke.Aim(aim, true); yield return null; }
+            for (int i = 0; i < 3; i++) { XrPoke.Aim(aim, false); yield return null; }
             _ok = ContextPanel.Open != null && ContextPanel.Open.Entity == who;
             if (!_ok)
             {

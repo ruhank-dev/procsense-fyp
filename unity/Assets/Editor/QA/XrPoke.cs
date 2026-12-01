@@ -108,12 +108,10 @@ namespace ProcSense.EditorTools.QA
                 {
                     if (ProcSense.VR.Interaction.ContextPanel.Open != null) ProcSense.VR.Interaction.ContextPanel.Open.Close();
                     ProcSense.VR.Interaction.InteractableSelector.Bounds(t, out var b);
-                    aim = b.center;
+                    aim = AimPoint(t);
                     var rig = UnityEngine.Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>(); var cam = Camera.main.transform;
                     var to = Quaternion.Euler(0, 90 * side, 0) * Vector3.forward;   // from four sides
-                    var stand = new Vector3(aim.x, rig.transform.position.y, aim.z) - to * (1.2f + Mathf.Max(b.extents.x, b.extents.z));
-                    var off = cam.position - rig.transform.position; off.y = 0;
-                    rig.transform.SetPositionAndRotation(stand - off, Quaternion.LookRotation(to, Vector3.up));
+                    Stand(new Vector3(aim.x, 0, aim.z) - to * (1.0f + Mathf.Max(b.extents.x, b.extents.z)), to);
                     Aim(aim, false);
                     return;
                 }
@@ -136,6 +134,33 @@ namespace ProcSense.EditorTools.QA
                 index++; side = 0; opened = 0;
             }
             UnityEditor.EditorApplication.update += Step;
+        }
+
+        /// <summary>
+        /// Puts the simulated player standing at <paramref name="spot"/> (eyes at 1.36 m, a standing adult), facing <paramref name="facing"/>. The body's collision capsule is switched off while
+        /// it is moved (moving it under its feet made it sink through the floor between placements: rays ended up starting 6 cm above the ground).
+        /// </summary>
+        public static void Stand(Vector3 spot, Vector3 facing)
+        {
+            var rig = UnityEngine.Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            var cam = Camera.main.transform;
+            var cc = rig.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            facing = Vector3.ProjectOnPlane(facing, Vector3.up); if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
+            rig.transform.rotation = Quaternion.LookRotation(facing.normalized, Vector3.up);
+            var off = cam.position - rig.transform.position;
+            rig.transform.position = new Vector3(spot.x - off.x, 1.36f - off.y, spot.z - off.z);
+            Physics.SyncTransforms();
+            if (cc != null) cc.enabled = true;
+        }
+
+        /// <summary>Where a person aims at something: the middle of its biggest part (an entity made of several parts can have empty space in the middle of its overall box).</summary>
+        public static Vector3 AimPoint(ProcSense.VR.Interaction.Interactable i)
+        {
+            var boxes = i.Hitboxes;
+            if (boxes.Count == 0) { ProcSense.VR.Interaction.InteractableSelector.Bounds(i, out var b); return b.center; }
+            var big = boxes.OrderByDescending(b => b.size.x * b.size.y * b.size.z).First();
+            return i.transform.TransformPoint(big.center);
         }
 
         /// <summary>The centre of a UI element in the world.</summary>

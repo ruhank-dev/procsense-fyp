@@ -141,7 +141,13 @@ namespace ProcSense.Core.Tests
             var low = ResultGrade.From(Report(Scorer.ResultSuccess, 50, 0, false), 100, 0);
             Assert.Equal((50, "F", false), (low.Score100, low.Letter, low.Passed));
             var critical = ResultGrade.From(Report(Scorer.ResultFail, 100, 0, true), 100, 0);
-            Assert.Equal((100, "A", false, true), (critical.Score100, critical.Letter, critical.Passed, critical.Critical));
+            Assert.Equal((59, "F", false, true), (critical.Score100, critical.Letter, critical.Passed, critical.Critical));   // Quest test 1 Dec 2026: never "100, A" beside FAIL
+            var halfDone = ResultGrade.From(Report(Scorer.ResultFail, 100, 0, false), 100, 0, completion: .4);
+            Assert.Equal((40, "F", false), (halfDone.Score100, halfDone.Letter, halfDone.Passed));                            // a failed case scores the share of its goals completed
+            var unfinished = ResultGrade.From(Report(Scorer.ResultInProgress, 100, 0, false), 100, 0, completion: .9);
+            Assert.Equal((59, "F", false), (unfinished.Score100, unfinished.Letter, unfinished.Passed));                       // submitted before the end: below the pass mark
+            var postponed = ResultGrade.From(Report(Scorer.ResultSuccess, 100, 0, false), 100, 0, completion: .2);
+            Assert.Equal((100, "A", true), (postponed.Score100, postponed.Letter, postponed.Passed));                          // a right early decision (postponement) is not cut
             Assert.Equal(0, ResultGrade.From(Report(Scorer.ResultSuccess, 0, 40, false), 100, 3).Score100);
             Assert.Equal(0, ResultGrade.From(Report(Scorer.ResultSuccess, 10, 0, false), 0, 0).Score100);
         }

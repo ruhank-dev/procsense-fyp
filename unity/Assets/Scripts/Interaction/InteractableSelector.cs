@@ -45,22 +45,24 @@ namespace ProcSense.VR.Interaction
             // Quest test 30 Nov 2026: picking the box the ray entered first chose the patient (her box reaches past her body) when the trainee pointed past her at the monitor, and
             // the theatre team's group when they pointed at the anaesthetist inside it. Among the boxes the ray passes through, the one pointed at is the one whose centre is nearest the ray,
             // measured against its size (0 = straight at its centre, 1 = its edge); a person nested inside a group the ray also meets wins over the group.
+            // Quest test 1 Dec 2026: hitboxes. Each entity's parts have their own box that turns with it (Interactable.Hitboxes); the first one the ray touches is the one pointed at. A wall
+            // or door more than 0.6 m before it blocks it (reception was picked through the bay wall); furniture right by a person (the doctor's desk) does not. A person nested in a
+            // group the ray touches at about the same place wins over the group (the anaesthetist in the theatre team).
             Interactable best = null; distance = MaxDistance;
-            float bestScore = float.MaxValue;
             var hits = new List<(Interactable i, float d)>();
             foreach (var i in all)
             {
-                if (i == null || !i.isActiveAndEnabled || !Bounds(i, out var b)) continue;
-                if (!b.IntersectRay(ray, out float d) || d > MaxDistance) continue;
+                if (i == null || !i.isActiveAndEnabled) continue;
+                if (!i.RayHits(ray, out float d) || d > MaxDistance) continue;
                 hits.Add((i, d));
-                var toCentre = b.center - ray.origin;
-                float along = Mathf.Max(.05f, Vector3.Dot(toCentre, ray.direction));
-                float off = Vector3.Cross(ray.direction, toCentre).magnitude;            // how far the ray passes from the centre
-                float score = off / Mathf.Max(.05f, b.extents.magnitude) + along * .01f;   // relative to the size; a hair of distance breaks ties
-                if (score < bestScore) { bestScore = score; best = i; distance = d; }
+                if (d < distance) { distance = d; best = i; }
             }
+            if (best == null) return null;
             foreach (var (i, d) in hits)
-                if (best != null && i != best && i.transform.IsChildOf(best.transform)) { best = i; distance = d; }
+                if (i != best && i.transform.IsChildOf(best.transform) && d - distance < .15f) { best = i; distance = d; }
+            foreach (var wall in Physics.RaycastAll(ray, distance, ~0, QueryTriggerInteraction.Ignore))
+                if (wall.distance < distance - .6f && !wall.transform.IsChildOf(best.transform) && wall.collider.bounds.size.y > 1.6f)   // walls and doors are tall; a bed or a desk is not
+                    return null;
             return best;
         }
 

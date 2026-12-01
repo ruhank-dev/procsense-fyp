@@ -27,10 +27,10 @@ namespace ProcSense.Core.Flow
             int penalties = report.Items.Where(i => i.Status == "penalty").Sum(i => Math.Abs(i.Points));
             int hints = s.Hints.Count;
             int charged = s.Mode == SessionMode.Assessment ? hints : 0;                      // the examination charges for hints; practice does not
-            ResultGrade? grade = correctPathCredits.HasValue ? ResultGrade.From(report, correctPathCredits.Value, charged, table, s.Mode) : null;
-
             var completed = s.GraphHistory.Where(e => e.Kind == "goal_complete").Select(e => e.Id).ToList();
             var missed = s.GraphHistory.Where(e => e.Kind == "goal_missed").Select(e => e.Id).ToList();
+            double completion = completed.Count + missed.Count == 0 ? 1.0 : completed.Count / (double)(completed.Count + missed.Count);
+            ResultGrade? grade = correctPathCredits.HasValue ? ResultGrade.From(report, correctPathCredits.Value, charged, table, s.Mode, completion) : null;
 
             var times = new List<StageTime>();
             var started = new Dictionary<string, long>(StringComparer.Ordinal);
