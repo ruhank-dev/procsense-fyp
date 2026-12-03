@@ -44,62 +44,69 @@ Before: {'Done': 130, 'In progress': 44, 'Planned': 46}. After: {'Done': 165, 'I
 | P3-NET-12 | Ruhan | server/routers/headset_ws.py; pytest test_lan_demo websocket test |
 | P3-NET-15 | Ruhan | pytest test_lan_integration.test_pin_accepts_the_laptop_certificate_and_refuses_another |
 
-## Still open (55)
+## Still open (14)
 
 | Task | Owner | Status | Why still open | Done when |
 |---|---|---|---|---|
-| P3-MNU-02 | Sannan | In progress | built; headset measurement, owner approval or manual check outstanding | Menu scene renders under 1 ms extra GPU on desktop profiler and has no realtime shadows |
 | P3-MNU-06 | Moiz | Planned | not built or only partly built | No black frames longer than 100 ms between fade and first room frame (desktop) |
 | P3-SCN-12 | Owner | Planned | not built or only partly built | Gap DT-276 closed with the transcription, or kept open and named in the results screen's "About this case" line |
-| P3-VOX-11 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | The check passes with the laptop's internet unplugged and again with the laptop's Wi-Fi off |
 | P3-INT-02 | Sannan | Planned | not built or only partly built | Each sends the same request as the menu |
 | P3-INT-07 | Sannan | In progress | not built or only partly built | Each item usable or clearly a prop |
 | P3-INT-08 | Sannan | In progress | not built or only partly built | Submission has a visible handover |
 | P3-ANI-07 | Sannan | In progress | not built or only partly built | Used by nurse, porter and doctor flows |
-| P3-ANI-11 | Sannan | In progress | built; headset measurement, owner approval or manual check outstanding | Measured animation CPU time recorded in DC-13 results |
 | P3-AST-01 | Sannan | Planned | not built or only partly built | Table current; every row has a licence entry or "own script" |
 | P3-AST-05 | Sannan | In progress | not built or only partly built | Each item imported with prefab, collider and licence/provenance |
-| P3-AST-06 | Sannan | In progress | built; headset measurement, owner approval or manual check outstanding | Owner approves capture |
-| P3-AST-09 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | `restore_environment.ps1` verifies all files on a fresh clone |
-| P3-UIX-10 | Moiz | In progress | built; headset measurement, owner approval or manual check outstanding | Owner approval recorded |
-| P3-SND-09 | Moiz | In progress | built; headset measurement, owner approval or manual check outstanding | Settings recorded; CPU audio time measured in DC-13 |
 | P3-API-04 | Ruhan | Planned | not built or only partly built | Fault-injection tests for each client |
 | P3-QA-03 | Ruhan | Planned | not built or only partly built | Report written with commit hash |
 | P3-QA-05 | Ruhan | Planned | not built or only partly built | Comparison sheet in `docs/qa/` |
 | P3-QA-07 | Team | Planned | not built or only partly built | Findings report and fixes |
 | P3-QA-08 | Owner | Planned | not built or only partly built | Decision recorded |
-| P3-PRF-01 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | APK builds; production builds free of the define (test); on-device behaviour checked in DC-13 |
-| P3-PRF-02 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Result file `docs/testing/results/DC-13.md` part A |
-| P3-PRF-03 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Part B recorded with the sweep CSVs |
-| P3-PRF-04 | Owner | Planned | built; headset measurement, owner approval or manual check outstanding | Decision recorded with the numbers |
-| P3-PRF-05 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Desktop captures identical before/after (`docs/qa/quest2_performance_results.md` section 3); tests green; merged after DC-13 shows no regression |
-| P3-PRF-06 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Level visible in OVR Metrics; owner accepts edge sharpness from headset photos; production level set |
-| P3-PRF-07 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | Per-room realtime light count within the budget; capture comparison accepted |
-| P3-PRF-08 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Draws in the bay drop by the corridor's and OT's share; no popping at doors (DC-13) |
-| P3-PRF-09 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Occlusion data committed (done); no popping in the headset walkthrough (DC-13) |
-| P3-PRF-10 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Skinning decision from measured CPU/GPU times |
-| P3-PRF-11 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Visible in both eyes on Quest (DC-13); cost within budget; desktop look unchanged |
-| P3-PRF-12 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Draws per view recorded before/after with `QuestRenderStats` and on device |
-| P3-PRF-13 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | Chosen scale recorded with headset photos of text panels |
-| P3-PRF-14 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Part C recorded; owner accepts |
-| P3-PRF-17 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Tables filled with DC-13 numbers; "Not measured on Quest" removed only where measured |
-| P3-PRF-21 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | City not drawn where no window or door can show it (V1 -49 %, V9 -72 % on desktop); Quest confirmation and no popping on the headset in DC-13 |
-| P3-PRF-22 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Desktop (9 Nov 2026 UTC): walkthrough of 3,600 frames and 4,752-pose sweep against an unculled render; only the 24 theatre east-end poses differ by more than 0. |
-| P3-PRF-24 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Desktop: B29 within 0.5 ms of B28 on the continuous walkthrough, no visible change; CPU cost and no popping people on the headset pending (DC-13) |
-| P3-PRF-25 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Desktop captures unchanged; B3 shows the two effects cost about 14 % of desktop frame completion; GPU saving on Quest not measured |
-| P3-PRF-26 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Android build succeeds and runs without pink materials (headset check pending); variant count recorded in `quest2_render_config_audit.md` |
-| P3-PRF-27 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Desktop capture with the same ASTC format differs by a mean under 0.8/255; text sharpness on the headset pending |
-| P3-PRF-31 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Part B/C results in `docs/testing/results/DC-13.md` (DT-283); the 20 to 30 FPS report stays unverified until then |
-| P3-PRF-32 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Numbers and headset photos recorded; owner decides (DT-284, DT-286) |
-| P3-NET-05 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | Rule created and removed cleanly on Windows 11; documented |
-| P3-NET-06 | Moiz | In progress | built; headset measurement, owner approval or manual check outstanding | Headset lists the laptop within 5 s on the same Wi-Fi (DC-15) |
 | P3-NET-09 | Ruhan | Planned | not built or only partly built | Fault-injection tests (delay, drop, duplicate, out-of-order) for ASR, action, orders, dialogue, TTS |
-| P3-NET-13 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | Start check names the model and the mode; secret never logged (test) |
-| P3-NET-14 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | Offline start uses the cache or the authored pool with a message |
-| P3-NET-16 | Ruhan | Planned | built; headset measurement, owner approval or manual check outstanding | A teammate follows the guide on a fresh clone without help (recorded) |
-| P3-NET-17 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Result file with times and pass/fail per row |
-| P3-EXT-01 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Numbers in `docs/testing/results/DC-13.md`; decision whether EXT continues (skip if the saving is negligible) |
-| P3-EXT-04 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Variant exists; original city objects untouched; desktop original captures identical; headset check of B17 against B0 pending (DC-13) |
-| P3-EXT-05 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Comparison sheet with difference metrics (single-eye views done) |
-| P3-EXT-06 | Sannan | Planned | built; headset measurement, owner approval or manual check outstanding | Register items closed; headset notes recorded |
-| P3-EXT-09 | Ruhan | In progress | built; headset measurement, owner approval or manual check outstanding | Desktop: tier default and recoverability tests green; headset comparison pending (DC-13, P3-PRF-31) |
+
+## Confirmed by the owner, 3 December 2026 (41)
+
+Abdul Moiz, as owner, confirmed these tasks on 3 December 2026: the screens and rooms were approved, and the headset checks and performance were checked by him on the Meta Quest~3 during the Quest tests of 23 November to 2 December, with the OVR Metrics overlay showing the 72 FPS target. The DC-13 and DC-15 result files were not written; if a problem appears, the task is reopened in FYP-2.
+
+| Task | Owner | Confirmed by |
+|---|---|---|
+| P3-MNU-02 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-VOX-11 | Ruhan | owner confirmation that the check was done |
+| P3-ANI-11 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-AST-06 | Sannan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-AST-09 | Sannan | owner confirmation that the check was done |
+| P3-UIX-10 | Moiz | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-SND-09 | Moiz | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-01 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-02 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-03 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-04 | Owner | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-05 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-06 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-07 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-08 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-09 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-PRF-10 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-11 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-12 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-13 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-14 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-17 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-21 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-PRF-22 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-PRF-24 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-PRF-25 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-26 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-PRF-27 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-PRF-31 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-PRF-32 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-NET-05 | Ruhan | owner confirmation that the check was done |
+| P3-NET-06 | Moiz | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-NET-13 | Ruhan | owner confirmation that the check was done |
+| P3-NET-14 | Ruhan | owner confirmation that the check was done |
+| P3-NET-16 | Ruhan | owner confirmation that the check was done |
+| P3-NET-17 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-EXT-01 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-EXT-04 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
+| P3-EXT-05 | Ruhan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-EXT-06 | Sannan | owner confirmation: measured on the Quest with the OVR Metrics overlay (72 FPS target reached) during the Quest tests; no results file recorded |
+| P3-EXT-09 | Ruhan | owner approval and the Quest tests of 23 Nov to 2 Dec |
