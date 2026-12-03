@@ -22,7 +22,7 @@ namespace ProcSense.Core.Tests
             foreach (var n in new[] { "pause_and_time_skip", "skeleton1_bloods_first", "skeleton1_closed_question", "skeleton1_correct", "wristband_mismatch_resolved", "wristband_missing_allergy", "wristband_missing_applied" })
                 Assert.Contains(n, names);
             Assert.Equal(142 + 4 * TestCase.CombinationIds.Count + 32 + 4 * 19, names.Length);   // +76: the four paths of the 19 scenario cards SC-1 to SC-20 that had no correct run (tools/golden/sc_paths.py; SC-4 is a draft)
-                                          // the 7 above and four paths (correct, novice, dangerous, edge) for each of the 17 P0 cases (p0-evaluation-performance-s02), VAR-S1-A in assessment mode (s04), and the variant paths B2 and C2 (DT-093, DT-193) plus all four paths of each of the 16 P1 cases (p1-case-library-extended-s03, s04) (+32: submit_patient goldens of the 16 P0 cases, P3-EXM-05)
+                                                                                                 // the 7 above and four paths (correct, novice, dangerous, edge) for each of the 17 P0 cases (p0-evaluation-performance-s02), VAR-S1-A in assessment mode (s04), and the variant paths B2 and C2 (DT-093, DT-193) plus all four paths of each of the 16 P1 cases (p1-case-library-extended-s03, s04) (+32: submit_patient goldens of the 16 P0 cases, P3-EXM-05)
         }
 
         [Fact]

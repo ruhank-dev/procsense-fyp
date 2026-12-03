@@ -63,6 +63,7 @@ _Last reviewed 12 October 2026 (UTC). Hand-written; `tools/plans/check_planning_
 | [previous_prompt.md](previous_prompt.md) | Owner prompt history | What was asked, when |
 | [agent_context/](agent_context/shared.md) | Shared agent context and agent registry | Short state, rules and the dynamic agent policy for parallel work |
 | [FINAL_QUEST_P3_VERIFICATION.md](FINAL_QUEST_P3_VERIFICATION.md) | Final Quest and P3 verification report | Audit findings, fixes, evidence level, remaining headset tests |
+| [ISSUES-for-Sannan-2dec.md](ISSUES-for-Sannan-2dec.md) | Open issues after the Quest test of 2 Dec 2026 (voice, monitor values, others), handed to Sannan | What is still broken on the headset and the evidence for each issue |
 | [audit/](audit/graphics_matrix.md) | Quest graphics and P3 verification matrices | Evidence per requirement (feeds FINAL_QUEST_P3_VERIFICATION.md); P3 matrix refreshed 15 Nov (P3-QA-01) |
 | [plans/p3/interaction-matrix.md](plans/p3/interaction-matrix.md) | Interaction coverage matrix per verb (generated, P3-INT-01) | `tools/plans/interaction_matrix.py --check`; catalogue `content/ui/interactions.json` (P3-CTX-01) |
 | [team/](team/) | Ready-to-send messages for teammates | Nothing (convenience copies) |

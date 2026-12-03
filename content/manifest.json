@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "8a7f447e6530cb07d765ab77a4963c5f150563e5ac8f29c9e6dbf56eeb7a28f2",
+ "content_hash": "3d7fd46837b2bd5e1aefbd715510f4712b40287c0ed6a004363e1f65135c11a5",
  "files": 769,
- "bytes": 19205515,
+ "bytes": 19205547,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -2735,8 +2735,8 @@
    "sha256": "cd3fc29755ae67151159cc827f7f351b460099aefda1e70135f34779c40ffe89"
   },
   "schema/session_log.schema.json": {
-   "bytes": 5104,
-   "sha256": "5f113b988ed1b0360d6b00a189c0d9d7bc49efd9bb5f2e43d260ede1a5d6d25f"
+   "bytes": 5136,
+   "sha256": "852192f7b03b38b289547a10b28dd45463de27dfc11b663dbe4fcf1893609a02"
   },
   "schema/workflow.schema.json": {
    "bytes": 6329,

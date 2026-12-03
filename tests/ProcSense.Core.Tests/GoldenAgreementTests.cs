@@ -46,7 +46,7 @@ namespace ProcSense.Core.Tests
         public void Every_golden_log_is_found()
         {
             Assert.Equal(298, Names().Length);   // 222 + the four paths of the 19 scenario cards SC-1 to SC-20 (tools/golden/sc_paths.py)
-                                                   // the same set GoldenRunTests counts; a new golden is covered here without a change
+                                                 // the same set GoldenRunTests counts; a new golden is covered here without a change
         }
 
         [Fact]
