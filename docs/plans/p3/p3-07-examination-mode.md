@@ -41,7 +41,7 @@ Engine hint request with deterministic hint selection and a scored cost; hint co
 | P3-EXM-06 | Abandon path: pause menu Return/Quit during an examination submits with `abandoned = true` after its confirmation | Moiz | P3-EXM-05, P3-MNU-08 | Abandoned session uploads and shows "not completed" | Done |
 | P3-EXM-07 | Examination presentation audit: every view checked for practice-only content (board, goal text, nurse prompts, auto hint, "next step", greyed-action reasons that reveal the order); a PlayMode test fails on any leak | Moiz | P3-TRN-03, P3-CTX-04 | Leak test green | Done |
 | P3-EXM-08 | Timing: record stage durations and total time in the result summary (no time pressure added) | Ruhan | P3-EXM-05 | Times appear in `ResultSummary` | Done |
-| P3-EXM-09 | Tests: hint determinism, cost and limit (identical through voice and glass), submit and abandon goldens, leak test, gateway duplicate protection on submit | Ruhan | P3-EXM-01, P3-EXM-05, P3-EXM-07 | Green in CI | In progress |
+| P3-EXM-09 | Tests: hint determinism, cost and limit (identical through voice and glass), submit and abandon goldens, leak test, gateway duplicate protection on submit | Ruhan | P3-EXM-01, P3-EXM-05, P3-EXM-07 | Green in CI | Done |
 
 ## 7. Dependencies and execution order
 
