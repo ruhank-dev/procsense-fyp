@@ -1,5 +1,5 @@
 """The Quest config verifier (tools/unity/verify_quest_config.py): the real project passes with no FAIL, and a regressed setting
-(MSAA 4, XR performance settings off, Quest 1 re-enabled) turns its item into FAIL."""
+(MSAA 4, XR performance settings switched on, Quest 1 re-enabled) turns its item into FAIL."""
 import importlib.util
 import unittest
 from pathlib import Path
@@ -43,16 +43,17 @@ class VerifyQuestConfigTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertEqual("FAIL", items["MSAA 1 (Android URP; Medium quality AA 0)"])
 
-    def test_performance_settings_off_fails(self):
+    def test_performance_settings_switched_on_is_flagged(self):
+        # owner decision 3 Dec 2026: the feature stays off for FYP-1; switching it on without updating the verifier is caught
         p = "unity/Assets/XR/Settings/OpenXR Package Settings.asset"
         mod = load()
         text = mod.read(p)
         i = text.index("m_Name: XrPerformanceSettingsFeature Android")
-        j = text.index("m_enabled: 1", i)
-        segment = text[i:j + len("m_enabled: 1")]
-        code, items = self.run_with({p: (segment, segment.replace("m_enabled: 1", "m_enabled: 0"))})
+        j = text.index("m_enabled: 0", i)
+        segment = text[i:j + len("m_enabled: 0")]
+        code, items = self.run_with({p: (segment, segment[:-1] + "1")})
         self.assertEqual(1, code)
-        self.assertEqual("FAIL", items["XR performance settings (SustainedHigh hint)"])
+        self.assertEqual("FAIL", items["XR performance settings feature off on Android (owner decision 3 Dec 2026; 72 FPS reached without it)"])
 
     def test_ffr_high_fails(self):
         p = "unity/Assets/Scripts/Views/QuestPerformanceProfile.cs"

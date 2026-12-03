@@ -48,7 +48,7 @@ Verbs: 72; named in the engine source: 72; with a catalogue entry: 72; with a ph
 | murphy_test | yes | 1 | patient | - | - | - |
 | offer_chaperone | yes | 1 | patient | - | - | - |
 | open_notes | yes | 1 | patient, records | - | - | 3 |
-| order_investigation | yes | 1 | doctor | - | - | - |
+| order_investigation | yes | 2 | doctor | - | - | - |
 | perform_bedside_test | yes | 1 | monitor | - | - | - |
 | postpone | yes | 1 | doctor | - | - | - |
 | prepare | yes | 8 | nurse | - | - | - |

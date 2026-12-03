@@ -315,7 +315,7 @@ def main(argv: list[str]) -> int:
         ("P3 plan checker tests (missing section, wrong code, unknown dependency, cycle)", lambda: run(["uv", "run", "--project", "tools", "tools/ci/test_p3_plans.py"])),
         ("Quest sweep converter tests (delta against B0 of the same view, n/a kept, wrong file refused, only the measured block replaced)", lambda: run(["uv", "run", "--project", "tools", "tools/ci/test_perf_sweep.py"])),
         ("Quest config: approved Quest 2 render optimisations still set in the project files (source level)", lambda: run(["uv", "run", "--project", "tools", "tools/unity/verify_quest_config.py"])),
-        ("Quest config verifier tests (project passes, MSAA 4 / performance settings off / Quest 1 on fail)", lambda: run(["uv", "run", "--project", "tools", "tools/ci/test_verify_quest_config.py"])),
+        ("Quest config verifier tests (project passes, MSAA 4 / performance settings on / Quest 1 on fail)", lambda: run(["uv", "run", "--project", "tools", "tools/ci/test_verify_quest_config.py"])),
         ("Ruhan and Moiz step inventory is current and has no unfinished implementation", lambda: run(["uv", "run", "--project", "tools", "tools/plans/ruhan_moiz_inventory.py", "--check"])),
         ("register triage page is current", lambda: run(["uv", "run", "--project", "tools", "tools/plans/register_triage.py", "--check"])),
         ("engineering audit page is current and names a reason for every open engineering row", lambda: run(["uv", "run", "--project", "tools", "tools/plans/engineering_audit.py", "--check"])),

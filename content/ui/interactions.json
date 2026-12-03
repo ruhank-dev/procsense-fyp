@@ -141,6 +141,7 @@
      "entries": [
       "assess.decide_ready",
       "orders.order_investigation",
+      "orders.order_investigation.order_a_scan_with_transport",
       "orders.request_medication",
       "handover.declare_outcome",
       "handover.escalate",
@@ -1027,6 +1028,20 @@
    "verb": "order_investigation",
    "params": {},
    "label": "Order a test",
+   "icon": "flask",
+   "confirm": false,
+   "has_form": true,
+   "voice": {
+    "spoken": false,
+    "examples": []
+   }
+  },
+  {
+   "id": "orders.order_investigation.order_a_scan_with_transport",
+   "tab": "orders",
+   "verb": "order_investigation",
+   "params": {},
+   "label": "Order a scan (with transport)",
    "icon": "flask",
    "confirm": false,
    "has_form": true,

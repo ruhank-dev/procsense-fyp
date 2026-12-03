@@ -127,7 +127,10 @@ def main() -> int:
           f"feature {val(fov, 'm_enabled')}, subsampled {val(fov, 'enableSubsampledLayout')}, level {fov_level.group(1) if fov_level else '?'}", P_OPENXR, "enableSubsampledLayout", "FoveatedRenderingFeature Android")
     perf = block(openxr, "XrPerformanceSettingsFeature Android")
     runtime = read(P_RUNTIME)
-    check("XR performance settings (SustainedHigh hint)", val(perf, "m_enabled") == "1" and "PerformanceLevelHint.SustainedHigh" in runtime and "RuntimeInitializeOnLoadMethod" in runtime,
+    # Owner decision, 3 Dec 2026: the OpenXR XR Performance Settings feature stays off on Android for the FYP-1 evaluation. It has never been on
+    # in the project, and the owner confirmed the 72 FPS target on the Quest 3 (OVR Metrics overlay) with it off. Turning it on (with the
+    # SustainedHigh hint that QuestRuntimeSettings already sends) is an FYP-2 change that needs a headset check; this row then changes with it.
+    check("XR performance settings feature off on Android (owner decision 3 Dec 2026; 72 FPS reached without it)", val(perf, "m_enabled") == "0",
           f"XrPerformanceSettingsFeature Android m_enabled {val(perf, 'm_enabled')}, QuestRuntimeSettings hint {'SustainedHigh' if 'SustainedHigh' in runtime else '?'}", P_OPENXR, "m_enabled", "XrPerformanceSettingsFeature Android")
     sw, adr = block(openxr, "SpaceWarpFeature Android"), block(openxr, "AutomaticDynamicResolutionFeature Android")
     check("AppSW and OpenXR auto dynamic resolution off (documented)", val(sw, "m_enabled") == "0" and val(adr, "m_enabled") == "0", f"SpaceWarp {val(sw, 'm_enabled')}, AutomaticDynamicResolution {val(adr, 'm_enabled')}")

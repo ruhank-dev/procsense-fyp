@@ -12,6 +12,7 @@ The validator (validate_interactions.py) requires every tablet entry to belong t
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -79,9 +80,14 @@ def build() -> str:
     entries = []
     for tab in tablet["tabs"]:
         for e in tab["entries"]:
+            eid = entry_id(tab["id"], e)
+            # Two stand-screen forms can share a verb and have no fixed params ("Order a test" and "Order a scan (with transport)",
+            # 29 Nov 2026). Ids must stay unique, so a later form gets a suffix from its label; the first keeps the plain id.
+            if any(x["id"] == eid for x in entries):
+                eid += "." + re.sub(r"[^a-z0-9]+", "_", e["label"].lower()).strip("_")
             label = e["label"]
             low = label[0].lower() + label[1:]
-            entries.append({"id": entry_id(tab["id"], e), "tab": tab["id"], "verb": e["verb"], "params": e["params"], "label": label, "icon": icon(e["verb"]),
+            entries.append({"id": eid, "tab": tab["id"], "verb": e["verb"], "params": e["params"], "label": label, "icon": icon(e["verb"]),
                             "confirm": e["verb"] in CONFIRM, "has_form": "fields" in e,
                             "voice": {"spoken": e["verb"] in spoken, "examples": [label, f"Please {low}"] if e["verb"] in spoken else []}})
     entities = []
