@@ -52,7 +52,8 @@ def test() -> int:
     for platform in ("EditMode", "PlayMode"):
         result = OUT / f"{platform}.xml"
         result.unlink(missing_ok=True)                                             # a stale result file from an earlier run must never be read as this run's outcome
-        code = run(["-runTests", "-testPlatform", platform, "-testResults", str(result)], OUT / f"{platform}.log")
+        gfx = ["-force-d3d11"] if os.name == "nt" else []                          # D3D12 lost the GPU in PlayMode renders on a hybrid AMD/NVIDIA laptop (7 Dec 2026); D3D11 runs them
+        code = run(["-runTests", "-testPlatform", platform, "-testResults", str(result), *gfx], OUT / f"{platform}.log")
         if not result.exists():
             print(f"{platform}: no result file, see {OUT / (platform + '.log')}")
             failed += 1

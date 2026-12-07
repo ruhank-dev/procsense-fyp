@@ -1,0 +1,50 @@
+[
+ {
+  "name": "ex01_skyline_north.png",
+  "mean_abs_diff": 5.396,
+  "pct_pixels_over_24": 0.706,
+  "psnr_db": 29.77
+ },
+ {
+  "name": "ex02_nearby_towers.png",
+  "mean_abs_diff": 3.748,
+  "pct_pixels_over_24": 0.339,
+  "psnr_db": 33.61
+ },
+ {
+  "name": "ex03_streets_down.png",
+  "mean_abs_diff": 1.951,
+  "pct_pixels_over_24": 0.172,
+  "psnr_db": 37.57
+ },
+ {
+  "name": "ex04_streets_left.png",
+  "mean_abs_diff": 2.238,
+  "pct_pixels_over_24": 0.04,
+  "psnr_db": 37.99
+ },
+ {
+  "name": "ex05_street_close.png",
+  "mean_abs_diff": 1.796,
+  "pct_pixels_over_24": 0.213,
+  "psnr_db": 37.25
+ },
+ {
+  "name": "ex06_sky_clouds.png",
+  "mean_abs_diff": 4.469,
+  "pct_pixels_over_24": 1.204,
+  "psnr_db": 29.81
+ },
+ {
+  "name": "ex07_south_view.png",
+  "mean_abs_diff": 4.115,
+  "pct_pixels_over_24": 0.227,
+  "psnr_db": 33.75
+ },
+ {
+  "name": "ex08_street_far.png",
+  "mean_abs_diff": 1.959,
+  "pct_pixels_over_24": 0.249,
+  "psnr_db": 36.94
+ }
+]

@@ -28,8 +28,8 @@
    "states": ["DETACHED", "WRAPPED"],
    "initial": "DETACHED",
    "transitions": [
-    {"from": "DETACHED", "to": "WRAPPED", "trigger": "socket", "socket": "arm", "verb": "attach_sensor", "target": "patient", "params": {"sensor": "nibp"}, "label": "Attach BP cuff"},
-    {"from": "WRAPPED", "to": "DETACHED", "trigger": "grab", "verb": "detach_sensor", "target": "patient", "params": {"sensor": "nibp"}, "label": "Remove BP cuff"}
+    {"from": "DETACHED", "to": "WRAPPED", "trigger": "socket", "socket": "arm", "verb": "attach_sensor", "target": "patient", "params": {"sensor": "nibp_cuff"}, "label": "Attach BP cuff"},
+    {"from": "WRAPPED", "to": "DETACHED", "trigger": "grab", "verb": "detach_sensor", "target": "patient", "params": {"sensor": "nibp_cuff"}, "label": "Remove BP cuff"}
    ],
    "panel": [
     {"id": "start_cycle", "label": "Start BP cycle", "verb": "measure_nibp", "target": "patient", "only_in": ["WRAPPED"]}

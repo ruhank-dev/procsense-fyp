@@ -88,7 +88,7 @@ def session_file_contract() -> tuple[bool, str]:
 def gate_refuses() -> tuple[bool, str]:
     """The review-status gate: assessment on a training-only case and practice on a DRAFT case must be refused (exit 1, STATUS_TOO_LOW)."""
     with tempfile.TemporaryDirectory() as tmp:
-        for case, mode in (("VAR-S1-A", "assessment"),):
+        for case, mode in (("VAR-S1-B", "assessment"),):   # VAR-S1-A is approved for assessment since owner decision D1 (7 Nov 2026); no case is training-only now, so a DRAFT case stands in
             p = subprocess.run(CLI + ["run", "--case", case, "--seed", "42", "--mode", mode, "--actions", "tests/golden/skeleton1_correct.actions.json", "--out", str(Path(tmp) / "x.json")],
                                cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
             out = (p.stdout or "") + (p.stderr or "")
@@ -139,7 +139,7 @@ def main(argv: list[str]) -> int:
         ("voice catalogue up to date (every line has a source; gaps and drafts listed)", lambda: run(["uv", "run", "--project", "tools", "tools/voice/catalogue.py", "--check"])),
         ("voice renderer tests (respelling, change hash, pitch filter, roles, plan, unique line ids)", lambda: run(["uv", "run", "--project", "tools", "tools/ci/test_voice_render.py"])),
         ("voice catalogue tests (sources, the nurse covers every wristband step, a missing line is reported)", lambda: run(["uv", "run", "--project", "tools", "tools/ci/test_voice_catalogue.py"])),
-            ("review-status gate refuses an under-approved case (assessment on a training-only case)", gate_refuses),
+            ("review-status gate refuses an under-approved case (assessment on a DRAFT case)", gate_refuses),
             ("replay round trip", replay_round_trip),
             ("a session file the engine just wrote is read by the server (the engine and server contract)", session_file_contract),
             ("verify command: a session the engine wrote verifies (header version 2); an edited one is refused", verify_session),

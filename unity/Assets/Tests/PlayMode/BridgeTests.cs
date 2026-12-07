@@ -246,6 +246,29 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [Test]
+        public void The_monitor_shows_measuring_then_real_numbers_for_every_vital_after_time_passes()
+        {
+            var monitor = Make<EquipmentSurfaceView>("bedside monitor");
+            var text = Make<TMPro.TextMeshPro>("bedside monitor text");
+            monitor.Configure(EquipmentSurfaceView.Surface.Monitor, text);
+            Assert.IsTrue(_host.Apply(Vr("attach_sensor", ("sensor", "spo2"))).Accepted);
+            Assert.IsTrue(_host.Apply(Vr("attach_sensor", ("sensor", "nibp_cuff"))).Accepted);
+            monitor.RenderNow();
+            Assert.That(monitor.DisplayText, Does.Contain("cuff on - press Measure BP"));
+            Assert.IsTrue(_host.Apply(Vr("measure_nibp")).Accepted);
+            monitor.RenderNow();
+            Assert.That(monitor.DisplayText, Does.Contain("measuring..."));
+            _host.Tick(120);                                     // longer than any cuff cycle
+            monitor.RenderNow();
+            Assert.That(monitor.DisplayText, Does.Match(@"BP\s+\d+/\d+ mmHg"), monitor.DisplayText);
+            Assert.That(monitor.DisplayText, Does.Match(@"SpO2\s+\d+%"), monitor.DisplayText);
+            Assert.That(monitor.DisplayText, Does.Match(@"PULSE\s+\d+ bpm"), monitor.DisplayText);
+            Assert.IsTrue(_host.Apply(Vr("measure_temperature")).Accepted);
+            monitor.RenderNow();
+            Assert.That(monitor.DisplayText, Does.Match(@"TEMP\s+\d+(\.\d)? C"), monitor.DisplayText);
+        }
+
+        [Test]
         public void An_emitter_sends_exactly_one_action_per_press()
         {
             var button = Make<Image>("button");

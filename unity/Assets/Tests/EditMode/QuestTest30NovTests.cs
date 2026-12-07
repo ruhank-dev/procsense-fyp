@@ -81,6 +81,7 @@ namespace ProcSense.Tests.EditMode
         {
             // the trainee points over the patient at the monitor behind her (the click-through run of 30 Nov opened the patient). Since 1 Dec the boxes fit the body (Interactable.Hitboxes)
             // and the first box the ray touches is picked, so a ray that clears her body reaches the monitor.
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);   // the wall check ray-casts the physics world: a room left open by an earlier test must not be in it
             var patient = GameObject.CreatePrimitive(PrimitiveType.Cube); patient.transform.position = new Vector3(0, 1, 2); patient.transform.localScale = new Vector3(2f, 1f, 2f);
             var monitor = GameObject.CreatePrimitive(PrimitiveType.Cube); monitor.transform.position = new Vector3(.8f, 1.65f, 3.4f); monitor.transform.localScale = Vector3.one * .3f;
             var nurse = GameObject.CreatePrimitive(PrimitiveType.Cube); nurse.transform.position = new Vector3(0, 1, 6);

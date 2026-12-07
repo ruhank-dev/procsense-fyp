@@ -126,6 +126,7 @@ namespace ProcSense.VR.Voice
             var turns = Talk != null ? Talk.Turns : new List<ContextTurn>();
             SpokenActionResult result = null;
             yield return Interpreter(Auth(), text, Tablet.EnabledActionIds(), turns, r => result = r);
+            if (result.Reason == ProcSense.VR.Auth.HttpResult.SupersededReason) yield break;   // a newer utterance is being interpreted: nothing is said or started for this one (P3-API-04)
             Status = "Heard: " + text;
             result.ActionIds = SpokenExamRules.StartableIds(result.ActionIds);          // a critical physical action is never started by speech, whatever was proposed
             string failed = result.FromService ? null : VoiceFeedback.CodeForReason(result.Reason);

@@ -38,6 +38,14 @@ namespace ProcSense.Tests.EditMode
         private static void Run(IEnumerator routine) { while (routine.MoveNext()) if (routine.Current is IEnumerator inner) Run(inner); }
 
         [Test]
+        public void A_superseded_answer_is_reported_as_superseded_not_as_no_network_so_clients_drop_it_silently()
+        {
+            Assert.AreEqual(HttpResult.SupersededReason, new HttpResult(HttpResult.SupersededStatus, "superseded", true).FailureReason);
+            Assert.AreEqual("NO_NETWORK", new HttpResult(0, "", true).FailureReason);
+            Assert.AreEqual("HTTP_503", new HttpResult(503, "").FailureReason);
+        }
+
+        [Test]
         public void Routes_are_classified_and_get_their_time_budget_but_never_more_than_the_caller_allows()
         {
             Assert.AreEqual(RequestKind.Health, RequestBudgets.Classify("http://192.168.1.20:8000/health"));

@@ -42,7 +42,7 @@ namespace ProcSense.VR.Voice
             if (auth == null || !auth.IsSignedIn || wav == null || wav.Length == 0) { done(new AsrResult { Unavailable = true, Error = "NOT_SIGNED_IN" }); yield break; }
             HttpResult answer = default;
             yield return auth.AuthorizedBytes("POST", Route + auth.OrganisationId + "/transcribe", wav, "audio/wav", r => answer = r);
-            done(answer.Ok ? Parse(answer.Body) : new AsrResult { Unavailable = true, Error = answer.NetworkError ? "NO_NETWORK" : "HTTP_" + answer.Status });
+            done(answer.Ok ? Parse(answer.Body) : new AsrResult { Unavailable = !answer.Superseded, Error = answer.FailureReason });
         }
     }
 }

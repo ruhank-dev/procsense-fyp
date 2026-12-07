@@ -11,8 +11,8 @@
    "bytes": 46966543
   },
   "project_owned": {
-   "files": 2893,
-   "bytes": 191066023
+   "files": 2972,
+   "bytes": 191508552
   },
   "quaternius_ual": {
    "files": 6,
@@ -32,7 +32,7 @@
   },
   "unity_packages": {
    "files": 533,
-   "bytes": 21603363
+   "bytes": 21605126
   },
   "baked_lighting": {
    "files": 24,
@@ -7527,6 +7527,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Editor/BedsideExtrasSetup.cs",
+   "sha256": "2bd7220b083df4df768a5222536b220a99d059d6e218c8b2fef4a97b38d95193",
+   "size": 4198,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/BedsideExtrasSetup.cs.meta",
+   "sha256": "55b96c428f096824490982611629692353f08eb11477d3d0280133b56fdb5364",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Editor/Build.meta",
    "sha256": "8007bd0e2484d0650d1fe0da817130c163fb8d573cd2ac0a4c131c51f8af4c82",
    "size": 172,
@@ -7569,9 +7583,23 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Editor/Characters/AssetBudgetReport.cs",
+   "sha256": "50d7c1a51b982036b161846d121bbd63284f7431c1332fe5fb91178609dc2bb4",
+   "size": 4804,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Characters/AssetBudgetReport.cs.meta",
+   "sha256": "1733edaaf65dca64bcfc18067a002b4fd85a4e9c0ecfbaa34463a3f439c39910",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Editor/Characters/BayDoctor.cs",
-   "sha256": "41d2a63a2daf75e161f02275fe881f377cfd2604631c3073ae1aa5e511372451",
-   "size": 5082,
+   "sha256": "e08d75bfbdcfa874d41fb01d2d68735ca85c6a9c245485c313c2c99e4342d52a",
+   "size": 6040,
    "group": "project_owned",
    "lfs": false
   },
@@ -8010,6 +8038,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Editor/Environment/BedAndSharpsSetup.cs",
+   "sha256": "10974f42d05d170f12dfaa3549858575e890f944ec75409001f6c95b48829387",
+   "size": 3758,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Environment/BedAndSharpsSetup.cs.meta",
+   "sha256": "bf6a02309c741cc0ccaf0f6045d830478d12c94161de998edb0587cf4f935d87",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Editor/Environment/CityExterior.cs",
    "sha256": "de4fb256ad0a57cdc4b5543d3129b3f3344b7543515e44db86a46f0b9e1cdc8b",
    "size": 23555,
@@ -8047,6 +8089,20 @@
   {
    "path": "unity/Assets/Editor/Environment/ClinicalPanelSetup.cs.meta",
    "sha256": "cf81667554aa8caeb8bd8d951045a265154d03719420c348d5ecf7afa353e65d",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Environment/ComfortVignetteSetup.cs",
+   "sha256": "a73dba5a6fd9d4841120182b8491fe1ca85b01e1e3a19f6d31e641d48526b536",
+   "size": 2925,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Environment/ComfortVignetteSetup.cs.meta",
+   "sha256": "f03d24d78210ef6d19e17c6a3975ca1cfbd3927e3f59129e4fe05cf35132f9f8",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -8710,6 +8766,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Editor/Environment/PlacementGuideSetup.cs",
+   "sha256": "047f66507f3684bbe5e0dfd2bf034d0798a7ac1ae8f1a9783ef01402853c0290",
+   "size": 1543,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Environment/PlacementGuideSetup.cs.meta",
+   "sha256": "a9eca45fa47e4880824c4bd3f502dd82f5b1a56db40c4b5bcd53f9aacbb868ab",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Editor/Environment/PolyHavenProps.cs",
    "sha256": "71f526ca85b9c7f06a253c653e050c4195ad44aacef2afa1099cb35bf2f7e6f7",
    "size": 7243,
@@ -8984,8 +9054,8 @@
   },
   {
    "path": "unity/Assets/Editor/Login/LoginScreenSetup.cs",
-   "sha256": "49569ba2669f74b7b6763e35153a2260266aa70811c1cfef23ceb8fc1c0e0bee",
-   "size": 13991,
+   "sha256": "ab7fec7b1b8951aed338ce8468f898c62a20eca897a27067b044ac412561594b",
+   "size": 14074,
    "group": "project_owned",
    "lfs": false
   },
@@ -9021,6 +9091,69 @@
    "path": "unity/Assets/Editor/ProcSense.Editor.asmdef.meta",
    "sha256": "7a23e41a5ed621532aca67027566e8eaef1e68f22145525377dcc60e225c816d",
    "size": 166,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA.meta",
+   "sha256": "1ab7a432e57566c36516c4fedb287330b26d1f11ec25fced0c4628cafc9c8be6",
+   "size": 172,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/ClickRun.cs",
+   "sha256": "2c2855fc5175c816a57779852ed46fabad9b7f91af2f6121d5146f9e06c30f33",
+   "size": 27914,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/ClickRun.cs.meta",
+   "sha256": "0450389d291273cb5d8723c845841d4301843ae602be70567398554701439fa0",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/GuidedRun.cs",
+   "sha256": "5c1e9528b08c66e50d5388d938f2ba2929317438c75e3f9949246c43840b8b7c",
+   "size": 26559,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/GuidedRun.cs.meta",
+   "sha256": "31adda149775b9e7ba0771879025245a19c28f2c38097c772edb63cebe1f8d90",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/QaPlay.cs",
+   "sha256": "e95e34e0eb74923b30771b62b3ee5b1970331d5460f95c99b28074e4ba405d3c",
+   "size": 967,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/QaPlay.cs.meta",
+   "sha256": "1a57a58cf4fba1db461fd67a4b8f74512832c11d908ae806e7272d4c74e9696d",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/XrPoke.cs",
+   "sha256": "6f3fa946bbd2dea002e5c20af78b0b7969b5a58528f1bed48e134bf13b0dcc92",
+   "size": 12583,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/QA/XrPoke.cs.meta",
+   "sha256": "0036793bacdfb95a92afb881a8fdfd126f3045a7400c40f380f3095a160f213e",
+   "size": 59,
    "group": "project_owned",
    "lfs": false
   },
@@ -9111,6 +9244,20 @@
   {
    "path": "unity/Assets/Editor/Scenes/EditorPlayInput.cs.meta",
    "sha256": "82d5938ddb6c49c6c99263a76d09e261a5e0d58ec65c39ce197c6835f8d249ec",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Scenes/MenuBackdropDressing.cs",
+   "sha256": "6242cf5265fe42163e8be7a621a40031ff2b4a99ed4bd041e187995a377c2ff9",
+   "size": 3513,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Editor/Scenes/MenuBackdropDressing.cs.meta",
+   "sha256": "f7f6c8c3e84e150d01156c511c8e87ea16f1d457e7b0d64205d726d3fcba1601",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -24496,8 +24643,8 @@
   },
   {
    "path": "unity/Assets/Scenes/PatientBay.unity",
-   "sha256": "725c6aecc6f6ff922e514b1ca7063402712f88e9914661759e5e353b81915ef6",
-   "size": 1865068,
+   "sha256": "c656548a8040f0cadda54770ec79edf36d42a107a85b00cf9ba2d1d0838820a9",
+   "size": 1922957,
    "group": "project_owned",
    "lfs": false
   },
@@ -24762,8 +24909,8 @@
   },
   {
    "path": "unity/Assets/Scripts/ActionEmitters/ContactActionEmitter.cs",
-   "sha256": "6666704783695c3d608982da37115d757576790091825d2159173425bfced7a0",
-   "size": 3171,
+   "sha256": "5b3e723a97f775fd4f9aebc62a2426776cf277e2f761c78a1a20122170fe9ed3",
+   "size": 3826,
    "group": "project_owned",
    "lfs": false
   },
@@ -24790,8 +24937,8 @@
   },
   {
    "path": "unity/Assets/Scripts/ActionEmitters/IvKitUse.cs",
-   "sha256": "28e32eaa2dbf72aa74b6211412512da72f459342db9b1a2f8cb8a8170c450586",
-   "size": 5320,
+   "sha256": "0a28b180b1ef3f4c8b156e55a2beeab0adc5d300720ebf7124fa9fb013201cb6",
+   "size": 6502,
    "group": "project_owned",
    "lfs": false
   },
@@ -24818,8 +24965,8 @@
   },
   {
    "path": "unity/Assets/Scripts/ActionEmitters/SensorAttachment.cs",
-   "sha256": "7c2d3bb87fb225a82cbd88eaf7d8986617daf1de98ac319878dbfa3e89418dc7",
-   "size": 14646,
+   "sha256": "c3186f4fffc200e08791940e616a74e4019b393dbe76cbf12cf6e0d54d6d3b37",
+   "size": 15624,
    "group": "project_owned",
    "lfs": false
   },
@@ -24832,8 +24979,8 @@
   },
   {
    "path": "unity/Assets/Scripts/ActionEmitters/SensorPlacementGuide.cs",
-   "sha256": "7dca27f08b0e4bc4de6c640167cfa767b1a5f1e4c0e967333ad25f0efb154c14",
-   "size": 5072,
+   "sha256": "176dcdcea50f7556da2232d7acc1e6452e275c894c53a35ec311ac643e573fc1",
+   "size": 5563,
    "group": "project_owned",
    "lfs": false
   },
@@ -24951,8 +25098,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Audio/SoundPlayer.cs",
-   "sha256": "eed548fd7143001142dc1c7566917b01cae52307049219814c6a7dc5094ce217",
-   "size": 6360,
+   "sha256": "5d4ddb02eb7665c7fa83a53c659ad02c4cd476dd2f239adf94ab3772fb9b74a8",
+   "size": 6699,
    "group": "project_owned",
    "lfs": false
   },
@@ -24965,8 +25112,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Audio/SubtitleView.cs",
-   "sha256": "4ff2ca076194711804f35c84761d8a4d024ac7b1240a20878ec63c8be2c48966",
-   "size": 2604,
+   "sha256": "4c9736d6d686b7f54d8bccd306e315913305f9710a2e2e60bcb1640c78e4d14d",
+   "size": 2692,
    "group": "project_owned",
    "lfs": false
   },
@@ -25070,8 +25217,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Auth/Http.cs",
-   "sha256": "d937bc38261d2680cb4981e267669e6b8a1d50a0bbbeec3ffaf27f657706e47f",
-   "size": 4611,
+   "sha256": "3a71df9181888f26c322552fce116bf6b0091b3d5ec619e6b4517ae983a09ed9",
+   "size": 5005,
    "group": "project_owned",
    "lfs": false
   },
@@ -25126,8 +25273,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Auth/PairingPanel.cs",
-   "sha256": "66e69d996a290ccf7a77839c1073b05befe63869971f8b021c91c6ffe40ad939",
-   "size": 4110,
+   "sha256": "fa25c881c3eed4151d44f90abbda7faba6d77856f47cc819d15fa477dd88e84e",
+   "size": 5695,
    "group": "project_owned",
    "lfs": false
   },
@@ -25203,8 +25350,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Boot/BootLoader.cs",
-   "sha256": "37cc351cc4455adf9d6517801d159c980ed03aa0b86ee12245819b9fc89f95a1",
-   "size": 5134,
+   "sha256": "cbeea72676f5789bfc66b9d716d284444f34387674ba294415c8bfc2025d88e7",
+   "size": 6646,
    "group": "project_owned",
    "lfs": false
   },
@@ -25230,6 +25377,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Boot/LoadingCard.cs",
+   "sha256": "036fc3fad27ddeb8a5b066df38c559d925216a3f0ad2f5012c33bb570071dd67",
+   "size": 5152,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Boot/LoadingCard.cs.meta",
+   "sha256": "a05388eb87a3d03e891c382a9596c7b1938006d40bd4a78cd1974ebb24fbecf9",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Boot/RoomAnchor.cs",
    "sha256": "2d12bd829219b6d37b7a2072427822bdb7677fc6243aca6b4893bed39c57b454",
    "size": 297,
@@ -25245,8 +25406,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Boot/RoomBootstrap.cs",
-   "sha256": "ad515dec40c818af5facd3a673fe1b9394ed0a11fb539f21d9d9ed4071e7858f",
-   "size": 1542,
+   "sha256": "ff494e42760044391976708faca73fcfe6606ee6aa87ba1fcfec8508ba0af3a8",
+   "size": 1665,
    "group": "project_owned",
    "lfs": false
   },
@@ -25287,8 +25448,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Boot/RoomLoader.cs",
-   "sha256": "b38da72600c2da610b384fc49e2bf18d7ef601f48424702b01be59c7a25c8249",
-   "size": 12299,
+   "sha256": "a0f6c57c90b9e49dfe93d20711d1df55041a89fe67e50be0185d4a4b95a271e4",
+   "size": 15803,
    "group": "project_owned",
    "lfs": false
   },
@@ -25301,8 +25462,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Boot/SwingDoor.cs",
-   "sha256": "23dcdb173a899e0a8b47039b3a09fdd3371eebdaae29b8c1a9530d17c2ddb743",
-   "size": 6055,
+   "sha256": "ff91b73e649a0063d1f1376bf1625e363cd7ca76854a6fa17ada98b9ddcff05f",
+   "size": 8256,
    "group": "project_owned",
    "lfs": false
   },
@@ -25335,9 +25496,23 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Bridge/CheckCache.cs",
+   "sha256": "491fab6e74116bcf64c8d8b3d070850464e5792cf67b9075cb0aa5c32bf956c9",
+   "size": 2909,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Bridge/CheckCache.cs.meta",
+   "sha256": "d08a99f6524ab6e13e61ccf8bc47601eabf730e164be5e89cfdf68436512203e",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Bridge/HintTexts.cs",
-   "sha256": "ffa4e769af952df4f638df4cfcf11801f93eff7f139b97ad9489ececbe274300",
-   "size": 5143,
+   "sha256": "875bece5958750b25844e9d7af046e31d8732ed19cf3b6b3f551ca710eac3c0c",
+   "size": 6143,
    "group": "project_owned",
    "lfs": false
   },
@@ -25392,8 +25567,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Bridge/SimFeedback.cs",
-   "sha256": "d21d0ff4ea3bc86905b3d94c5f68b91c81ef784971a5713aa45ae276d97a9224",
-   "size": 7141,
+   "sha256": "1a62c405dcc10b3fcb579eb3b42282e941aa0d8561f63d0752cc1e42edb5d827",
+   "size": 7794,
    "group": "project_owned",
    "lfs": false
   },
@@ -25406,8 +25581,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Bridge/SimulationHost.cs",
-   "sha256": "1638bf12b4438ccc60e37bcb1da5f37008ce615f65af1274c959bafc6b853410",
-   "size": 15548,
+   "sha256": "e8c43c72e16134ac3d9fea2a1720463733da73d486fe8ba4ca0ed37fe66bb4f5",
+   "size": 16450,
    "group": "project_owned",
    "lfs": false
   },
@@ -25567,8 +25742,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Flow/FlowPanel.cs",
-   "sha256": "df6de48ef336fc878d8ce693086ac79e6a21e5fdc8f9227b0e2c8627388904da",
-   "size": 25623,
+   "sha256": "2bf035098425d976ce6b687e43ce5779da6ad655d7e285f4d687104e7377c840",
+   "size": 31511,
    "group": "project_owned",
    "lfs": false
   },
@@ -25609,8 +25784,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Flow/HintPanel.cs",
-   "sha256": "d14610c909f8254b25e365ce2ee62fff3785e431b12a66dfc8ab7584366e3983",
-   "size": 6301,
+   "sha256": "b818c29310e60a541b33dc0f9cb359ffaf292729685585ae3c8e7e8f10623b23",
+   "size": 8502,
    "group": "project_owned",
    "lfs": false
   },
@@ -25623,8 +25798,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Flow/MenuFlow.cs",
-   "sha256": "7b0fe981cd694e67673ea534f7ba5ce33c0ce3864493605c2bf09c9fa4e36d68",
-   "size": 19230,
+   "sha256": "98230a1469be0ab13c80b785fea569c06e04448546e3f8429a2440fa1d5783c4",
+   "size": 19497,
    "group": "project_owned",
    "lfs": false
   },
@@ -25637,8 +25812,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Flow/MenuFlowInstaller.cs",
-   "sha256": "d9e823c6ef2cf30052e8e9ceb640f018c8072b100a6fa6814de53b6b4b730e94",
-   "size": 6849,
+   "sha256": "01ff0f5342d739d7c1678d109c8611bf673261d884b7ec8784bf59e4724e5beb",
+   "size": 15032,
    "group": "project_owned",
    "lfs": false
   },
@@ -25651,8 +25826,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Flow/PauseMenu.cs",
-   "sha256": "bb5aa533f7c27fc1cb9670fec82e5570e1c903caf4870201ac7f62b323ae9f1c",
-   "size": 10363,
+   "sha256": "170a8d0d6a3e511989697c053305187907e81c4bd986d67c6137e6e3b0f8074a",
+   "size": 11010,
    "group": "project_owned",
    "lfs": false
   },
@@ -25664,9 +25839,23 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Flow/PhasePanels.cs",
+   "sha256": "30b3f68e02c32a8ff7330097ab4540b2f3294a46492dda5f80400115dee6b371",
+   "size": 3643,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Flow/PhasePanels.cs.meta",
+   "sha256": "f3b62d473ff3a2432715a3e6c80d026eab9a995185f66beb97605868ad205c36",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Flow/ResultsCard.cs",
-   "sha256": "dfb352a02396a585413519e13141f6a577117d672ddfe59516a8fd1bd97735e8",
-   "size": 13463,
+   "sha256": "6c2bc9ed29cc962fbf86efc64147f1b4a081cee2dde4d60907e284d72870568e",
+   "size": 14647,
    "group": "project_owned",
    "lfs": false
   },
@@ -25685,6 +25874,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Interaction/ActionForm.cs",
+   "sha256": "75e22f68332e2f755f2878df89fd12a495b29f76fdd5bb61e9e5df8f4a1b402b",
+   "size": 10679,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Interaction/ActionForm.cs.meta",
+   "sha256": "8b1065405503df9b2cfedc5b23d7ec2d071ddfa4f90182f656d8262f9597db8d",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Interaction/AddresseeTarget.cs",
    "sha256": "5a7fbc55da427acbbbf4c4791cef53f436f0ad3b2ec5457563c405b5a1ca1714",
    "size": 4618,
@@ -25699,9 +25902,23 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Interaction/BedControl.cs",
+   "sha256": "aff637ccb790bbb08614907c71beb6a6c1a6f4286cff0d08437e4e327a021a27",
+   "size": 2192,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Interaction/BedControl.cs.meta",
+   "sha256": "95b29519909d05ba36523a69885af27b70f787383a2cab998167c10f2fff84bc",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Interaction/ContextPanel.cs",
-   "sha256": "67397a407e176b96452f8a97116b5b93280ce94574e829844902760db96de213",
-   "size": 18122,
+   "sha256": "b5801cb106bdd4c08852c4a0caa776e12cf1c998cc4e9dc83620d4224a593c61",
+   "size": 34151,
    "group": "project_owned",
    "lfs": false
   },
@@ -25770,8 +25987,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Interaction/Interactable.cs",
-   "sha256": "f0c5be9bdf0432fde38683cde3e5c1978ea8d6b19b13254ce36087f3e9599197",
-   "size": 4042,
+   "sha256": "00839b7d9deaef97aa34ff6127ea5e2cbb6de7915a0877099bbbe9870cb552d4",
+   "size": 8940,
    "group": "project_owned",
    "lfs": false
   },
@@ -25798,8 +26015,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Interaction/InteractableSelector.cs",
-   "sha256": "bc4e8ed7760e6c02e7d90c2f8411b7928bae900b577fbc97a9edcd73708ed184",
-   "size": 7661,
+   "sha256": "39197f56b98cda3772e78b1587cee8fd292a421cc6e2f9746e2e753575e7e5ce",
+   "size": 11523,
    "group": "project_owned",
    "lfs": false
   },
@@ -25839,6 +26056,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Interaction/SharpsBin.cs",
+   "sha256": "df6cdac3eacaa1a345f23055c120336751c7a30f17777a1202d1911cd3320f99",
+   "size": 1284,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Interaction/SharpsBin.cs.meta",
+   "sha256": "e83195e8f098a4f2e888f94080ff42cca22d8d4c3db62e89eef927ce7d28d84f",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Interaction/SocketLibrary.cs",
    "sha256": "0ad5edc855a412ae2d19ce383b57b04bc7f5244e007f5a7cc773989514b4c70e",
    "size": 2843,
@@ -25853,9 +26084,23 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Interaction/StepPlace.cs",
+   "sha256": "56e0b82a52ca7ddaa0098983e18645d58faf0890148f7b7adefe1addc4117e3e",
+   "size": 6390,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Interaction/StepPlace.cs.meta",
+   "sha256": "0b1ec84d326b724be2a1c6a2cefbf719b28ecc3bd0a15ce2664f01e9134c2dd4",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Interaction/TheatreHandoverPoint.cs",
-   "sha256": "2f2313f7df21f20dcbc3f18542d14c176a5c502c1bc43a5360b4a05519a1664d",
-   "size": 2558,
+   "sha256": "efbc0abcbf636be7fe23b8d0b5a7126867c5ccf7765f422e9f65b04c7024977f",
+   "size": 6256,
    "group": "project_owned",
    "lfs": false
   },
@@ -25903,8 +26148,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Login/DemoLoginView.cs",
-   "sha256": "2b3ebc03fa0ead7ee33c868dcd2fb4e9735d067eb0f1572084c7249dd667fb2a",
-   "size": 9724,
+   "sha256": "1ada6adfdee2fd496981099276c034221d80ae60e9f3f6acbe1e04a4b3cb7a13",
+   "size": 12248,
    "group": "project_owned",
    "lfs": false
   },
@@ -26169,8 +26414,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Settings/GameSettings.cs",
-   "sha256": "e582b73a00adeaae5bbaae189c73915bed2469061c9c0bda19aa377810473a22",
-   "size": 8331,
+   "sha256": "c1b9725e29e46c7607955b654be209754ca17a7e3a4ecb8aae02b07a189cb537",
+   "size": 8566,
    "group": "project_owned",
    "lfs": false
   },
@@ -26449,8 +26694,8 @@
   },
   {
    "path": "unity/Assets/Scripts/UI/Checklist/WardChecklistPanel.cs",
-   "sha256": "98d7e3fbbfe46453eb7e32139c63a9ef9ee66430cb42708dfb9ff3edcee5efea",
-   "size": 6122,
+   "sha256": "daac08561e7bdd7ae94ec022f8571486f9e3b97000f872e6673704ff6e21bbca",
+   "size": 6743,
    "group": "project_owned",
    "lfs": false
   },
@@ -26575,8 +26820,8 @@
   },
   {
    "path": "unity/Assets/Scripts/UI/Kit/Kit.cs",
-   "sha256": "cccaa499e7b6907c3ad148422eba686a0e989385e79d72bfa8b8ae840145d0b0",
-   "size": 28152,
+   "sha256": "d568219447ffc19b676d443fe52f09d5d4f1c3c758772ffb595ad48dda0b491d",
+   "size": 28510,
    "group": "project_owned",
    "lfs": false
   },
@@ -26625,6 +26870,20 @@
   {
    "path": "unity/Assets/Scripts/UI/Kit/KitSample.cs.meta",
    "sha256": "25b9f3e1c3d69d538bafc34ab4e7384d1c122582dc9ad2d0630d4a17908ea604",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Kit/PanelGrab.cs",
+   "sha256": "19724e660d1435f7698a0340b81475d684c3bfdae5a178016f711aa0044aa2ff",
+   "size": 7804,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Kit/PanelGrab.cs.meta",
+   "sha256": "261dac668fc92999e6a6519d2fb2f1676d980f83a7f9dcfd813ab028929838f9",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -26806,8 +27065,8 @@
   },
   {
    "path": "unity/Assets/Scripts/UI/Settings/SettingsPanel.cs",
-   "sha256": "cac2b5b6caaab565132560ac6fe735ea620dc43955856287f03047fd14ce008f",
-   "size": 17090,
+   "sha256": "99d4a6fe04e6d49e8de9b4d5559eb5eda845b0e5778d3ec2419928a91e51dc1f",
+   "size": 17967,
    "group": "project_owned",
    "lfs": false
   },
@@ -26841,8 +27100,8 @@
   },
   {
    "path": "unity/Assets/Scripts/UI/Tablet/TabletLayout.cs",
-   "sha256": "f983a228f851c9f33f6adeb7b5433fa3a745b7226c8a3f116ffddfce9c161416",
-   "size": 8319,
+   "sha256": "38d96e6ce507696316d3f6b404b23870b2e1634bd4ce00d292ac0cc801d2d36b",
+   "size": 10042,
    "group": "project_owned",
    "lfs": false
   },
@@ -26857,6 +27116,20 @@
    "path": "unity/Assets/Scripts/UI/Theme.meta",
    "sha256": "5b70b1cd31f4ef193924d8d39604d119a50e82b2b8afd45c4117ea4eaff2a6de",
    "size": 172,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Theme/FrontOnly.cs",
+   "sha256": "cd18a7f062112b72621b195e534e1eab98b76d6e544b3732c02e42ecc565785a",
+   "size": 3801,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Theme/FrontOnly.cs.meta",
+   "sha256": "95947a48a69b028bb982644dbbeba1b49cae29b1c7b3cc3bdfd047a9491cc638",
+   "size": 59,
    "group": "project_owned",
    "lfs": false
   },
@@ -26966,9 +27239,37 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/UI/Training/GuidanceArrow.cs",
+   "sha256": "1d568e7901b19a2a98eddabddab04f90924be437bd3ecbfc0ae43ddea5d0e30e",
+   "size": 30768,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Training/GuidanceArrow.cs.meta",
+   "sha256": "e87d22279c69fe8e61289202aa0529959c9005b689d47c395a4bebc28d8204f7",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Training/GuidedPractice.cs",
+   "sha256": "b332c3b4eb5edde1b9c3f0a94a8bfbbf16db5b86c90ad0a4eed3a274948bf21c",
+   "size": 9210,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Training/GuidedPractice.cs.meta",
+   "sha256": "bd1737cdd98901e2406f15ed3ce197085e283ae4600026baabee0d6fafe32564",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/UI/Training/TrainingBoardText.cs",
-   "sha256": "580a66b6098802f70b6a75a1b4451032d6dc8cdddb48289632d71e8385b19f8a",
-   "size": 7074,
+   "sha256": "9b1eda4f8061b2afd977e87d7a18433eebff407135fe43e83a7833d20b32a8ef",
+   "size": 22258,
    "group": "project_owned",
    "lfs": false
   },
@@ -26981,8 +27282,8 @@
   },
   {
    "path": "unity/Assets/Scripts/UI/Training/TrainingBoardView.cs",
-   "sha256": "a9a37700e8e1c1365311d7ffc8454b5aaf7d98a2940dc08ec9bf31f7d010b31c",
-   "size": 7478,
+   "sha256": "5d73ffad48b6a3c62f7e39d624b07ad9a178efca76d59ac3c163f7bf9d58b9b1",
+   "size": 7723,
    "group": "project_owned",
    "lfs": false
   },
@@ -27004,6 +27305,20 @@
    "path": "unity/Assets/Scripts/UI/Training/TrainingGuide.cs.meta",
    "sha256": "4b5514c02fd6275ca2a2093d5db625aec5353ca90827dd53a3cadaa0dbaa13e4",
    "size": 243,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Training/TrainingPath.cs",
+   "sha256": "5aed037de236e289b9cb96293f79bd4d00513249d0232c4298b4ee9fd886064b",
+   "size": 21047,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/UI/Training/TrainingPath.cs.meta",
+   "sha256": "9370821c7ad5be884cf7c3252ce88fc0a405ee8ffc2385a3edf13b49681bce34",
+   "size": 59,
    "group": "project_owned",
    "lfs": false
   },
@@ -27296,8 +27611,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Views/EquipmentSurfaceView.cs",
-   "sha256": "279b252e19250034e5fd801565ea82be6dad2384b376e9eddabdd31b8c51a708",
-   "size": 1971,
+   "sha256": "853cc64a6a2eeb39e91a33ec8ece7eb8e7feb0ca57c5550e25fdd2bcc673b45e",
+   "size": 3525,
    "group": "project_owned",
    "lfs": false
   },
@@ -27338,8 +27653,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Views/ExteriorVisibility.cs",
-   "sha256": "ebca6fa817c5ab7e4d6b840792b55767853c6f04cf1395e11fc5323744293ef1",
-   "size": 27115,
+   "sha256": "c2444997cae7e6af408b92e8e1fd4d04f03273b5f3db036ec229ab0f97b6c829",
+   "size": 27829,
    "group": "project_owned",
    "lfs": false
   },
@@ -27604,8 +27919,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Views/PatientMotion.cs",
-   "sha256": "af5028a3aca3d145b76592dbb4419f64322377520742bec719aac6fd13fe9e5e",
-   "size": 23707,
+   "sha256": "96f3cb2fbbf3371f29935958f46302b37f894e93849e7cddd09bbfe32e41bdb4",
+   "size": 26630,
    "group": "project_owned",
    "lfs": false
   },
@@ -27799,6 +28114,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Scripts/Views/RelaxedStance.cs",
+   "sha256": "66e7d7ed23d78833b24109f06e622d355cc2dfb1dd8d644a590d1c89d1db45b4",
+   "size": 6276,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Views/RelaxedStance.cs.meta",
+   "sha256": "4fafe962771de4db67445e73b9adaf8f6a218b3682ce5e8509dcbb90ea92e8d8",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Scripts/Views/RoomVisibility.cs",
    "sha256": "70a63d58d02e94bbdccb25b7e06fc772eb4b94eae1025c6e79e34d9dc1186d2e",
    "size": 15816,
@@ -27954,8 +28283,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Views/TabletView.cs",
-   "sha256": "b88fd946df9684c8e494b76f4e21ed01640fec145173b9b7409d96cacd58eac7",
-   "size": 34525,
+   "sha256": "09890841eb13d8ce8353fe0fc906a0a71afedc3015443eebb57eae09f5cc8b41",
+   "size": 42602,
    "group": "project_owned",
    "lfs": false
   },
@@ -28052,14 +28381,42 @@
   },
   {
    "path": "unity/Assets/Scripts/Views/UiKit.cs",
-   "sha256": "86fe3356c1fa7f4d2f7528e974cd5c507bb474ef1dd8bdfd0bb8ba74c4e8d689",
-   "size": 9131,
+   "sha256": "6e05326ca5fdd827581e314814e39b96af7d9fbd4fa0ff3cc36470992ab995f6",
+   "size": 9305,
    "group": "project_owned",
    "lfs": false
   },
   {
    "path": "unity/Assets/Scripts/Views/UiKit.cs.meta",
    "sha256": "0267f2debf4c7659bc31af06f32cbea832b8f555bd4130c9b0f50cd45573eb58",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Views/WheelSpin.cs",
+   "sha256": "9374e713b1608ff6ae4d999bf068c182a188a5c7a5968e201934d143e3b03eb5",
+   "size": 2055,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Views/WheelSpin.cs.meta",
+   "sha256": "8ba686ecd6c33f15ff44191e1f02ebc310ded92941d016ad951f0fba35d17ef7",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Views/WorldKeyboard.cs",
+   "sha256": "2ccd2591322e29aabf747b32ca91d40d505d8392a7bdacc207c96bdf33b0e29b",
+   "size": 7731,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Scripts/Views/WorldKeyboard.cs.meta",
+   "sha256": "cd1ebcb4e30504411f19fc379b96a83fdc64545b1da0083ac7ce217015c42cef",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -28073,8 +28430,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Voice/AsrClient.cs",
-   "sha256": "0fd1768dd4b6c120c69edcd651f2cf30c4871cbceb878adab5a9212895c9c034",
-   "size": 2649,
+   "sha256": "61d4e6df32cc7b47fa5d246c4d695c836057dc10f80eae860bf23317f419b70c",
+   "size": 2623,
    "group": "project_owned",
    "lfs": false
   },
@@ -28087,8 +28444,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Voice/PushToTalk.cs",
-   "sha256": "0069db576bd861f1f750eedae6da0a99d93e047d381fcafcac702936024eaaff",
-   "size": 13134,
+   "sha256": "241dcfb0bab51ebffa72de4f72495f9a1089cceffd766f46bcbee6061cf7c752",
+   "size": 15377,
    "group": "project_owned",
    "lfs": false
   },
@@ -28115,8 +28472,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Voice/SpokenActionClient.cs",
-   "sha256": "dbd1450810b0fb285d604155ee420f138ad2cdca27138e33fbf971d7e489177b",
-   "size": 4684,
+   "sha256": "241873f0ab9aa7c5050b679285b63de0f2043865ce2cae49b86e3a1747db0bf1",
+   "size": 4644,
    "group": "project_owned",
    "lfs": false
   },
@@ -28129,8 +28486,8 @@
   },
   {
    "path": "unity/Assets/Scripts/Voice/SpokenActionRouter.cs",
-   "sha256": "eae1ca46420973eb2b4bed92f576a1a9ddacaa5fc14294154fc3cba82a83a9e5",
-   "size": 16191,
+   "sha256": "00d8564d52799b3dc4d055008e9c8cadfea71bddbf534f9a316288edd975ceea",
+   "size": 16381,
    "group": "project_owned",
    "lfs": false
   },
@@ -29038,6 +29395,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/EditMode/BedAndSharpsTests.cs",
+   "sha256": "f86d132003df133557b19948d910a203f93f10a298e69d119a892c968be0ebd4",
+   "size": 1968,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/BedAndSharpsTests.cs.meta",
+   "sha256": "a1b80e44af2451ced97fc349e15e4012715b0e2cbab641da0aa4ea09644b7715",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/EditMode/BedBackrestTests.cs",
    "sha256": "841eebf3e9332b5fc677f1dd41ce8f44992951660e552d10ebd6b06485b4dd16",
    "size": 483,
@@ -29047,6 +29418,20 @@
   {
    "path": "unity/Assets/Tests/EditMode/BedBackrestTests.cs.meta",
    "sha256": "9c2ee2ff5edaa4f5d3738fa7a003abc0f96b0def6b1cf2800b2456482add2002",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/BedsideExtrasTests.cs",
+   "sha256": "1b7f3bb54e267b813be530cfde05efd6e032e60cf4e50b6646406d7c1cb02541",
+   "size": 1273,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/BedsideExtrasTests.cs.meta",
+   "sha256": "730db3db1441e55a7a50fa40e05620bb3aecaa377d62d212dd08b40fa4fa239c",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -29388,6 +29773,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/EditMode/GuidanceTargetTests.cs",
+   "sha256": "229697aa87b2a16bd5953beacb25445bfece5c968d04c6fc59aa73cd0d3dac8c",
+   "size": 2104,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/GuidanceTargetTests.cs.meta",
+   "sha256": "8e003ae8e9d4a0dd007bc64009236155030c447daea12aa6c241f105ebcff5bb",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/EditMode/HeadGestureTests.cs",
    "sha256": "884484ab29109805f700c019937dff4b77f551588a56781041b70b3e7cfdfd44",
    "size": 1797,
@@ -29487,8 +29886,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/LanHttpTests.cs",
-   "sha256": "a5591948efaa14763f96034a924602777746a35bc20bf573fefbce2facd2e9f9",
-   "size": 8796,
+   "sha256": "a559df45d60cd06cd330050ce074e4939cf8d478ad9b4861415af3c1761d0e1d",
+   "size": 9249,
    "group": "project_owned",
    "lfs": false
   },
@@ -29509,6 +29908,20 @@
   {
    "path": "unity/Assets/Tests/EditMode/LaptopDiscoveryTests.cs.meta",
    "sha256": "6ada00014d65c43fdcad5176a5845913dbb3b3b83c50dbb102ff5db937fdb410",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/LoadingCardTests.cs",
+   "sha256": "8bccf4898226bfb22172f9c32b3ac7908a39b4affd4bdd5c1243df8fe9af73bd",
+   "size": 1347,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/LoadingCardTests.cs.meta",
+   "sha256": "a04785211c1674fc33cb38470d4c4a4b6ce1667198734d719f7650f5eaf013e3",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -29613,8 +30026,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/NoSilentInteractablesTests.cs",
-   "sha256": "552a8710b737ed2b345ea18fc8d81cc67dd4a87eb544f72b72bd3961216b33f4",
-   "size": 1536,
+   "sha256": "44a288d158339ae6aa6e824f2cc784218235ee630f316fcc4997f412fa688f77",
+   "size": 1601,
    "group": "project_owned",
    "lfs": false
   },
@@ -29725,8 +30138,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/PatientOfferArmTests.cs",
-   "sha256": "c88053b1638e7734032b5041126e85a648b95be174889b6767c086fe23cff673",
-   "size": 2623,
+   "sha256": "70e74fd1daf6b57d1f3be658b92cfdc4471827390acc6d96ab3d2a551e1ba16d",
+   "size": 4601,
    "group": "project_owned",
    "lfs": false
   },
@@ -29836,6 +30249,62 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/EditMode/QuestTest28NovTests.cs",
+   "sha256": "28ab7ee44adc3a26b9fb3c30e44f2945fe3183be0ba454b3cc2e03619d78d7fa",
+   "size": 7913,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTest28NovTests.cs.meta",
+   "sha256": "68af90b60cb7ad36f7d3fd959c440f0e067098dbbc7c49f0f6502f213a010bb5",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTest29NovTests.cs",
+   "sha256": "8436f02f62509b93622522c5a00660a98fedde3bbe9f80aae10e1329a03935dd",
+   "size": 8819,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTest29NovTests.cs.meta",
+   "sha256": "6962ad6d71e49da6bdbddbbaa2bb0b7ecbfee488a871ab40f00d760e292ccf92",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTest30NovTests.cs",
+   "sha256": "ad9114cae93cc11d5d9c529def580afdcc9ede2808d531c94bd4eaadb9581b28",
+   "size": 8431,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTest30NovTests.cs.meta",
+   "sha256": "91c9a106b7142edc564eb371c917deab8f03bb1c1ead4eb930b237c0fd8538fc",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTestFixesTests.cs",
+   "sha256": "390ed513745e8a916bfdd0ce4a48268b649a095b9354102c0a9f07573a20b5cd",
+   "size": 5348,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/QuestTestFixesTests.cs.meta",
+   "sha256": "832d425a3323a516844624455ca9859f2a4be7a8925bd0f5ecb59f6e497a13f5",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/EditMode/RecoverySetupTests.cs",
    "sha256": "b084c12d18fad7840cf1084b69b45dfb9f7dbf54556413a489db035ccca35f17",
    "size": 2658,
@@ -29845,6 +30314,20 @@
   {
    "path": "unity/Assets/Tests/EditMode/RecoverySetupTests.cs.meta",
    "sha256": "94fb6f89cd041be11963003785c2291d15fcd591ba3d0d42b8a4792b198a2089",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/RelaxedStanceTests.cs",
+   "sha256": "928590fee8f7a75d792935eab45c4bf69badfc2079d2e6b3f34795ce716f1608",
+   "size": 1379,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/RelaxedStanceTests.cs.meta",
+   "sha256": "7fdf4c4103a8b62fe01903009d85e1ce7c38ccbf82bdd69a354b961b7b97eb09",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -29962,6 +30445,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/EditMode/SfxLevelTests.cs",
+   "sha256": "b899d400f95a4a2da7eb00cf293da227a82ed811695428a87ac5d01ee9447f41",
+   "size": 2066,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/SfxLevelTests.cs.meta",
+   "sha256": "346edfa5bd51b133e5a3099868f18728009fbc3210c42e411672fee4967e4a62",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/EditMode/SimFeedbackTests.cs",
    "sha256": "2616c9c4930c12c355ed5f55a17b3d9aeed5a79ce123c756c25d9f99035304b1",
    "size": 5679,
@@ -30046,6 +30543,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/EditMode/StepByStepGuidanceTests.cs",
+   "sha256": "4a4fa47944ce2a2da41ce84ce062a964a97220ac8e5be6ef379bc6082380b542",
+   "size": 7062,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/StepByStepGuidanceTests.cs.meta",
+   "sha256": "888fd491ebf741847a27de8d68d4577e1139482e10ad650e4ddd655634cd6b66",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/EditMode/SunShaftContractTests.cs",
    "sha256": "ea933a06836a88e749f14818291cca5c82f38d4ecf17702ef4eb748ab3cc4324",
    "size": 7784,
@@ -30089,8 +30600,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/TheatreHandoverPointTests.cs",
-   "sha256": "d1d17b510df41583dea00603526a9ba69427526f6142229e65e18a6e3d951364",
-   "size": 927,
+   "sha256": "b84aa3b03361fb832f4c5d82529f2db976a3f0a4c85673c57bf00579b0cd0b54",
+   "size": 2221,
    "group": "project_owned",
    "lfs": false
   },
@@ -30103,8 +30614,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/TrainingBoardS2Tests.cs",
-   "sha256": "8568f1ecdbe6f5e9c39acfc1ef9f5f3cef0915299352f115699354189e719353",
-   "size": 2593,
+   "sha256": "bc1f60af9c4466b49a62b2308432f55c7379bf40172c7894af5f871ba7af9f04",
+   "size": 2898,
    "group": "project_owned",
    "lfs": false
   },
@@ -30117,8 +30628,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/TrainingBoardTests.cs",
-   "sha256": "a3d987825bc68451ca22f61e5bb14ed50acddcd68fb40a0449e646484abeb2dd",
-   "size": 7201,
+   "sha256": "1b7a18158f06475e7d3e619e50b80e9c730ab2aa33bfea630beadf20bf1e9def",
+   "size": 7803,
    "group": "project_owned",
    "lfs": false
   },
@@ -30215,8 +30726,8 @@
   },
   {
    "path": "unity/Assets/Tests/EditMode/VoiceClientTests.cs",
-   "sha256": "3630053a3fd45cfc1f37df5947ea494ac740b88f406293a1ef7811125db83736",
-   "size": 4918,
+   "sha256": "d33f3bd17c946d5457c6272f96cd7c5e32b7d62ed89a3114f67e10e74603042b",
+   "size": 5522,
    "group": "project_owned",
    "lfs": false
   },
@@ -30265,6 +30776,20 @@
   {
    "path": "unity/Assets/Tests/EditMode/VoiceIndicatorTests.cs.meta",
    "sha256": "b2636f2476e9782529342d4e72c4bfd665c0e92dc08400dd550a067f05fd351f",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/WheelSpinTests.cs",
+   "sha256": "50eda643cef77f070d1637d6dd621637cbabef675faa2ed8e483f5808a7a9840",
+   "size": 1432,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/EditMode/WheelSpinTests.cs.meta",
+   "sha256": "e3072b376988686ea2bda12181ee8c4762106602d395a1c330d0e93ece8cf252",
    "size": 59,
    "group": "project_owned",
    "lfs": false
@@ -30334,8 +30859,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/BridgeTests.cs",
-   "sha256": "6b7da28e1a93baa9d665c96240843272ec9a008cfc9d7bf5b94e0e631a9857c8",
-   "size": 41226,
+   "sha256": "afadb72902131ddf355e61116f2b1c1ad4d13cc5eea75b7227ae07f9b7cdb36f",
+   "size": 42705,
    "group": "project_owned",
    "lfs": false
   },
@@ -30502,8 +31027,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/DemoLoginTests.cs",
-   "sha256": "ba5f3f731b032bdc26b120cc2463ae9087435356a8fced0b9637c2d5df61c15d",
-   "size": 7157,
+   "sha256": "6d395d877764d1294d42882d2dc5a86d345c720db1faa1fe24ce81c8009aca9b",
+   "size": 8555,
    "group": "project_owned",
    "lfs": false
   },
@@ -30614,8 +31139,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/EquipmentDropTests.cs",
-   "sha256": "08e854d27371e07d9589aeee69e9e09751fcb66aebbf8c8889e6a14729245927",
-   "size": 5580,
+   "sha256": "4add82a9ae156ee95778457849fd655b414879080d8c395c594a3fc7cbbed645",
+   "size": 5933,
    "group": "project_owned",
    "lfs": false
   },
@@ -30767,9 +31292,23 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/PlayMode/GuidedPracticeTests.cs",
+   "sha256": "0f5ad50a8303caa995e17491ac4148c1b59c1f858997e789069784d98ed3ef6b",
+   "size": 11497,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/PlayMode/GuidedPracticeTests.cs.meta",
+   "sha256": "5b5b169af45e1b232551c8794c8a448d8fba54bfa660787cf837ff968b2ff8ac",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/PlayMode/HintPanelTests.cs",
-   "sha256": "e9bbcc8789a4238220965f8b169b329cacae20ac27102e83bf51c367f66bca39",
-   "size": 3978,
+   "sha256": "6c1b8216727ad0db23893df786961a52dad109b0bc67a111ca2fb22fe15db699",
+   "size": 4161,
    "group": "project_owned",
    "lfs": false
   },
@@ -30880,8 +31419,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/MenuFlowTests.cs",
-   "sha256": "7b390e7a4c258373650735387415e7a8378fe9e37904b15977ef722c0cc2e623",
-   "size": 12029,
+   "sha256": "cfda31676ea727c8bc4ce345a43b68e95f5c22b767f4057c2aa7ef7161cdba1d",
+   "size": 12210,
    "group": "project_owned",
    "lfs": false
   },
@@ -30894,8 +31433,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/MenuToBayTests.cs",
-   "sha256": "783a567f6b0f25d67415eec0c9b3bfd1fe6f263e6a3875f5429ad6749328005a",
-   "size": 4456,
+   "sha256": "c8807dd5792e8e17904e1e73a3cab8b705be5cc51c9f4f2be33c5655965ff941",
+   "size": 4464,
    "group": "project_owned",
    "lfs": false
   },
@@ -31117,6 +31656,20 @@
    "lfs": false
   },
   {
+   "path": "unity/Assets/Tests/PlayMode/PlacementGuideTests.cs",
+   "sha256": "b299b11d3e58a107f8dcd7d29be7e80a39456d56a1284c2c841e22e9bf8aca05",
+   "size": 1341,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
+   "path": "unity/Assets/Tests/PlayMode/PlacementGuideTests.cs.meta",
+   "sha256": "596a31d33db3a29d3b50bec427c3e1dd083309b10b782013ed8bc3678bc92779",
+   "size": 59,
+   "group": "project_owned",
+   "lfs": false
+  },
+  {
    "path": "unity/Assets/Tests/PlayMode/ProcSense.Tests.PlayMode.asmdef",
    "sha256": "74d0fb9cb5de9846b8f0b74318277cc5f8932f29ada68856790b764758436f45",
    "size": 598,
@@ -31132,8 +31685,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/ProcedureCardTests.cs",
-   "sha256": "9bb5b5bec079cf0775ad2705f7f74934dd37befcb0701459acec9d7e95a5685d",
-   "size": 5117,
+   "sha256": "85d7cbf94dea212733bbe67add57dd5d42d26a93f75dc1b9685c9c54a30aaccb",
+   "size": 5125,
    "group": "project_owned",
    "lfs": false
   },
@@ -31384,8 +31937,8 @@
   },
   {
    "path": "unity/Assets/Tests/PlayMode/SoundEventsTests.cs",
-   "sha256": "742f6219c6dd57433597fedf46fd04f2d857b11d408f95f50cc95ee5fdfd56ad",
-   "size": 6768,
+   "sha256": "f5f26e999764c22ebde94132d91ddad01c0b905444321d471e691f9c21180f82",
+   "size": 7258,
    "group": "project_owned",
    "lfs": false
   },
@@ -36914,8 +37467,8 @@
   },
   {
    "path": "unity/Assets/XR/Settings/OpenXR Package Settings.asset",
-   "sha256": "3cc9ffa2c890118b6b02fca7e57246f513fd2510da4226c12ee7afb21b5756d3",
-   "size": 38778,
+   "sha256": "52320d50b120b28489d712a7808a3123199bcfacad2c3a605ccb01d60578565f",
+   "size": 40541,
    "group": "unity_packages",
    "lfs": false
   },

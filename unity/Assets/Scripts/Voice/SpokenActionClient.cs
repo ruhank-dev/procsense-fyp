@@ -67,7 +67,7 @@ namespace ProcSense.VR.Voice
             if (auth == null || !auth.IsSignedIn || string.IsNullOrWhiteSpace(utterance)) { done(new SpokenActionResult { Reason = "NOT_SIGNED_IN" }); yield break; }
             HttpResult answer = default;
             yield return auth.Authorized("POST", Route + auth.OrganisationId + "/action", RequestBody(utterance, available, turns, ProcSense.VR.Interaction.AddresseeTarget.Choose(utterance)), r => answer = r);
-            done(answer.Ok ? Parse(answer.Body) : new SpokenActionResult { Reason = answer.NetworkError ? "NO_NETWORK" : "HTTP_" + answer.Status });
+            done(answer.Ok ? Parse(answer.Body) : new SpokenActionResult { Reason = answer.FailureReason });
         }
     }
 }

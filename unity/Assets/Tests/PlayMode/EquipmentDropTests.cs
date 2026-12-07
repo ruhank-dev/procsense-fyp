@@ -86,9 +86,11 @@ namespace ProcSense.Tests.PlayMode
                 for (int i = 0; i < 15; i++) yield return new WaitForFixedUpdate();
                 Assert.IsTrue(sensor.Attached);
                 Assert.IsTrue(sensor.GetComponent<Rigidbody>().isKinematic);
-                Vector3 mounted = sensor.transform.position;
+                // the socket rides the patient's arm (it is held out for the cuff, and breathes), so the sensor moves with it: what must hold is that it stays on its socket
+                var grab = sensor.GetComponent<XRGrabInteractable>();
+                var socket = grab.interactorsSelecting.OfType<XRSocketInteractor>().First();
                 for (int i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
-                Assert.Less(Vector3.Distance(mounted, sensor.transform.position), .005f);
+                Assert.Less(Vector3.Distance(grab.GetAttachTransform(socket).position, socket.attachTransform.position), .005f, sensor.name + " stays on its socket");
                 int before = SimulationHost.Instance.Session.Log.Count;
                 Assert.IsTrue(tablet.Press("detach_sensor", "sensor", id));
                 for (int i = 0; i < 25; i++) yield return new WaitForFixedUpdate();

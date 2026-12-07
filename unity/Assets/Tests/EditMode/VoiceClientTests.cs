@@ -38,6 +38,16 @@ namespace ProcSense.Tests.EditMode
         private static PushToTalk Talk(FakeMic mic) { var t = new GameObject("talk").AddComponent<PushToTalk>(); t.Mic = mic; return t; }
 
         [Test]
+        public void The_microphone_records_at_16_kHz_when_it_can_and_otherwise_at_the_nearest_rate_it_supports()
+        {
+            Assert.AreEqual(16000, UnityMicrophone.PickRate(0, 0));          // any rate
+            Assert.AreEqual(16000, UnityMicrophone.PickRate(8000, 48000));
+            Assert.AreEqual(48000, UnityMicrophone.PickRate(48000, 48000));   // fixed-rate mic (typical on Quest)
+            Assert.AreEqual(11025, UnityMicrophone.PickRate(8000, 11025));
+            Assert.IsTrue(UnityMicrophone.Allowed, "the Editor never needs the Android permission");
+        }
+
+        [Test]
         public void One_failed_check_is_offline_at_once_and_a_good_one_brings_voice_back_and_checks_are_30_seconds_apart()
         {
             var state = new VoiceHealthState();

@@ -18,6 +18,10 @@ namespace ProcSense.VR.Auth
         /// <summary>The request was replaced by a newer one of the same kind (or arrived after the user moved on); the caller must not act on it (P3-NET-09).</summary>
         public bool Superseded => Status == SupersededStatus;
         public const long SupersededStatus = -1;
+        public const string SupersededReason = "SUPERSEDED";
+
+        /// <summary>Why a request gave no usable answer, as the clients report it: SUPERSEDED (drop it silently: a newer request of the same kind is on its way), NO_NETWORK, or HTTP_status (P3-API-04).</summary>
+        public string FailureReason => Superseded ? SupersededReason : NetworkError ? "NO_NETWORK" : "HTTP_" + Status;
     }
 
     /// <summary>One HTTP request. A small seam so the sign-in and upload code can be tested without a network (a test supplies a scripted one).</summary>
