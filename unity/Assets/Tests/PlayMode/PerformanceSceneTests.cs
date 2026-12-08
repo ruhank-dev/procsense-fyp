@@ -69,6 +69,39 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator A_new_line_updates_only_the_transcript_and_clicking_a_character_shows_its_own_options()
+        {
+            yield return Boot();
+            var host = SimulationHost.Instance;
+            Assert.IsTrue(host.Apply(new SimAction("introduce_self", "patient", Channel.Vr)).Accepted);
+            yield return null; yield return null;
+            var scene = ConversationScene.Instance;
+            var card = scene.Card;
+            Assert.IsNotNull(card);
+            scene.Add("Nurse", "The theatre is ready for her.");
+            Assert.AreSame(card, scene.Card, "a character's line does not rebuild the card");
+            StringAssert.Contains("The theatre is ready for her.", scene.Transcript);
+            var panel = ProcSense.VR.Interaction.ContextPanel.Toggle(scene.Character);         // the trainee clicks the patient
+            yield return null;
+            Assert.IsFalse(ConversationScene.IsOpen, "the dialogue card steps aside");
+            Assert.IsNotNull(panel, "the patient's own window lists its options");
+            Assert.Greater(panel.Rows.Count, 0);
+            panel.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator The_scene_closes_when_a_new_session_starts()
+        {
+            yield return Boot();
+            Assert.IsTrue(SimulationHost.Instance.Apply(new SimAction("introduce_self", "patient", Channel.Vr)).Accepted);
+            yield return null; yield return null;
+            Assert.IsTrue(ConversationScene.IsOpen);
+            SimulationHost.Instance.StartSession("VAR-S1-A", 44, ProcSense.Core.SessionMode.Practice);
+            yield return null; yield return null;
+            Assert.IsFalse(ConversationScene.IsOpen);
+        }
+
+        [UnityTest]
         public IEnumerator A_decision_plays_a_cinematic_card()
         {
             yield return Boot();

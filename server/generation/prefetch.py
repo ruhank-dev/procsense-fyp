@@ -55,6 +55,7 @@ def build_and_keep(db: Session, user_id: uuid.UUID, pseudonym: str, scenario: st
     repository.store_package(db, digest, raw, issued=mode == "assessment")
     row = prepared_cases.add(db, user_id, scenario, level, mode, digest, result.package["case"]["id"], result.package["provenance"]["spine"], result.package.get("fingerprint", ""),
                              result.modules, result.focus, served=served)
+    prepared_cases.prune(db, user_id)
     db.commit()
     return row, result
 

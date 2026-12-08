@@ -32,7 +32,12 @@ namespace ProcSense.VR.Performance
         /// <summary>Voice mode, but the trainee asked for the choices in this conversation.</summary>
         public bool ChoicesInVoiceMode;
 
+        /// <summary>The dialogue card (tests check a new line does not rebuild it).</summary>
+        public Canvas Card => _canvas;
+        public string Transcript => _transcript != null ? _transcript.text : "";
+
         private Canvas _canvas;
+        private TMP_Text _transcript;
         private float _lastActivity;
         private object _session;
         private ProcSense.VR.Audio.VoicePlayer _voice;
@@ -46,7 +51,8 @@ namespace ProcSense.VR.Performance
         {
             if (!ActionPerformer.Enabled) return;
             var who = FindCharacter(spec.Role);
-            if (!IsOpen || Role != spec.Role) Open(spec.Role, who);
+            bool opened = !IsOpen || Role != spec.Role;
+            if (opened) Open(spec.Role, who);
             string said = Phrasebook.SayOnce(action, LabelOf(action));
             if (InteractionMode.Voice && !ChoicesInVoiceMode)
             {
@@ -55,6 +61,7 @@ namespace ProcSense.VR.Performance
                 if (heard != null && !string.IsNullOrEmpty(heard.Text)) said = heard.Text;          // the words the trainee actually spoke
             }
             Add("You", said);
+            if (IsOpen && !opened) Redraw();                                                       // what may be said next has changed: the choices are built again once per action
             if (Character != null) ProcSense.VR.Views.CharacterReactions.For(Character)?.Trigger(ProcSense.VR.Views.CharacterReactions.State.Acknowledge, 1.2f);
         }
 
@@ -79,7 +86,7 @@ namespace ProcSense.VR.Performance
         {
             Unhook();
             if (_canvas != null) Destroy(_canvas.gameObject);
-            _canvas = null;
+            _canvas = null; _transcript = null;
             Character = null; Role = "";
             var head = ActionPerformer.HeadSource();
             if (head != null && isActiveAndEnabled) StartCoroutine(Cinematic.Bars(head, false));
@@ -92,7 +99,8 @@ namespace ProcSense.VR.Performance
             var head = ActionPerformer.HeadSource();
             bool gone = host == null || !ReferenceEquals(host.Session, _session);
             bool away = head != null && Character != null && Vector3.Distance(Flat(head.position), Flat(Character.transform.position)) > WalkAway;
-            if (gone || away || Time.unscaledTime - _lastActivity > IdleSeconds) Close();
+            bool options = ContextPanel.Open != null;          // the trainee clicked a character: its own window lists its options, so the dialogue card steps aside
+            if (gone || away || options || Time.unscaledTime - _lastActivity > IdleSeconds) Close();
         }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -103,8 +111,12 @@ namespace ProcSense.VR.Performance
             Lines.Add((who, text.Trim()));
             while (Lines.Count > MaxLines) Lines.RemoveAt(0);
             _lastActivity = Time.unscaledTime;
-            if (IsOpen) Redraw();
+            if (_transcript != null) _transcript.text = TranscriptText();          // a new line changes only the transcript: no rebuilt card on the Quest each time someone speaks
+            else if (IsOpen) Redraw();
         }
+
+        private string TranscriptText() =>
+            Lines.Count == 0 ? "..." : string.Join("\n", Lines.Select(l => (l.who == "You" ? "<color=#8FC7FF>You:</color> " : l.who.Length == 0 ? "<i>" : "<b>" + l.who + ":</b> ") + l.text + (l.who.Length == 0 ? "</i>" : "")));
 
         // ------------------------------------------------------------------ what the characters say
 
@@ -214,8 +226,8 @@ namespace ProcSense.VR.Performance
             Kit.Button(t, null, new Vector2(W - 24 - 64, 20), new Vector2(64, 64), ButtonKind.Icon, UiIcons.Cancel, Close).name = "Button Leave";
             // the exchange so far
             float y = 110;
-            var lines = string.Join("\n", Lines.Select(l => (l.who == "You" ? "<color=#8FC7FF>You:</color> " : l.who.Length == 0 ? "<i>" : "<b>" + l.who + ":</b> ") + l.text));
-            Kit.Text(t, "Transcript", Lines.Count == 0 ? "..." : lines, new Vector2(28, y), new Vector2(W - 56, 330), TextStyle.Body, null, TextAlignmentOptions.BottomLeft).overflowMode = TextOverflowModes.Truncate;
+            _transcript = Kit.Text(t, "Transcript", TranscriptText(), new Vector2(28, y), new Vector2(W - 56, 330), TextStyle.Body, null, TextAlignmentOptions.BottomLeft);
+            _transcript.overflowMode = TextOverflowModes.Truncate;
             y += 350;
             Choices.Clear();
             Choices.AddRange(ChoicesFor(Role));
@@ -235,7 +247,13 @@ namespace ProcSense.VR.Performance
                 var b = Kit.Button(t, e.Label, new Vector2(28, y), new Vector2(W - 56, 62), ButtonKind.Secondary, null, null);
                 var emitter = b.gameObject.AddComponent<ContextButtonEmitter>();
                 emitter.ConfigureParams(e.Verb, e.Params);
-                b.onClick.AddListener(() => { var o = emitter.Fire(); if (o != null && !o.Accepted) Add("", ModeGate.PracticeAids ? HintTexts.Readable(o.RejectReason) : "Not now."); });
+                b.onClick.AddListener(() =>
+                {
+                    var o = emitter.Fire();                                                    // the same emitter and gateway as the character's own window (ContextPanel.Send)
+                    if (o == null || o.Accepted) return;                                       // accepted: OnVerbal adds the line and rebuilds the choices
+                    if (Character != null) ProcSense.VR.Views.CharacterReactions.For(Character)?.Trigger(ProcSense.VR.Views.CharacterReactions.State.Refuse, 2f);
+                    Add("", ModeGate.PracticeAids ? HintTexts.Readable(o.RejectReason) : "Not now.");   // the examination names no reason
+                });
                 y += 70;
             }
         }

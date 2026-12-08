@@ -101,7 +101,7 @@ def export_person(db: DbSession, profile: Profile) -> dict:
     devices = [dict(name=d.device_name, signed_in_at=d.created_at, last_used_at=d.last_used_at, revoked_at=d.revoked_at) for d in db.scalars(select(DeviceSession).where(DeviceSession.user_id == uid))]
     return dict(exported_at=_now(), notice="Everything ProcSense holds about you. Your email address is held by the sign-in service and is not part of this file.",
                 profile=dict(pseudonym=profile.pseudonym, display_name=profile.display_name, created_at=profile.created_at), memberships=memberships, cohorts=cohorts, consents=consents, sessions=sessions,
-                devices=devices, who_looked_at_my_data=access_log_about(db, uid, 1000), ai_calls=ai_audit.calls_of_person(db, uid), generation_history=generation_history.exported(db, uid))
+                devices=devices, who_looked_at_my_data=access_log_about(db, uid, 1000), ai_calls=ai_audit.calls_of_person(db, uid), generation_history=generation_history.exported(db, uid), prepared_cases=prepared_cases.exported(db, uid))
 
 
 # ---------------------------------------------------------------- deletion
