@@ -64,17 +64,17 @@ Latency budgets are design targets until the benchmark (OQ-01). Total live budge
 
 ### LG-01 Session request
 
-Unity or the CLI asks for a session: trainee pseudonym, mode (practice only for generated cases), scenario family (S1 or S2), optional focus competencies, level, seed (optional; drawn and logged if absent), time budget.
+Unity or the CLI asks for a session: trainee pseudonym, mode (practice or assessment, ADR-0033), scenario family (S1 or S2), optional focus competencies, level, seed (optional; drawn and logged if absent), time budget.
 
 | Field | Value |
 |---|---|
 | Inputs | trainee pseudonym; mode; scenario family; level; optional seed; optional focus |
 | Outputs | SessionRequest v1 (JSON) |
-| Component | server/generation/contracts.py (built); the HTTP endpoint POST /v1/scenarios:generate is planned (p1-backend-s06) |
-| Method | Schema validation of the request; assessment mode is refused for generated content. |
+| Component | POST /scenario-packages/generate (server/routers/scenario_packages.py, built, off unless LIVE_GENERATION); server/generation/live.py composes approved problem modules and the engine proves the case (ADR-0033) |
+| Method | Schema validation of the request; an assessment case carries no step list, and only a case issued for an assessment may be used in one. |
 | Method class | deterministic |
 | Data dependencies | — |
-| API | POST /v1/scenarios:generate (planned, p1-backend AI gateway) |
+| API | POST /scenario-packages/generate |
 | Error handling | Invalid request: 400 with field errors. Assessment mode with generation: 409, serve a fixed assessment case instead. |
 | Validation | JSON schema; mode guard. |
 | Tests | schema accept and reject vectors; assessment-mode refusal test |

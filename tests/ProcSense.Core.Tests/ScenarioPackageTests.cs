@@ -52,15 +52,28 @@ namespace ProcSense.Core.Tests
         }
 
         [Fact]
-        public void Practice_is_allowed_assessment_and_the_other_statuses_are_not_changed()
+        public void A_generated_case_plays_in_instruction_and_quiz_modes_and_nothing_else_is_widened()   // ADR-0033
         {
             Assert.True(ContentGate.Allows("GENERATED_PRACTICE_ONLY", SessionMode.Practice));
-            Assert.False(ContentGate.Allows("GENERATED_PRACTICE_ONLY", SessionMode.Assessment));
+            Assert.True(ContentGate.Allows("GENERATED_PRACTICE_ONLY", SessionMode.Assessment));
+            Assert.False(ContentGate.Allows("APPROVED_FOR_TRAINING", SessionMode.Assessment));
             Assert.False(ContentGate.Allows("DRAFT", SessionMode.Practice));
-            Assert.False(ContentGate.Allows("CLINICAL_REVIEW", SessionMode.Practice));
+            Assert.False(ContentGate.Allows("CLINICAL_REVIEW", SessionMode.Assessment));
             var file = ContentLoader.Load(Reader, Package.CaseId).CaseFiles[Package.CaseId];
             ContentGate.Require(file, SessionMode.Practice);
-            Assert.StartsWith("STATUS_TOO_LOW", Assert.Throws<ContentException>(() => ContentGate.Require(file, SessionMode.Assessment)).Message);
+            ContentGate.Require(file, SessionMode.Assessment);
+        }
+
+        [Fact]
+        public void A_package_gives_the_score_baseline_of_its_proved_run_for_each_mode()
+        {
+            var root = (System.Collections.Generic.Dictionary<string, object?>)MiniJson.Parse(File.ReadAllText(Fixture))!;
+            root["quality"] = MiniJson.Parse("{\"proof\":{\"credits\":21,\"assessment_credits\":19}}");
+            var package = new ScenarioPackageReader(MiniJson.Write(root));
+            Assert.Equal(21, package.CreditBaseline(SessionMode.Practice));
+            Assert.Equal(19, package.CreditBaseline(SessionMode.Assessment));
+            root.Remove("quality");
+            Assert.Null(new ScenarioPackageReader(MiniJson.Write(root)).CreditBaseline(SessionMode.Practice));
         }
 
         [Fact]

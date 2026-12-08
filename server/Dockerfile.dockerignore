@@ -13,6 +13,8 @@
 !tools/composer/**
 !tools/content/
 !tools/content/**
+!tools/golden/
+!tools/golden/**
 !tests/
 !tests/golden/
 !tests/golden/**

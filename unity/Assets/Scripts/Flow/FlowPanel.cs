@@ -260,8 +260,11 @@ namespace ProcSense.VR.Flow
             ProcedureCard(0, "Gallbladder removal", "Laparoscopic cholecystectomy", "cholecystectomy", training);
             ProcedureCard(1, "Appendix removal", "Appendicectomy", "appendicectomy", training);   // plain name like "Gallbladder removal"; one spelling of the operation (play test 27 Nov)
             if (training) Slot(2, "Level: " + _flow.Level, () => _flow.SetLevel(NextLevel(_flow.Level)));   // P3-MNU-05: every level Core defines, in order
-            if (training) Slot(4, _flow.Source == ProcSense.Core.Flow.CaseSource.Generated ? "Cases: generated" : "Cases: authored",   // P3-SCN-06: training may play a generated scenario
-                               () => _flow.SetSource(_flow.Source == ProcSense.Core.Flow.CaseSource.Generated ? ProcSense.Core.Flow.CaseSource.Authored : ProcSense.Core.Flow.CaseSource.Generated));
+            bool generated = _flow.Source == ProcSense.Core.Flow.CaseSource.Generated;
+            if (generated || MenuFlow.SignedInToService)   // P3-SCN-06, ADR-0033: both modes may play a case built for the signed-in person
+                Slot(4, generated ? "Cases: generated" : "Cases: authored", () => _flow.SetSource(generated ? ProcSense.Core.Flow.CaseSource.Authored : ProcSense.Core.Flow.CaseSource.Generated));
+            else Slot(4, "Sign In to Get Generated", _flow.SignInForGenerated);
+            if (_flow.Message.Length > 0) _body.text += "\n" + _flow.Message;
             Slot(3, "Back", _flow.BackToMenu);
         }
 

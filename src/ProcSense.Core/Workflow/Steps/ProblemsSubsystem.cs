@@ -36,7 +36,8 @@ namespace ProcSense.Core.Workflow.Steps
             _file = _fixed ?? (_content.CaseFiles.TryGetValue(session.Case.Id, out var f) ? f.ForVariant(session.Variant) : null);
             Registry = new ProblemRegistry(_content.Problems, session.Case.Scenario);
             string caseId = _file?.TableKey ?? session.Case.Id;
-            foreach (var d in _content.Problems.Discovery) if (d.Case == caseId) _waiting.Add(d);
+            // a case composed from problem modules is also found by the rules of the approved cases its problems came from; Detect ignores a problem the case does not list
+            foreach (var d in _content.Problems.Discovery) if (d.Case == caseId || (_file != null && _file.ComposedFrom.Contains(d.Case))) _waiting.Add(d);
         }
 
         /// <summary>The trainee has found this problem of the case. Returns it (null when the case has no such problem). A life threat starts emergency mode.</summary>

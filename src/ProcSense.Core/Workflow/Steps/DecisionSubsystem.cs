@@ -152,6 +152,9 @@ namespace ProcSense.Core.Workflow.Steps
             _s.Events.Publish(new WorkflowEvent(EndStateEvent, end));
         }
 
+        /// <summary>True when the case's approved answer is that this patient is not operated on today (postponed or redirected; a delayed case may go on once the delay is served).</summary>
+        internal bool CaseRulesOutSurgery => ExpectedEnd() is "postponed" or "redirected";
+
         /// <summary>The end state the case expects: the variant's if a variant is set (flag variant.ID), else the case's own.</summary>
         private string ExpectedEnd()
         {

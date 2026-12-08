@@ -48,7 +48,7 @@ def build() -> str:
         "delay_items": DELAY_ITEMS,
         "failure_prefix": "critical.",
         "surface_later": SURFACE_LATER,
-        "items": {"surfaced_late": "major.hidden_fact_surfaced_late"},
+        "items": {"surfaced_late": "major.hidden_fact_surfaced_late", "proceeded_against": "critical.proceeded_against_case_decision"},
         "refs": ["SR-2838", "SR-2839"],
     }
     return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"

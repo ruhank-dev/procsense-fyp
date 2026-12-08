@@ -975,7 +975,7 @@
    "group": "g_live_plan",
    "status": "Partially implemented",
    "method_class": "deterministic",
-   "description": "Unity or the CLI asks for a session: trainee pseudonym, mode (practice only for generated cases), scenario family (S1 or S2), optional focus competencies, level, seed (optional; drawn and logged if absent), time budget.",
+   "description": "Unity or the CLI asks for a session: trainee pseudonym, mode (practice or assessment, ADR-0033), scenario family (S1 or S2), optional focus competencies, level, seed (optional; drawn and logged if absent), time budget.",
    "inputs": [
     "trainee pseudonym",
     "mode",
@@ -987,9 +987,9 @@
    "outputs": [
     "SessionRequest v1 (JSON)"
    ],
-   "component": "server/generation/contracts.py (built); the HTTP endpoint POST /v1/scenarios:generate is planned (p1-backend-s06)",
-   "method": "Schema validation of the request; assessment mode is refused for generated content.",
-   "api": "POST /v1/scenarios:generate (planned, p1-backend AI gateway)",
+   "component": "POST /scenario-packages/generate (server/routers/scenario_packages.py, built, off unless LIVE_GENERATION); server/generation/live.py composes approved problem modules and the engine proves the case (ADR-0033)",
+   "method": "Schema validation of the request; an assessment case carries no step list, and only a case issued for an assessment may be used in one.",
+   "api": "POST /scenario-packages/generate",
    "validation": "JSON schema; mode guard.",
    "tests": [
     "schema accept and reject vectors",

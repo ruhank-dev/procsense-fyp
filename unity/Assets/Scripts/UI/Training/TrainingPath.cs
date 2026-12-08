@@ -27,20 +27,30 @@ namespace ProcSense.VR.UI.Training
         {
             var paths = new TrainingPaths();
             if (string.IsNullOrEmpty(json) || !(MiniJson.Parse(json) is Dictionary<string, object> root) || !(root.TryGetValue("cases", out var c) && c is Dictionary<string, object> cases)) return paths;
-            foreach (var kv in cases)
-            {
-                var list = new List<PathStep>();
-                if (kv.Value is List<object> steps)
-                    foreach (var s in steps.OfType<Dictionary<string, object>>())
-                    {
-                        var step = new PathStep { Verb = s.TryGetValue("verb", out var v) ? v as string ?? "" : "" };
-                        if (s.TryGetValue("params", out var p) && p is Dictionary<string, object> map)
-                            foreach (var pv in map) step.Params[pv.Key] = Convert.ToString(pv.Value, System.Globalization.CultureInfo.InvariantCulture);
-                        list.Add(step);
-                    }
-                paths.Cases[kv.Key] = list;
-            }
+            foreach (var kv in cases) paths.Cases[kv.Key] = Steps(kv.Value);
             return paths;
+        }
+
+        private static List<PathStep> Steps(object value)
+        {
+            var list = new List<PathStep>();
+            if (value is List<object> steps)
+                foreach (var s in steps.OfType<Dictionary<string, object>>())
+                {
+                    var step = new PathStep { Verb = s.TryGetValue("verb", out var v) ? v as string ?? "" : "" };
+                    if (s.TryGetValue("params", out var p) && p is Dictionary<string, object> map)
+                        foreach (var pv in map) step.Params[pv.Key] = Convert.ToString(pv.Value, System.Globalization.CultureInfo.InvariantCulture);
+                    list.Add(step);
+                }
+            return list;
+        }
+
+        /// <summary>The step list of a generated case, taken from its package ("training_path"). A null package, or one without a list, removes any earlier list under the same case id.</summary>
+        public void Register(string caseId, string packageJson)
+        {
+            Cases.Remove(caseId);
+            _completed.Remove(caseId);
+            if (packageJson != null && MiniJson.Parse(packageJson) is Dictionary<string, object> root && root.TryGetValue("training_path", out var steps)) Cases[caseId] = Steps(steps);
         }
 
         private static TrainingPaths _current;

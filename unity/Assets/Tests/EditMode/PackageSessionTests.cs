@@ -47,12 +47,14 @@ namespace ProcSense.Tests.EditMode
         }
 
         [Test]
-        public void A_package_is_refused_in_assessment_mode()
+        public void A_package_plays_in_assessment_mode_with_no_step_list()   // ADR-0033
         {
             var host = NewHost();
             try
             {
-                Assert.Throws<ContentException>(() => host.StartFromPackage(File.ReadAllText(Fixture), 7, SessionMode.Assessment, Real()));
+                host.StartFromPackage(File.ReadAllText(Fixture), 7, SessionMode.Assessment, Real());
+                Assert.AreEqual(SessionMode.Assessment, host.Session.Mode);
+                Assert.IsNull(ProcSense.VR.UI.Training.TrainingPaths.Current.For(host.Session.Case.Id));
             }
             finally { Object.DestroyImmediate(host.gameObject); }
         }

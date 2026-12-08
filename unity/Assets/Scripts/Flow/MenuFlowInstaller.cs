@@ -50,6 +50,9 @@ namespace ProcSense.VR.Flow
                 _panelRoot.transform.SetParent(transform, false);
                 Panel = _panelRoot.AddComponent<FlowPanel>();
                 Panel.Build(Flow, _panelRoot.transform);
+                var boot = GetComponent<ProcSense.VR.Boot.BootLoader>();
+                if (boot != null && boot.LoginPrefab != null)
+                    Flow.OpenSignIn = closed => StartCoroutine(SignInOverlay.Run(boot.LoginPrefab, _panelRoot, () => { closed(); _placedFor = (MenuPhase)(-1); }));
                 // Quest test 28 Nov: "don't let the menus move with me". A change inside the same phase (a hint, the submit confirmation, a message) leaves the card where it is; a new phase places it.
                 Flow.Changed += () => { if (Flow.Phase != _placedFor) _placedFor = (MenuPhase)(-1); };
                 Grab = _panelRoot.AddComponent<ProcSense.VR.UI.Kit.PanelGrab>();

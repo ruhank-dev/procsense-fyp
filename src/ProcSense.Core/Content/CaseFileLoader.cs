@@ -259,12 +259,22 @@ namespace ProcSense.Core.Content
 
             string createdBy = c.Has("created_by") ? c.Enum("created_by", "human", "ai_draft", "composer") : "human";
             string? spine = null;
+            var composedFrom = new List<string>();
+            var imagingFrom = new Dictionary<string, string>(StringComparer.Ordinal);
             if (c.Has("composition"))
             {
                 // how a composed case was made (tools/composer): the approved case it keeps the story of, and the variable blocks; only the spine matters to the engine
                 var comp = c.Obj("composition");
                 spine = comp.Str("spine");
                 comp.Str("template"); comp.Int("seed"); comp.Arr("blocks"); if (comp.Has("solver_steps")) comp.Int("solver_steps");
+                if (comp.Has("sources")) composedFrom.AddRange(Strings(comp, "sources"));
+                if (comp.Has("imaging"))
+                {
+                    var images = comp.Obj("imaging");
+                    foreach (var study in images.Keys.ToList()) imagingFrom[study] = images.Str(study);
+                    images.Finish();
+                }
+                if (comp.Has("modules")) comp.Arr("modules");
                 comp.Finish();
             }
             if (createdBy == "composer" && spine == null) throw new ContentException("composition: a composed case says which approved case it keeps the story of");
@@ -278,7 +288,7 @@ namespace ProcSense.Core.Content
             c.Finish();
             return new CaseFile(id, label, scenario, tier, status, approval, referenceDate, baseCard, identity, spoken, wristband, allergies, allergyAnswer, reason, presentation, history, observations,
                 examination, results, scores, problems, decisions, endState, variantEnds, paths, debrief, verification, new CaseFileSources(story, authored, measurements), risk, pregnant, facts, createdBy, spine)
-            { ResponsibleAdult = adult };
+            { ResponsibleAdult = adult, ComposedFrom = composedFrom, ImagingFrom = imagingFrom };
         }
 
         // The checks that need no table: they hold for any case file.

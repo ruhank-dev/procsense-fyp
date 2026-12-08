@@ -1,5 +1,5 @@
 // The pages. Each view gets a context { org, me, say(text, kind), go(route) } and returns an element to show. Everything shown from the database goes in as text (see dom.js).
-import { api, ApiError, requestPasswordReset, setNewPassword, signIn, signOut } from './api.js';
+import { api, ApiError, loadConfig, requestPasswordReset, signUp, setNewPassword, signIn, signOut } from './api.js';
 import { barChart, lineChart } from './charts.js';
 import { h, number, table, when } from './dom.js';
 
@@ -24,9 +24,25 @@ export function signInView(ctx, after) {
     await after();
   }) },
   field('Email', email), field('Password', password), h('button', { type: 'submit', text: 'Sign in' }));
-  return h('section', {}, h('h1', { text: 'Sign in' }), form,
+  const section = h('section', {}, h('h1', { text: 'Sign in' }), form,
     h('p', {}, h('a', { href: '/reset', text: 'Forgot your password?' })),
     h('p', { class: 'muted', text: 'Your organisation administrator invites you by email. Sign in with the address that received the invitation.' }));
+  loadConfig().then((config) => { if (config.self_registration) section.appendChild(createAccountForm(ctx, after)); });
+  return section;
+}
+
+function createAccountForm(ctx, after) {
+  const email = h('input', { id: 'new-email', type: 'email', autocomplete: 'username', required: true });
+  const password = h('input', { id: 'new-account-password', type: 'password', autocomplete: 'new-password', minlength: 8, required: true });
+  const form = h('form', { class: 'form-narrow', onsubmit: guard(ctx, async (event) => {
+    event.preventDefault();
+    const ready = await signUp(email.value.trim(), password.value);
+    password.value = '';
+    if (ready) await after();
+    else ctx.say('Check your email and open the confirmation link, then sign in above.', 'ok');
+  }) },
+  field('Email', email), field('Password (8 characters or more)', password), h('button', { type: 'submit', text: 'Create account' }));
+  return h('div', {}, h('h2', { text: 'New here? Create an account' }), form);
 }
 
 export function resetView(ctx) {

@@ -332,6 +332,13 @@ tasks:
     cmds:
       - uv run --project tools tools/ci/server_tests.py --db-only
 
+  server-try:
+    desc: Try sign-in and generated cases on this computer with no real account - throwaway PostgreSQL in Docker, a pretend sign-in server with sample people (the password is printed), generation on. In the app choose Settings, Session tab, Use the laptop over the USB cable (that is 127.0.0.1:8000)
+    cmds:
+      - dotnet build src/ProcSense.Cli -c Release -nologo -v q
+      - uv run --project tools tools/ci/server_tests.py --db-only
+      - uv run --project server python -m server.tests.browser_stack --port 8000 --try
+
   server-db-down:
     desc: Remove the throwaway PostgreSQL started by server-db-up
     cmds:

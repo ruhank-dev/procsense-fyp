@@ -49,6 +49,12 @@ The one project holds real trainee data, so before the first real trainee signs 
 | Prepared statement errors from the database | The app is connected through the transaction pooler with prepared statements on | Switch them off for that connection (s01). |
 | Everything under `procsense-dev` is lost | The free plan has no automatic backups | The nightly dump of the application tables (`p1-backend-s13`) is the only copy. Accounts are not in it (DT-130): people are re-invited. This is why the backup must exist before real trainees use the project. |
 
+## Generated cases, self-registration and database safety (ADR-0033)
+- **Generated cases** need `LIVE_GENERATION=true` and the engine (`ENGINE_CLI`; the image has it). `POST /scenario-packages/generate` composes, validates and proves one case (a few engine runs) and is limited to `GENERATION_RATE_PER_HOUR` per person. Refused combinations are logged under `procsense.generation`.
+- **Self-registration** is off unless `SELF_REGISTRATION_ORGANISATION` holds an organisation's slug; a new account then joins it as a trainee. The headset only signs in; accounts are made on the web page.
+- **Migrations:** the deploy workflow migrates the hosted database. `DB_AUTO_MIGRATE=true` is for a laptop or a new database; it needs `DB_ENV=hosted` for a non-local database and refuses port 6543. Neither ever drops data.
+- **Try it with no account:** `task server-try` (throwaway database, pretend sign-in, sample people), then in the app choose Settings, Session tab, "Use the laptop over the USB cable" (that is `127.0.0.1:8000`).
+
 ## Making the first organisation and the first platform administrator
 There is no screen for this (DT-129). From a laptop with `server/.env` filled in:
 1. Sign in once with the email address that should become the platform administrator (the profile is created on first sign-in), and copy the person's id from Supabase's Authentication > Users page.

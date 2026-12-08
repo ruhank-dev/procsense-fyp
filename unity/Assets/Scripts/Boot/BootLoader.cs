@@ -19,6 +19,9 @@ namespace ProcSense.VR.Boot
         [SerializeField] private GameObject loginPrefab;
         [SerializeField] private GameObject loginRigPrefab;
 
+        /// <summary>The sign-in screen, so the menu can show it again (<see cref="ProcSense.VR.Flow.SignInOverlay"/>).</summary>
+        public GameObject LoginPrefab => loginPrefab;
+
         public void ConfigureLogin(DemoLoginSettings settings, GameObject view, GameObject rig)
         { loginSettings = settings; loginPrefab = view; loginRigPrefab = rig; }
 

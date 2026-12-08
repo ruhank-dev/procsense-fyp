@@ -39,15 +39,19 @@ class Settings(BaseSettings):
     jwks_cache_seconds: int = 600                  # Supabase's own edge caches the key set for 10 minutes
     clock_leeway_seconds: int = 10                 # a few seconds of clock difference is tolerated when checking a token's expiry
     invitation_days: int = 14
+    self_registration_organisation: str = ""       # slug of an organisation a new account joins as a trainee; empty (default) = people join by invitation only
 
     # the application uses the transaction pooler; migrations use the session pooler
     database_url: SecretStr = SecretStr("")
     migration_database_url: SecretStr = SecretStr("")
+    db_env: Literal["local", "hosted"] = "local"   # which database the addresses point at; a remote one is auto-migrated only when this says "hosted"
+    db_auto_migrate: bool = False                  # apply pending migrations when the service starts (server/database_setup.py)
     db_pool_size: int = 3
     db_connect_timeout: int = 10   # seconds; a paused or unreachable free database must fail fast, not hang a request for minutes
 
     max_upload_bytes: int = 2 * 1024 * 1024
     max_package_bytes: int = 1024 * 1024
+    scenario_generator: Literal["modular", "pipeline"] = "modular"   # modular = engine-proved combinations of approved problem modules (ADR-0033); pipeline = the earlier skeleton generator
     live_generation: bool = False          # POST /scenario-packages/generate builds a package on request from the person's own history (DT-199); off by default: it needs the composer and content in the image
     package_pool_dir: str = ""             # a folder of pre-generated packages (tools/generation/pool.py makes it: index.json and *.package.json); empty = POST /scenario-packages/next answers 503 no_pool
     # verification (p1-backend-s09): the engine's command line and the content packages, one folder per content version (practice and assessment each have their own version)
@@ -60,6 +64,7 @@ class Settings(BaseSettings):
     upload_rate_per_hour: int = 120
     # AI gateway (p1-backend-s06): the model host is Ollama on the machine the service runs next to; empty ollama_url switches every model call off (the routes answer with the fallback signal)
     ollama_url: str = "http://127.0.0.1:11434"   # 127.0.0.1, not localhost: on Windows the name costs a flat 2 s per request
+    generation_rate_per_hour: int = 60          # cases one person may have generated per hour (each costs engine runs), in memory
     ai_rate_per_hour: int = 600                  # model calls per person per hour, in memory
     ai_queue_wait_seconds: float = 5.0           # how long a request waits for the one model slot before the fallback signal (a 6 GB GPU runs one model call at a time)
     asr_model: str = "small.en"                  # speech recognition (p1-voice-input-s01): faster-whisper, an optional dependency (uv sync --extra asr)
@@ -180,6 +185,17 @@ class Settings(BaseSettings):
             raise ValueError("upload_rate_per_hour must be between 1 and 100000")
         return value
 
+
+    def generator_engine(self) -> list[str]:
+        """The engine the generator proves cases with: ENGINE_CLI, else this checkout's own build (dotnet build src/ProcSense.Cli -c Release). Empty when neither exists: nothing is then generated."""
+        text = self.engine_cli.strip()
+        if text.startswith("["):
+            import json
+            return json.loads(text)
+        if text:
+            return [text]
+        built = Path(__file__).resolve().parents[1] / "artifacts" / "bin" / "ProcSense.Cli" / "Release" / "net9.0" / "procsense-sim.dll"
+        return ["dotnet", str(built)] if built.exists() else []
 
     def engine_command(self) -> list[str]:
         """The engine's command line as a list: a JSON array (["dotnet", "/path/ProcSense.Cli.dll"]) or a plain path to the executable. Empty when verification is not configured."""

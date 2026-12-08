@@ -246,12 +246,31 @@ def test_only_people_with_an_active_membership_can_store_a_package_and_an_oversi
     assert api.client.put(f"/scenario-packages/{hashlib.sha256(big).hexdigest()}", content=big, headers=setup.h(setup.trainee)).status_code == 413
 
 
-def test_a_generated_scenario_is_practice_only(api, setup):
+def test_an_assessment_accepts_only_a_generated_case_the_service_built(api, setup):   # ADR-0033
+    from server.repositories import sessions as repository
     raw, digest = _package_bytes()
-    api.client.put(f"/scenario-packages/{digest}", content=raw, headers=setup.h(setup.trainee))
+    api.client.put(f"/scenario-packages/{digest}", content=raw, headers=setup.h(setup.trainee))   # a headset's own upload
     r = api.client.post(setup.url(), content=make_file(mode="assessment", package=digest), headers=setup.h(setup.trainee))
     assert r.status_code == 422 and r.json()["detail"]["code"] == "ASSESSMENT_CANNOT_USE_GENERATED_SCENARIO"
     assert count_sessions(api) == 0
+    api.seed(lambda s: repository.store_package(s, digest, raw, issued=True))                    # the same bytes, built by the service
+    assert api.client.post(setup.url(), content=make_file(mode="assessment", package=digest), headers=setup.h(setup.trainee)).status_code == 202
+
+
+def test_a_practice_case_cannot_be_used_for_an_assessment_and_generation_is_limited(api, setup, monkeypatch):   # ADR-0033
+    from server import config
+    from server.generation import live
+    for key, value in {"LIVE_GENERATION": "true", "ENGINE_CLI": "engine", "GENERATION_RATE_PER_HOUR": "2"}.items():
+        monkeypatch.setenv(key, value)
+    config.get_settings.cache_clear()
+    monkeypatch.setattr(live, "build", lambda scenario, level, entries, engine, mode, **kw: live.Result({"id": mode, "case": {"id": "GEN-1"}, "provenance": {"spine": "VAR-S1-A"}}))
+    ask = lambda mode: api.client.post("/scenario-packages/generate", json={"scenario": "S1", "level": "beginner", "mode": mode}, headers=api.headers(setup.trainee))
+    upload = lambda digest: api.client.post(setup.url(), content=make_file(mode="assessment", package=digest), headers=setup.h(setup.trainee))
+    practice, quiz = ask("practice"), ask("assessment")
+    assert practice.status_code == 200 and quiz.status_code == 200, (practice.text, quiz.text)
+    assert upload(practice.json()["package_hash"]).status_code == 422
+    assert upload(quiz.json()["package_hash"]).status_code == 202
+    assert ask("practice").status_code == 429
 
 
 # ---------------------------------------------------------------- who may ask about a session

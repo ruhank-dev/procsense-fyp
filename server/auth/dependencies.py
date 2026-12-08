@@ -127,9 +127,20 @@ def current_user(principal: Principal = Depends(current_principal), session: Ses
     profile = accounts.ensure_profile(session, principal.user_id)
     for invitation in accounts.pending_invitations_for(session, principal.email):
         accounts.accept_invitation(session, invitation, principal.user_id)
-    session.commit()
     memberships = [m for m, _ in accounts.memberships_of(session, principal.user_id)]
+    if not memberships and principal.email and principal.device_session_id is None:
+        memberships = _self_register(session, principal.user_id)
+    session.commit()
     return CurrentUser(principal, profile, memberships)
+
+
+def _self_register(session: Session, user_id: uuid.UUID) -> list[Membership]:
+    """When the operator allows it (SELF_REGISTRATION_ORGANISATION), a new account with no membership joins that one organisation as a trainee. Someone whose membership was switched off still has it, so is never re-added."""
+    slug = get_settings().self_registration_organisation.strip()
+    organisation = accounts.organisation_by_slug(session, slug) if slug else None
+    if organisation is None or not organisation.active:
+        return []
+    return [accounts.add_membership(session, user_id, organisation.id, "trainee")]
 
 
 def require_platform_admin(user: CurrentUser = Depends(current_user)) -> CurrentUser:

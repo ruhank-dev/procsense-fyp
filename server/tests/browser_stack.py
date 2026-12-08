@@ -102,6 +102,14 @@ def build(port: int, database_url: str):
             return JSONResponse(issue(body["email"]))
         return JSONResponse({"error": "invalid_grant"}, status_code=400)
 
+    @app.post("/fake/auth/v1/signup")
+    async def fake_signup(request: Request):
+        body = await request.json()
+        if not body.get("email") or body["email"] in people or len(body.get("password", "")) < 8:
+            return JSONResponse({"error": "signup_failed"}, status_code=400)
+        people[body["email"]] = uuid.uuid4()
+        return JSONResponse({"id": str(people[body["email"]]), "email": body["email"]})     # as with email confirmation on: no session yet
+
     @app.post("/fake/auth/v1/recover")
     async def fake_recover():
         return JSONResponse({})
@@ -116,8 +124,15 @@ def build(port: int, database_url: str):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--try", dest="try_local", action="store_true", help="generated cases on, and the throwaway database of task server-db-up (task server-try)")
     args = parser.parse_args()
     url = os.environ.get("TEST_DATABASE_URL", "")
+    if args.try_local:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ci"))
+        from server_tests import LOCAL_URL  # type: ignore
+        os.environ["LIVE_GENERATION"] = "true"
+        url = url or LOCAL_URL
     if not url:
         raise SystemExit("set TEST_DATABASE_URL (see task server-db-up)")
     from server import config

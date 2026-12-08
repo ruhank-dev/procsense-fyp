@@ -91,7 +91,7 @@ RULES = [
     (r"^(interpretation|imaging_interpretation|interpretation_wrong|not_visualised_taken_as_negative)$", "b14", "INTERPRETATION", False),
     (r"^(critical_acknowledged|unacknowledged|result_not_reviewed)$", "b14", "RESPONSE", False),
     (r"^test_appropriate$", "b16", "APPROPRIATENESS", False),
-    (r"^(decision_correct|decision_wrong|postponed_appropriately|redirected_appropriately|postponed_unnecessarily|redirected_unnecessarily|postponed_in_emergency|emergency_not_declared)$", "b14", "APPROPRIATENESS", False),
+    (r"^(decision_correct|decision_wrong|postponed_appropriately|redirected_appropriately|postponed_unnecessarily|redirected_unnecessarily|postponed_in_emergency|emergency_not_declared|proceeded_against_case_decision)$", "b14", "APPROPRIATENESS", False),
     (r"^(late_fasting_passed|late_fasting_not_passed|hidden_fact_surfaced_late)$", "b02", "REQUIRED", False),
     (r"^(fasting_informed_and_delayed|proceed_despite_fasting_breach)$", "b13", "REQUIRED", False),
     (r"^(or_fault_reported|or_fault_ignored|checklist_stopped_honestly|substitute_theatre_used)$", "b18", "RESPONSE", True),

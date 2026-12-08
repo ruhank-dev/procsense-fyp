@@ -79,7 +79,7 @@ async def upload_session(request: Request, response: Response, background: Backg
     except SessionFileError as e:
         raise HTTPException(status_code=422, detail={"code": e.code, "line": e.line, "detail": e.detail}) from None
     header = parsed.header
-    if header.mode == "assessment" and header.scenario_package_hash:
+    if header.mode == "assessment" and header.scenario_package_hash and not repository.package_issued(db, header.scenario_package_hash):   # ADR-0033: a quiz on a home-made case would score anything
         raise HTTPException(status_code=422, detail={"code": "ASSESSMENT_CANNOT_USE_GENERATED_SCENARIO", "line": 1, "detail": ""})
 
     existing = repository.get_session_row(db, header.session_id)

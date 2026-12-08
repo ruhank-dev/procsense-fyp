@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "56325c20ec2087abc4e38833f782a6c410dbb29ec6227702d885f6f95ce32923",
+ "content_hash": "6f4b699cb56764f835deaf7170c4f15aa473c46d90b34c9270c2d5e6c9f6ae13",
  "files": 769,
- "bytes": 19205924,
+ "bytes": 19206454,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -2123,8 +2123,8 @@
    "sha256": "9598c9334bfb0dcff6bbbc15771cd85a87bad9979cf5c37fdefab5d1d704b5cc"
   },
   "endstate/end_states.json": {
-   "bytes": 1716,
-   "sha256": "e127d1732379b022b03391f54e4dd0b1ec655464dfdd85549cfb686b04295539"
+   "bytes": 1783,
+   "sha256": "77e9ddee1817324c2541f3ae6d2ba0049e29a560427d6609201fe76da5bf25af"
   },
   "equipment/equipment_states.json": {
    "bytes": 17762,
@@ -2719,12 +2719,12 @@
    "sha256": "918eb2e3a23e9397dd9e6f274189fc68bd9976be067daccf5fb138b3d753d00f"
   },
   "schema/case_file.schema.json": {
-   "bytes": 23172,
-   "sha256": "fa872009e5f68bc778cfad90d73e491eadc24ff4c735b3e6a887a016ecce2530"
+   "bytes": 23551,
+   "sha256": "a4d743e7fca49b226db5d65930d76544da120e079baba69291980eed1580ef6d"
   },
   "schema/common.schema.json": {
-   "bytes": 1906,
-   "sha256": "f66f27c07e03f1deff0d0390dcaf0f8f8fe14d63dcda81cae908fe1e54579a9a"
+   "bytes": 1958,
+   "sha256": "c0eb37a0b7fab7ee785c0fe77dedfce60cce230f79d91ce742d003759d6c6c80"
   },
   "schema/debrief_facts.schema.json": {
    "bytes": 4268,
@@ -2771,8 +2771,8 @@
    "sha256": "204a329c760656d74ac2af52b194a3a8b74bbe68e4a0eb4e4d4ac1885601a0ff"
   },
   "scoring/rubric.json": {
-   "bytes": 7055,
-   "sha256": "4b5b07695b43c7251e68fd84ef59ee5123aa4b77be59f5ca2a86bdc6ed1ca917"
+   "bytes": 7087,
+   "sha256": "4d58ac013efd8d8a1c4493318e5c18a5d0e5989e15cceca02ccf8aca304e0505"
   },
   "sepsis/sepsis.json": {
    "bytes": 2479,

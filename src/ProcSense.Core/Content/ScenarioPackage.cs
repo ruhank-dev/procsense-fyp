@@ -20,6 +20,11 @@ namespace ProcSense.Core.Content
         /// <summary>SHA-256 of the package text (line endings normalised): the value a host gives the session as its package hash.</summary>
         public string PackageHash { get; }
 
+        private readonly int? _credits, _assessmentCredits;
+
+        /// <summary>The credits the generator's proved correct run earns in this mode (quality.proof): the baseline of the 100-point score for this case. Null when the package does not give one.</summary>
+        public int? CreditBaseline(SessionMode mode) => mode == SessionMode.Assessment ? _assessmentCredits : _credits;
+
         public ScenarioPackageReader(string packageText)
         {
             PackageHash = Logging.JsonText.Sha256Hex(packageText.Replace("\r\n", "\n"));
@@ -38,6 +43,10 @@ namespace ProcSense.Core.Content
             if (plan != null && plan.Has("events")) foreach (var e in plan.Arr("events")) planned.Add(new JsonObj(e, "package.provenance.plan.events").Str("event_id"));
             PlannedEvents = string.Join(",", planned);
             _caseJson = MiniJson.Write(caseNode);
+            var quality = root.Has("quality") ? root.ObjOrNull("quality") : null;
+            var proof = quality != null && quality.Has("proof") ? quality.ObjOrNull("proof") : null;
+            if (proof != null && proof.Has("credits")) _credits = (int)proof.Int("credits");
+            if (proof != null && proof.Has("assessment_credits")) _assessmentCredits = (int)proof.Int("assessment_credits");
         }
 
         public string ReadText(string relativePath)

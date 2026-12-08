@@ -63,6 +63,8 @@ namespace ProcSense.Core.Content
 
         public bool Has(string key) => _d.ContainsKey(key);
 
+        public IEnumerable<string> Keys => _d.Keys;
+
         public string Sub(string key) => _path.Length == 0 ? key : _path + "." + key;
 
         public void Finish()

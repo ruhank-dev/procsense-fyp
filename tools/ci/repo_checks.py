@@ -199,7 +199,7 @@ def check_deferred_register() -> list[str]:
 def check_prompt_history() -> list[str]:
     f = ROOT / "docs" / "previous_prompt.md"
     if not f.exists():
-        return ["docs/previous_prompt.md is missing"]
+        return []   # a local, git-ignored file (owner, 08 Dec 2026): checked only where it exists
     text = read(f)
     problems = []
     body = text.split("---", 1)[-1]

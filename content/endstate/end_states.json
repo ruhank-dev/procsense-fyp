@@ -62,7 +62,8 @@
   }
  ],
  "items": {
-  "surfaced_late": "major.hidden_fact_surfaced_late"
+  "surfaced_late": "major.hidden_fact_surfaced_late",
+  "proceeded_against": "critical.proceeded_against_case_decision"
  },
  "refs": [
   "SR-2838",

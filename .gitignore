@@ -72,6 +72,10 @@ AGENTS.md
 INSTRUCTIONS.md
 CLAUDE.md
 INSTRUCTION.md
+claude-optimizer.md
+
+# --- the owner's prompt history stays on this computer ---
+docs/previous_prompt.md
 
 # --- OS / editors ---
 .DS_Store

@@ -59,6 +59,10 @@ def get_organisation(session: Session, organisation_id: uuid.UUID) -> Organisati
     return session.get(Organisation, organisation_id)
 
 
+def organisation_by_slug(session: Session, slug: str) -> Organisation | None:
+    return session.scalars(select(Organisation).where(Organisation.slug == slug)).first()
+
+
 def slug_taken(session: Session, slug: str) -> bool:
     return session.scalar(select(func.count()).select_from(Organisation).where(Organisation.slug == slug)) > 0
 

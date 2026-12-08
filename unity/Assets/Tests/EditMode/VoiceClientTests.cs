@@ -38,6 +38,18 @@ namespace ProcSense.Tests.EditMode
         private static PushToTalk Talk(FakeMic mic) { var t = new GameObject("talk").AddComponent<PushToTalk>(); t.Mic = mic; return t; }
 
         [Test]
+        public void Without_the_microphone_permission_nothing_is_recorded_and_the_trainee_is_told_to_allow_it()
+        {
+            var mic = new FakeMic();
+            var talk = Talk(mic);
+            talk.MicAllowed = () => false;
+            Assert.IsFalse(talk.Press());
+            Assert.AreEqual(0, mic.Begins);
+            Assert.AreEqual(PushToTalk.AllowMicrophone, talk.Status);
+            Object.DestroyImmediate(talk.gameObject);
+        }
+
+        [Test]
         public void One_failed_check_is_offline_at_once_and_a_good_one_brings_voice_back_and_checks_are_30_seconds_apart()
         {
             var state = new VoiceHealthState();

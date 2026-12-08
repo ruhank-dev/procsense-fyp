@@ -130,7 +130,7 @@ namespace ProcSense.VR.Flow
 
         // ------------------------------------------------------------------ generated scenarios (P3-SCN-06)
 
-        /// <summary>Where the next case comes from in training: the authored pool, or a generated scenario package from the service. The examination always plays approved authored cases.</summary>
+        /// <summary>Where the next case comes from, in training and in the examination (ADR-0033): the authored pool, or a case the service builds for this person.</summary>
         public CaseSource Source { get; private set; } = CaseSource.Authored;
         /// <summary>What the briefing says about where its case came from ("Authored case", "Generated scenario X", or why the authored case is playing instead).</summary>
         public string SourceLine { get; private set; } = "";
@@ -141,8 +141,26 @@ namespace ProcSense.VR.Flow
 
         public void SetSource(CaseSource source)
         {
-            Source = Mode == SessionMode.Practice ? source : CaseSource.Authored;
+            Source = source;
             Changed?.Invoke();
+        }
+
+        /// <summary>Opens the app's sign-in screen over the menu and calls back when it closes (MenuFlowInstaller sets it).</summary>
+        public Action<Action> OpenSignIn;
+
+        /// <summary>True when a person is signed in to the service (the offline demo account is not: it has no history to build a case from).</summary>
+        public static bool SignedInToService => AuthService.Current != null && AuthService.Current.IsSignedIn;
+
+        /// <summary>"Sign In to Get Generated": sign in, then come back to the same menu with generated cases switched on.</summary>
+        public void SignInForGenerated()
+        {
+            if (OpenSignIn == null) { Message = "Restart the app and sign in with your account to get generated cases."; Changed?.Invoke(); return; }
+            OpenSignIn(() =>
+            {
+                if (SignedInToService) { Source = CaseSource.Generated; Message = ""; }
+                else Message = "Not signed in. Generated cases need your own account.";
+                Changed?.Invoke();
+            });
         }
 
         /// <summary>The scenario family of a procedure (S1 cholecystectomy, S2 appendicectomy).</summary>
@@ -150,17 +168,17 @@ namespace ProcSense.VR.Flow
 
         /// <summary>
         /// After the authored case was drawn and briefed, asks for a generated scenario of the same family and level and, if one starts, briefs it instead (the trainee has done nothing yet, so
-        /// nothing is lost). Any failure keeps the authored case and says why on the briefing. Training only.
+        /// nothing is lost). Any failure keeps the authored case and says why on the briefing. Both modes.
         /// </summary>
         public IEnumerator Generate()
         {
-            if (Phase != MenuPhase.Briefing || Mode != SessionMode.Practice || Source != CaseSource.Generated) yield break;
+            if (Phase != MenuPhase.Briefing || Source != CaseSource.Generated) yield break;
             Fetching = true;
             SourceLine = "Fetching a generated scenario…";
             Changed?.Invoke();
             ProcSense.VR.Sync.PackageStart result = null;
             ulong seed = _drawSeed();
-            var fetch = Fetch ?? ((family, level, s, done) => ProcSense.VR.Sync.PackageSessionStarter.Run(ProcSense.VR.Auth.AuthService.Current ?? ProcSense.VR.Auth.AuthService.Factory(), _host, family, level, s, SessionMode.Practice, done, _reader));
+            var fetch = Fetch ?? ((family, level, s, done) => ProcSense.VR.Sync.PackageSessionStarter.Run(ProcSense.VR.Auth.AuthService.Current ?? ProcSense.VR.Auth.AuthService.Factory(), _host, family, level, s, Mode, done, _reader));
             yield return fetch(FamilyOf(Procedure), Level == TrainingLevel.Beginner ? "beginner" : "advanced", seed, r => result = r);   // the pool is generated at two levels; intermediate plays the full (advanced) packages
             Fetching = false;
             if (Phase != MenuPhase.Briefing) yield break;                                       // the trainee went back meanwhile
@@ -168,9 +186,10 @@ namespace ProcSense.VR.Flow
             {
                 var content = _host.Content;
                 _host.Session.Checker = new Session.CheckSource(content, () => (_host.SubsystemFactory ?? Subsystems.Default)(content));
-                Plan = new SessionPlan(_host.Session.Case.Id, _host.Session.Seed, SessionMode.Practice, new SessionOptions(_host.Session.Level, _host.Session.Variant, _host.Session.Noise, _host.Session.PulseTrace, _host.Session.PlannedEvents), Procedure, CaseSource.Generated, null);
+                Plan = new SessionPlan(_host.Session.Case.Id, _host.Session.Seed, Mode, new SessionOptions(_host.Session.Level, _host.Session.Variant, _host.Session.Noise, _host.Session.PulseTrace, _host.Session.PlannedEvents), Procedure, CaseSource.Generated, null);
                 if (content.CaseFiles.TryGetValue(Plan.CaseId, out var file)) Briefing = BriefingFacts.From(file);
                 SourceLine = "Generated scenario " + result.CaseId + (string.IsNullOrEmpty(result.Message) ? "" : " (" + result.Message + ")");
+                if (Mode == SessionMode.Practice && result.Focus.Length > 0) SourceLine += "\nChosen to practise: " + string.Join(", ", result.Focus) + ".";   // never in the examination: it would be a hint
             }
             else SourceLine = (result == null ? "No answer from the scenario service." : string.IsNullOrEmpty(result.Message) ? "The generated scenario could not start." : result.Message) + " The authored case is playing.";
             Changed?.Invoke();
@@ -217,13 +236,17 @@ namespace ProcSense.VR.Flow
             var outcome = ActionGateway.Apply(_host, new SimAction(ExamControl.SubmitPatient, "", Channel.Vr, p), ActionSource.Menu);
             if (outcome.Accepted)
             {
-                Summary = ResultSummary.From(_host.Session, _host.Content, (_host.Session.Mode == SessionMode.Assessment ? _examCredits : _credits).TryGetValue(_host.Session.Case.Id, out var c) ? c : (int?)null, _grades);
+                Summary = ResultSummary.From(_host.Session, _host.Content, CreditBaseline(), _grades);
                 if (EndSessionOnSubmit) _host.EndSession();
                 Go(MenuPhase.Results);
             }
             else Changed?.Invoke();
             return outcome;
         }
+
+        // an authored case has its baseline in the content; a generated one carries it in its package
+        private int? CreditBaseline() =>
+            (_host.Session.Mode == SessionMode.Assessment ? _examCredits : _credits).TryGetValue(_host.Session.Case.Id, out var c) ? c : SimulationHost.PackageBaseline(_host.PackageHash, _host.Session.Mode);
 
         public void CancelSubmit() { _submitPending = false; Message = ""; Changed?.Invoke(); }
 
@@ -267,9 +290,26 @@ namespace ProcSense.VR.Flow
                 foreach (var file in new DirectoryInfo(dir).GetFiles("*.jsonl").Where(f => !f.Name.Contains("_followup_")).OrderByDescending(f => f.LastWriteTimeUtc).Take(5))
                 {
                     ResumeOffer offer;
-                    try { offer = SessionResume.Open(File.ReadAllText(file.FullName), _reader, CheckManifest); }
+                    string hash = "", packageText = null;
+                    var reader = _reader;
+                    try
+                    {
+                        var text = File.ReadAllText(file.FullName);
+                        hash = ProcSense.Core.Replay.SessionFile.HeaderOf(text).ScenarioPackageHash;
+                        if (hash.Length > 0)   // a generated case: its kept copy goes in front of the real content, as when it started
+                        {
+                            packageText = File.ReadAllText(SimulationHost.PackageFile(hash));
+                            var package = new ScenarioPackageReader(packageText);
+                            if (package.PackageHash != hash) continue;
+                            reader = new CompositeContentReader(package, _reader);
+                        }
+                        offer = SessionResume.Open(text, reader, hash.Length == 0 && CheckManifest);
+                    }
                     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ContentException || e is FormatException || e is InvalidCastException || e is ArgumentException) { continue; }
                     if (!offer.CanResume || offer.Session.Submitted) continue;
+                    _interruptedReader = reader;
+                    _interruptedHash = hash;
+                    _interruptedPackage = packageText;
                     Interrupted = offer;
                     InterruptedPath = file.FullName;
                     break;
@@ -277,6 +317,9 @@ namespace ProcSense.VR.Flow
             }
             Changed?.Invoke();
         }
+
+        private IContentReader _interruptedReader;
+        private string _interruptedHash = "", _interruptedPackage;
 
         /// <summary>Continues the interrupted session exactly where it stopped (same state, same log hash). The old log file is removed: the next save writes the whole log again.</summary>
         public bool Resume()
@@ -287,10 +330,12 @@ namespace ProcSense.VR.Flow
             Mode = session.Mode;
             Level = session.Level;
             ModeChoice.Choose(Mode);
-            _host.ResumeSession(session, offer.Content, _reader);
+            _host.ResumeSession(session, offer.Content, _interruptedReader ?? _reader, _interruptedHash);
+            bool generated = _interruptedHash.Length > 0;
+            if (generated) ProcSense.VR.UI.Training.TrainingPaths.Current.Register(session.Case.Id, Mode == SessionMode.Practice ? _interruptedPackage : null);
             var entry = _catalogue.Find(session.Case.Id);
-            Procedure = entry != null ? entry.Procedure : "";
-            Plan = new SessionPlan(session.Case.Id, session.Seed, session.Mode, new SessionOptions(session.Level, session.Variant, session.Noise, session.PulseTrace, session.PlannedEvents), Procedure, CaseSource.Authored, null);
+            Procedure = entry != null ? entry.Procedure : generated && offer.Content.CaseFiles[session.Case.Id].Scenario == "S2" ? "appendicectomy" : generated ? "cholecystectomy" : "";
+            Plan = new SessionPlan(session.Case.Id, session.Seed, session.Mode, new SessionOptions(session.Level, session.Variant, session.Noise, session.PulseTrace, session.PlannedEvents), Procedure, generated ? CaseSource.Generated : CaseSource.Authored, null);
             if (!_recent.Contains(Plan.CaseId)) _recent.Add(Plan.CaseId);
             Briefing = BriefingFacts.From(offer.Content.CaseFiles[Plan.CaseId]);
             Summary = null;
@@ -338,7 +383,7 @@ namespace ProcSense.VR.Flow
             Summary = null;
             _submitPending = false;
             Message = result.Substitutions.Count > 0 ? "Another case was started: " + result.Substitutions[0].CaseId + " could not be used." : "";
-            SourceLine = Source == CaseSource.Generated && Mode == SessionMode.Practice ? "" : "Authored case";
+            SourceLine = Source == CaseSource.Generated ? "" : "Authored case";
             Go(MenuPhase.Briefing);
             return true;
         }

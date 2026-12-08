@@ -33,6 +33,7 @@ class PackageRequest(BaseModel):
     level: Literal["beginner", "advanced"]
     exclude_spines: list[str] = []
     exclude_fingerprints: list[str] = []
+    mode: Literal["practice", "assessment"] = "practice"   # assessment (quiz) gets no step guidance with the case
     session_id: str = Field(default="", max_length=64)   # the session whose optional headset socket is told how generation goes (P3-NET-12); empty = nobody is told
 
 
@@ -42,6 +43,7 @@ class PackageOffer(BaseModel):
     level: str
     case_id: str
     spine: str
+    focus: list[str] = []   # the weak areas the case was chosen for, in words (empty when the history shows none)
 
 
 class PackageReply(BaseModel):

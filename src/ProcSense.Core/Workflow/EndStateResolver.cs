@@ -169,12 +169,16 @@ namespace ProcSense.Core.Workflow
             bool stopped = clinical.HasFlag(StopFlag) || clinical.HasFlag(SafetyChecklistSubsystem.StoppedFlag);
             if (chosen.Length == 0 && !ready && !stopped) return "";                                      // the case goes on
             var items = AllItems().ToList();
+            if (ProceededAgainstCase) return "SAFETY_FAILURE";
             if (items.Any(i => i.StartsWith(Tables.FailurePrefix, StringComparison.Ordinal))) return "SAFETY_FAILURE";
             if (clinical.HasFlag(StopFlag)) return "SAFE_BUT_DELAYED";
             if (chosen.Length > 0) return chosen;
             if (ready) return items.Any(i => Tables.DelayItems.Contains(i)) ? "SAFE_BUT_DELAYED" : "READY_SAFE";
             return "SAFETY_FAILURE";                                                                      // the checklist stopped the case (a skipped item, repeatedly)
         }
+
+        // the patient reached the incision although the case's own approved answer is to postpone or redirect: a blocker was violated (end_states.csv, SR-0814)
+        private bool ProceededAgainstCase => _s.SafetyStep?.ReadyForIncision == true && (_s.DecisionStep?.EndState.Length ?? 0) == 0 && _s.DecisionStep?.CaseRulesOutSurgery == true;
 
         /// <summary>
         /// submit_patient (P3-EXM-05): the trainee sent the patient on before the case had ended. A case that has already ended keeps its end state (submitting a finished case changes nothing); one that
@@ -197,6 +201,8 @@ namespace ProcSense.Core.Workflow
             if (end.Length == 0) return;
             Resolved = end;
             _s.Patient.Clinical.SetFlag(DoneFlag);
+            if (ProceededAgainstCase && Tables.Items.TryGetValue("proceeded_against", out var item))
+                _history.Add(new GraphEvent("proceeded_against_case", end, _s.Clock.Steps, new[] { item }));
             _history.Add(new GraphEvent("end_state:" + end, end, _s.Clock.Steps, Array.Empty<string>()));
             _s.Events.Publish(new WorkflowEvent(Event, end));
         }

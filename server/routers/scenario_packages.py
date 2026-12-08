@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 
 from pathlib import Path
@@ -18,13 +19,16 @@ from server.auth.dependencies import CurrentUser, current_user, db_session
 from server.config import Settings, get_settings
 from server.generation import history as generation_history
 from server.lan.notices import get_hub
+from server.ratelimit import RateLimiter
 from server.repositories import generation_history as history_table
 from server.repositories import sessions as repository
 from server.schemas.headset_notice import Notice
 from server.schemas.sessions import PackageOffer, PackageReply, PackageRequest
 
 router = APIRouter(tags=["scenario packages"])
+log = logging.getLogger("procsense.generation")
 HASH = re.compile(r"^[0-9a-f]{64}$")
+_limiters: dict[int, RateLimiter] = {}
 
 
 def _active_member(user: CurrentUser) -> None:
@@ -35,7 +39,7 @@ def _active_member(user: CurrentUser) -> None:
 @router.post("/scenario-packages/next", response_model=PackageOffer)
 def next_package(body: PackageRequest, user: CurrentUser = Depends(current_user), db: DbSession = Depends(db_session), settings: Settings = Depends(get_settings)) -> PackageOffer:
     """The next pre-generated package for a family and level that the trainee has not met, checked against the pool's index and stored here by its hash (DT-199). The headset then fetches the bytes with GET /scenario-packages/{hash}
-    and plays them in practice mode; an assessment session refuses a generated package whatever is fetched. The pool is a folder the operator fills with tools/generation/pool.py; without one the answer is 503 no_pool, and with no package left 404 pool_empty:
+    and plays them in practice mode only (an assessment accepts only a case generated for it by /generate). The pool is a folder the operator fills with tools/generation/pool.py; without one the answer is 503 no_pool, and with no package left 404 pool_empty:
     the headset then plays an authored case, as it does offline."""
     _active_member(user)
     if not settings.package_pool_dir:
@@ -86,29 +90,53 @@ def _tell(body: PackageRequest, progress: float, detail: str) -> None:
 
 @router.post("/scenario-packages/generate", response_model=PackageOffer)
 def generate_package(body: PackageRequest, user: CurrentUser = Depends(current_user), db: DbSession = Depends(db_session), settings: Settings = Depends(get_settings)) -> PackageOffer:
-    """A package built on request (DT-199, p1-live-scenario-generation): the person's own history (DT-201) steers the objectives and the novelty check, the deterministic pipeline builds and gates a package, and it is stored by its hash
-    like a pooled one. Practice only. Answers 503 generation_off unless LIVE_GENERATION is on, and 404 pool_fallback when the pipeline could not make a good package (the headset then asks for a pooled one, or plays an authored case)."""
+    """A package built on request (DT-199, p1-live-scenario-generation): the person's own history (DT-201) steers the objectives and the novelty check, the generator (SCENARIO_GENERATOR) builds and gates a package, and it is stored by its hash
+    like a pooled one. Both modes (ADR-0033); assessment gets no training path. Answers 503 generation_off unless LIVE_GENERATION is on, and 404 pool_fallback when the pipeline could not make a good package (the headset then asks for a pooled one, or plays an authored case)."""
     _active_member(user)
     if not settings.live_generation:
         raise HTTPException(status_code=503, detail={"code": "generation_off"})
-    from server.generation import pipeline
+    limiter = _limiters.setdefault(settings.generation_rate_per_hour, RateLimiter(settings.generation_rate_per_hour))
+    if not limiter.allow(user.profile.user_id):
+        raise HTTPException(status_code=429, detail={"code": "too_many_requests"})
     _tell(body, 0.1, "generating")
     entries = history_table.entries(db, user.profile.user_id, user.profile.pseudonym)
+    if settings.scenario_generator == "modular":
+        return _generate_modular(body, user, db, settings, entries)
+    from server.generation import pipeline
     fingerprints = generation_history.recent_fingerprints(entries) + list(body.exclude_fingerprints)
     request = {"version": 1, "trainee": user.profile.pseudonym, "mode": "practice", "scenario": body.scenario, "level": body.level}
     result = pipeline.generate(request, generation_history.session_records(entries), generation_history.novelty_history(entries), _context(), recent_fingerprints=fingerprints)
     if result.package is None:
         _tell(body, 1.0, "pool_fallback")
         raise HTTPException(status_code=404, detail={"code": "pool_fallback", "fallback": result.fallback})
+    return _offer(body, db, settings, result.package)
+
+
+def _generate_modular(body: PackageRequest, user: CurrentUser, db: DbSession, settings: Settings, entries: list) -> PackageOffer:
+    from server.generation import live
+    engine = settings.generator_engine()
+    if not engine:
+        _tell(body, 1.0, "pool_fallback")
+        raise HTTPException(status_code=503, detail={"code": "engine_not_configured"})
+    result = live.build(body.scenario, body.level, entries, engine, mode=body.mode, exclude=set(body.exclude_fingerprints), trainee=user.profile.pseudonym)
+    for rejected in result.rejected:
+        log.warning("generated case refused: modules=%s reason=%s", ",".join(rejected["modules"]), rejected["reason"][:400])
+    if result.package is None:
+        _tell(body, 1.0, "pool_fallback")
+        raise HTTPException(status_code=404, detail={"code": "pool_fallback", "fallback": "no_valid_case"})
+    return _offer(body, db, settings, result.package, result.focus, issued=body.mode == "assessment")   # a practice case carries its step list: no assessment with it
+
+
+def _offer(body: PackageRequest, db: DbSession, settings: Settings, pkg: dict, focus: list[str] | None = None, issued: bool = False) -> PackageOffer:
     from server.generation import package as package_module
-    raw = package_module.file_text(result.package).encode("utf-8")
+    raw = package_module.file_text(pkg).encode("utf-8")
     if len(raw) > settings.max_package_bytes:
         raise HTTPException(status_code=413, detail={"code": "package_too_large"})
     digest = hashlib.sha256(raw).hexdigest()
-    repository.store_package(db, digest, raw)
+    repository.store_package(db, digest, raw, issued=issued)
     db.commit()
     _tell(body, 1.0, "ready")
-    return PackageOffer(package_hash=digest, scenario=body.scenario, level=body.level, case_id=result.package["case"]["id"], spine=result.package["provenance"]["spine"])
+    return PackageOffer(package_hash=digest, scenario=body.scenario, level=body.level, case_id=pkg["case"]["id"], spine=pkg["provenance"]["spine"], focus=focus or [])
 
 
 @router.get("/scenario-packages/{package_hash}")

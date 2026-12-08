@@ -34,4 +34,5 @@ def reset() -> FileResponse:
 @router.get("/config.json")
 def public_config(settings: Settings = Depends(get_settings)) -> JSONResponse:
     """What the page needs to sign a person in with the account system: the project address and the publishable key (made to be public; the secret key never leaves the server)."""
-    return JSONResponse({"supabase_url": settings.supabase_url.rstrip("/"), "supabase_publishable_key": settings.supabase_publishable_key}, headers={"Cache-Control": "no-cache"})
+    return JSONResponse({"supabase_url": settings.supabase_url.rstrip("/"), "supabase_publishable_key": settings.supabase_publishable_key,
+                         "self_registration": bool(settings.self_registration_organisation.strip())}, headers={"Cache-Control": "no-cache"})

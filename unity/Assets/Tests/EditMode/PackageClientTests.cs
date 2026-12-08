@@ -138,7 +138,7 @@ namespace ProcSense.Tests.EditMode
             new CompositeContentReader(new FileContentReader(Path.Combine(Repo, "content")), new FileContentReader(Path.Combine(Repo, "tests", "fixtures")));
 
         [Test]
-        public void The_starter_fetches_and_plays_a_package_in_practice_and_never_fetches_for_assessment()
+        public void The_starter_plays_a_package_in_both_modes_and_the_examination_never_takes_a_pooled_one()
         {
             var text = File.ReadAllText(Fixture);
             var hash = PackageClient.Sha256Hex(text);
@@ -155,9 +155,15 @@ namespace ProcSense.Tests.EditMode
                 int before = http.Urls.Count;
                 PackageStart assessment = null;
                 Run(PackageSessionStarter.Run(auth, host, "S1", "beginner", 7, SessionMode.Assessment, r => assessment = r, Real()));
-                Assert.IsFalse(assessment.Started);
+                Assert.IsFalse(assessment.Started, "no freshly built case: the examination does not fall back to the pool");
                 Assert.IsTrue(assessment.PlayAuthoredInstead);
-                Assert.AreEqual(before, http.Urls.Count, "assessment must not even ask the service");
+                Assert.AreEqual(before + 1, http.Urls.Count);
+                StringAssert.EndsWith("/scenario-packages/generate", http.Urls[http.Urls.Count - 1]);
+                http.Answer("POST", Base + "/scenario-packages/generate", 200, Offer(hash));
+                Run(PackageSessionStarter.Run(auth, host, "S1", "beginner", 7, SessionMode.Assessment, r => assessment = r, Real()));
+                Assert.IsTrue(assessment.Started, assessment.Message);
+                Assert.AreEqual(SessionMode.Assessment, host.Session.Mode);
+                StringAssert.Contains("\"mode\":\"assessment\"", http.Bodies[http.Bodies.Count - 2]);
             }
             finally { UnityEngine.Object.DestroyImmediate(host.gameObject); }
         }

@@ -50,6 +50,20 @@ namespace ProcSense.VR.Voice
     public sealed class PushToTalk : MonoBehaviour
     {
         public IMicrophone Mic = new UnityMicrophone();
+        /// <summary>False when the headset has not yet allowed the microphone (it is then asked for). Without the permission Android hands out a silent recording. Replaced by tests.</summary>
+        public Func<bool> MicAllowed = AndroidMicrophonePermission;
+        public const string AllowMicrophone = "Allow the microphone, then hold the button and speak.";
+
+        private static bool AndroidMicrophonePermission()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone)) return true;
+            UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+            return false;
+#else
+            return true;
+#endif
+        }
         public Func<AuthService> Auth = () => AuthService.Current;
         public event Action<string> Transcribed;
         public event Action<string> StatusChanged;
@@ -88,6 +102,7 @@ namespace ProcSense.VR.Voice
         {
             if (Recording) return false;
             if (Offline()) { Set(VoiceHealthState.OfflineBanner); return false; }
+            if (!MicAllowed()) { Set(AllowMicrophone, true); return false; }
             if (!Mic.Begin(out _rate)) { Set("No microphone found: use the tablet."); return false; }
             Recording = true;
             _startedAt = Time.realtimeSinceStartup;

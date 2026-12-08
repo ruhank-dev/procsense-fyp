@@ -129,7 +129,7 @@
       "actor": "link",
       "label": "LG-01",
       "title": "Session request",
-      "text": "Partly built. Unity or the CLI asks for a session: trainee pseudonym, mode (practice only for generated cases), scenario family (S1 or S2)… Plans: A2.",
+      "text": "Partly built. Unity or the CLI asks for a session: trainee pseudonym, mode (practice or assessment, ADR-0033), scenario family (S1 or S2), optional focus competencies… Plans: A2.",
       "tone": "sun"
     },
     {

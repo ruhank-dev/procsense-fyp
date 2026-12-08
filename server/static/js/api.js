@@ -48,6 +48,17 @@ export function signOut() {
   onSignedOut();
 }
 
+// true when the account is ready to use now; false when the account system first emails a confirmation link
+export async function signUp(email, password) {
+  await loadConfig();
+  const response = await fetch(authUrl('/signup'), { method: 'POST', headers: authHeaders(), body: JSON.stringify({ email, password }) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new ApiError(response.status, response.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'The account could not be created. Use a real email address and a password of at least 8 characters.');
+  if (!body.access_token) return false;
+  keep(body);
+  return true;
+}
+
 export async function requestPasswordReset(email) {
   await loadConfig();
   await fetch(authUrl('/recover'), { method: 'POST', headers: authHeaders(), body: JSON.stringify({ email }) });   // the answer is the same whether the address exists or not

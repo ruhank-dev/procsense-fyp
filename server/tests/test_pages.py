@@ -60,7 +60,7 @@ def test_the_public_config_has_the_project_address_and_the_publishable_key_but_n
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_must_not_leak")
     config.get_settings.cache_clear()
     r = app_without_database.get("/config.json")
-    assert r.json() == {"supabase_url": "https://abcdef.supabase.co", "supabase_publishable_key": "sb_publishable_test_value"}
+    assert r.json() == {"supabase_url": "https://abcdef.supabase.co", "supabase_publishable_key": "sb_publishable_test_value", "self_registration": False}
     assert "must_not_leak" not in r.text
     config.get_settings.cache_clear()
 

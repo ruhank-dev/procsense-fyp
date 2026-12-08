@@ -355,7 +355,7 @@ namespace ProcSense.Core.Workflow.Steps
             }
             order.Results.Clear();
             order.Results.AddRange(made.Records);
-            order.Report = _content.Imaging.Resolve(_file?.TableKey ?? _s.Case.Id, def.Id);
+            order.Report = _content.Imaging.Resolve(ImagingKey(def.Id), def.Id);
             order.ResultIds = made.Records.Select(r => r.Id).ToList();
             order.State = "RESULT_AVAILABLE";
             Note(order, "RESULT_AVAILABLE", Array.Empty<string>());
@@ -369,6 +369,15 @@ namespace ProcSense.Core.Workflow.Steps
                 _history.Add(new GraphEvent("sample_artefact:" + r, order.Test, _s.Clock.Steps, Array.Empty<string>()));
             if (order.ResultIds.Count == 0) _s.Events.Publish(new ResultReady(order.Test, "", order.Instance));
             foreach (var id in order.ResultIds) _s.Events.Publish(new ResultReady(order.Test, id, order.Instance));
+        }
+
+        // the case whose imaging reports this test shows: the one a composed case names for one of the test's studies, otherwise the case's own table key
+        private string ImagingKey(string test)
+        {
+            if (_file != null && _content.Imaging.Tests.TryGetValue(test, out var studies))
+                foreach (var study in studies)
+                    if (_file.ImagingFrom.TryGetValue(study, out var source)) return source;
+            return _file?.TableKey ?? _s.Case.Id;
         }
 
         // A lab delay (the event named in the content) pushes every test still processing back by the content's minutes.

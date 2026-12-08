@@ -54,6 +54,12 @@ namespace ProcSense.Core.Content
         /// <summary>Who takes the patient home and stays with them, when the case file states it (DT-178); null means the case says nothing and the card answers "not stated".</summary>
         public ResponsibleAdult? ResponsibleAdult { get; init; }
 
+        /// <summary>For a case composed from problem modules: the approved cases whose problem-discovery rules apply beside the spine's. Empty for every other case.</summary>
+        public IReadOnlyList<string> ComposedFrom { get; init; } = new List<string>();
+
+        /// <summary>For a composed case: imaging study to the approved case whose report that study shows; a study not named here comes from <see cref="TableKey"/>.</summary>
+        public IReadOnlyDictionary<string, string> ImagingFrom { get; init; } = new Dictionary<string, string>();
+
         /// <summary>Facts about the patient that change which critical limits apply: on_warfarin, known_kidney_failure.</summary>
         public IReadOnlyList<string> Facts => FactsOrNull ?? new List<string>();
     }

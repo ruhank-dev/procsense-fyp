@@ -159,7 +159,7 @@
    "teaching": false
   },
   {
-   "match": "^(decision_correct|decision_wrong|postponed_appropriately|redirected_appropriately|postponed_unnecessarily|redirected_unnecessarily|postponed_in_emergency|emergency_not_declared)$",
+   "match": "^(decision_correct|decision_wrong|postponed_appropriately|redirected_appropriately|postponed_unnecessarily|redirected_unnecessarily|postponed_in_emergency|emergency_not_declared|proceeded_against_case_decision)$",
    "behaviour": "b14",
    "type": "APPROPRIATENESS",
    "teaching": false

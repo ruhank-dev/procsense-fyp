@@ -94,6 +94,7 @@ def test_live_generation_tells_the_headset_socket(lan, monkeypatch):
     from server.routers import scenario_packages
     client, _ = lan
     monkeypatch.setenv("LIVE_GENERATION", "1")
+    monkeypatch.setenv("SCENARIO_GENERATOR", "pipeline")
     config.get_settings.cache_clear()
     monkeypatch.setattr(scenario_packages, "_context", lambda: None)
     monkeypatch.setattr(pipeline, "generate", lambda *a, **k: SimpleNamespace(package=None, fallback="test"))

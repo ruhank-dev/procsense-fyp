@@ -4,7 +4,7 @@ from __future__ import annotations
 import gzip
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
@@ -39,8 +39,15 @@ def get_package(db: DbSession, package_hash: str) -> bytes | None:
     return gzip.decompress(blob) if blob is not None else None
 
 
-def store_package(db: DbSession, package_hash: str, raw: bytes) -> bool:
-    """Stores a package once. Returns False when it was already there."""
-    inserted = db.execute(insert(ScenarioPackage).values(hash=package_hash, package_gz=gzip.compress(raw, compresslevel=6, mtime=0), size_bytes=len(raw))
+def package_issued(db: DbSession, package_hash: str) -> bool:
+    """True for a package this service built itself."""
+    return db.scalar(select(ScenarioPackage.issued).where(ScenarioPackage.hash == package_hash)) is True
+
+
+def store_package(db: DbSession, package_hash: str, raw: bytes, issued: bool = False) -> bool:
+    """Stores a package once. Returns False when it was already there. `issued` is set only by the service's own generator for an assessment case, never for a headset's upload."""
+    inserted = db.execute(insert(ScenarioPackage).values(hash=package_hash, package_gz=gzip.compress(raw, compresslevel=6, mtime=0), size_bytes=len(raw), issued=issued)
                           .on_conflict_do_nothing(index_elements=["hash"]).returning(ScenarioPackage.hash)).scalar_one_or_none()
+    if inserted is None and issued:
+        db.execute(update(ScenarioPackage).where(ScenarioPackage.hash == package_hash).values(issued=True))
     return inserted is not None

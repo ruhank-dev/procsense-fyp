@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from server import database, logging_setup
+from server import database, database_setup, logging_setup
 from server.config import get_settings
 from server.lan.notices import get_hub
 from server.middleware.lan_pairing import LanPairing
@@ -30,6 +30,7 @@ def _sweep_on_start() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    database_setup.auto_migrate(get_settings())
     threading.Thread(target=_sweep_on_start, name="verify-sweep", daemon=True).start()
     yield
     get_hub().shutdown()    # a headset with the optional socket open hears that the laptop is stopping (P3-NET-12)

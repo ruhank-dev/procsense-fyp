@@ -97,6 +97,7 @@ def test_a_package_is_built_on_request_stored_by_its_hash_and_steered_by_the_his
     headers = world.api.headers(world.trainee)
     assert world.api.client.post("/scenario-packages/generate", json={"scenario": "S1", "level": "advanced"}, headers=headers).status_code == 503      # off by default
     monkeypatch.setenv("LIVE_GENERATION", "true")
+    monkeypatch.setenv("SCENARIO_GENERATOR", "pipeline")
     config.get_settings.cache_clear()
     first = world.api.client.post("/scenario-packages/generate", json={"scenario": "S1", "level": "advanced"}, headers=headers)
     assert first.status_code == 200, first.text

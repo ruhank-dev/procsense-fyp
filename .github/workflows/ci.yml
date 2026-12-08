@@ -216,6 +216,7 @@ jobs:
       - name: The image builds, answers /health and /health/db, and its engine verifies a session with its content
         run: |
           docker build -f server/Dockerfile -t procsense-server .
+          docker run --rm -i procsense-server python - < tools/ci/generation_in_image.py
           docker run -d --name svc --network host -e PORT=8000 -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/procsense_test procsense-server
           for i in $(seq 1 20); do curl -fsS http://localhost:8000/health && break || sleep 2; done
           curl -fsS http://localhost:8000/health/db

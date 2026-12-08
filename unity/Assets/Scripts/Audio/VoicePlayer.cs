@@ -92,9 +92,19 @@ namespace ProcSense.VR.Audio
         }
 
         private string CaseId => _host?.Session?.Case.Id ?? "";
+        private string _generatedLines = "";   // the package whose patient lines are in the catalogue
+
+        private void AddGeneratedPatient()
+        {
+            if (_host?.Session == null || _host.Content == null || _host.PackageHash.Length == 0 || _host.PackageHash == _generatedLines) return;
+            if (!_host.Content.CaseFiles.TryGetValue(CaseId, out var file)) return;
+            Catalog.SetPatientLines(file, _host.Session.Variant);
+            _generatedLines = _host.PackageHash;
+        }
 
         private void OnApplied(SimAction a, ActionOutcome o)
         {
+            AddGeneratedPatient();
             var nurse = ProcSense.VR.Views.NurseWristbandController.Instance;
             bool visit = nurse != null && nurse.ObserveApplied(a, o);
             foreach (var l in Catalog.For(CaseId, a, o))

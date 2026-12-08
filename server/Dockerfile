@@ -21,6 +21,8 @@ COPY content ./content
 COPY tools/composer ./tools/composer
 COPY tools/content ./tools/content
 COPY tests/golden ./tests/golden
+# the case generator builds its proof run with these (ADR-0033)
+COPY tools/golden ./tools/golden
 COPY docs/research/clinical_verification.md ./docs/research/clinical_verification.md
 # the engine and the content it verifies with, prepared by `task server-engine-prepare` (CI does it before the image is built)
 COPY server/engine /opt/engine

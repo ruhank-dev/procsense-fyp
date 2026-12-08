@@ -134,9 +134,9 @@ namespace ProcSense.VR.Bridge
         /// Continues a session that was replayed from its saved log (SessionResume): it becomes the running session exactly as it stood when it was interrupted. The caller removes the old log file, because the
         /// next save writes the whole log again under a new session id.
         /// </summary>
-        public void ResumeSession(Session session, ContentPackage content, IContentReader reader)
+        public void ResumeSession(Session session, ContentPackage content, IContentReader reader, string packageHash = "")
         {
-            PackageHash = "";
+            PackageHash = packageHash ?? "";
             TwinHash = "";
             _twin = null;
             Content = content;
@@ -202,7 +202,7 @@ namespace ProcSense.VR.Bridge
         /// <summary>Moves simulated time forward. Core runs whole 0.5 s steps and carries the remainder.</summary>
         /// <summary>
         /// Plays a generated scenario package (p1-live-scenario-generation-s10): the package is a content folder of one case file put in front of the real content, exactly as the command line does it. The case keeps the review status
-        /// GENERATED_PRACTICE_ONLY, so the same mode gate that every case passes refuses it in assessment mode (a ContentException). The events the package plans are given to the session, which restricts practice-mode events to them.
+        /// GENERATED_PRACTICE_ONLY and passes the same mode gate as every case (both modes, ADR-0033). In training its engine-proved step list guides the trainee; the examination never loads one. The events the package plans are given to the session, which restricts practice-mode events to them.
         /// Returns the package hash that SaveSessionLog writes into the header.
         /// </summary>
         public string StartFromPackage(string packageText, ulong seed, SessionMode mode, IContentReader real = null)
@@ -211,6 +211,8 @@ namespace ProcSense.VR.Bridge
             var composite = new CompositeContentReader(package, real ?? UnityContentReader.ForThisPlatform());
             StartSession(package.CaseId, seed, mode, composite, new SessionOptions(PlannedEvents: package.PlannedEvents));
             PackageHash = package.PackageHash;
+            KeepPackage(PackageHash, packageText);
+            ProcSense.VR.UI.Training.TrainingPaths.Current.Register(package.CaseId, mode == SessionMode.Practice ? packageText : null);
             return PackageHash;
         }
 
@@ -253,6 +255,30 @@ namespace ProcSense.VR.Bridge
         {
             try { return ContentManifestCheck.Version(reader); }
             catch (Exception e) when (e is IOException || e is ContentException || e is ArgumentException) { return "unversioned"; }
+        }
+
+        /// <summary>Where the sessions are saved.</summary>
+        public static string SessionsDirectory => SessionsDirectoryOverride ?? Path.Combine(Application.persistentDataPath, "sessions");
+
+        /// <summary>The copy of a generated scenario kept beside the sessions, so an interrupted session on it can be resumed.</summary>
+        public static string PackageFile(string hash) => Path.Combine(SessionsDirectory, "packages", hash + ".json");
+
+        /// <summary>The score baseline a kept generated scenario gives for this mode, or null (not a generated session, or the copy is gone).</summary>
+        public static int? PackageBaseline(string hash, SessionMode mode)
+        {
+            if (string.IsNullOrEmpty(hash) || !File.Exists(PackageFile(hash))) return null;
+            try { return new ScenarioPackageReader(File.ReadAllText(PackageFile(hash))).CreditBaseline(mode); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ContentException) { Debug.LogWarning("The scenario's score baseline could not be read: " + e.Message); return null; }
+        }
+
+        private static void KeepPackage(string hash, string text)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(PackageFile(hash)));
+                File.WriteAllText(PackageFile(hash), text);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.LogWarning("The scenario could not be kept for resuming: " + e.Message); }
         }
 
         /// <summary>Writes the session as JSONL (header + log) to the data folder; the CLI's replay and verify commands read it. The header carries the session id, the content version and the engine version.

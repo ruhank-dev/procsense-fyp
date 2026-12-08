@@ -45,6 +45,28 @@ namespace ProcSense.VR.Audio
             return c;
         }
 
+        /// <summary>
+        /// A generated case has no entries in the catalogue file, so its patient's answers are taken from the case itself, as tools/voice/catalogue.py does for the written cases. There is no recording:
+        /// the answer is shown as a subtitle. Replaces earlier lines of the same case id.
+        /// </summary>
+        public void SetPatientLines(CaseFile file, string variant = "")
+        {
+            Lines.RemoveAll(l => l.Case == file.Id);
+            void Add(string topic, string text, string verb, string asked = null)
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                var on = new Dictionary<string, object> { ["verb"] = verb };
+                if (asked != null) on["topic"] = asked;
+                Lines.Add(new VoiceLine { Id = "PAT-" + file.Id + "-" + topic.ToUpperInvariant(), Speaker = "patient", Case = file.Id, Text = text, Event = on });
+            }
+            Add("identity", file.SpokenIdentityAnswer, "ask_identity");
+            Add("allergies", file.AllergyAnswer, "ask_allergies");
+            Add("allergy_reaction", string.Join("; ", file.Allergies.Select(a => a.Substance + ": " + a.Reaction)), "ask_allergy_reaction");
+            Add("reason_for_admission", file.ReasonAnswer, "ask_reason_for_admission");
+            Add("responsible_adult", file.ResponsibleAdult?.Text, "ask_responsible_adult");
+            foreach (var h in file.History.Where(h => h.Variant == null || h.Variant == variant)) Add(h.Topic, h.Answer, "ask", h.Topic);
+        }
+
         /// <summary>The lines this case can say: its own and the shared ones (no case).</summary>
         public IEnumerable<VoiceLine> ForCase(string caseId) => Lines.Where(l => l.Case.Length == 0 || l.Case == caseId);
 

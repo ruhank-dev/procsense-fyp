@@ -52,6 +52,8 @@
 | CI/CD | GitHub Actions CI is green (Linux + Windows). Teammates push **directly to `main`** after `task ci`; a pre-push hook runs the same checks locally and CI re-checks on GitHub. Real server-side protection is not available on this private free-plan repo (`docs/TEAM_GIT_WORKFLOW.md`, `docs/CI.md`) |
 | Working rules added | Git commands with every hand-off; prompt history; deferred-task register; `docs/context/` kept in sync; times in UTC (INSTRUCTIONS §3, §8e–§8i) |
 
+> **8 Dec 2026:** generated cases now play in Instruction and Quiz mode after sign-in (ADR-0033). Not committed, not deployed, not headset-tested. Fixed: the engine passed a trainee who operated on a patient who had to be postponed or redirected. For Sannan: microphone permission is now requested, please test voice (DT-323).
+
 ## 🧭 Rules everyone follows
 
 - The trainee **recognises, communicates and initiates**; a clinician confirms; a nurse administers. No trainee dosing.
