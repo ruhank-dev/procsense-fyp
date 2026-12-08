@@ -299,8 +299,9 @@ def test_the_next_case_is_prepared_ahead_handed_over_at_once_and_never_the_same_
     queued.pop()()                                                                                  # the background build runs
     assert len(calls) == 2 and calls[1]["exclude"] >= {"fp-1"} and {"m1a", "m1b"} <= set(calls[1]["recent"])   # differs from what was handed over
     warm = api.client.post("/scenario-packages/prepare", json={"scenario": "S1", "level": "beginner", "mode": "practice"}, headers=api.headers(setup.trainee))
-    assert warm.status_code == 202 and warm.json()["waiting"] == 1
-    queued.clear()
+    assert warm.status_code == 202 and warm.json()["waiting"] == 1 and warm.json()["started"]
+    queued.pop()()                                                                                  # one is already waiting: the warm-up builds nothing
+    assert len(calls) == 2
     second = ask()
     assert second.status_code == 200 and second.json()["case_id"] == "GEN-2" and len(calls) == 2     # handed over at once, no build in the request
     assert len(queued) == 1
