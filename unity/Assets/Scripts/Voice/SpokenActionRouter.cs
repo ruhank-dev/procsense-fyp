@@ -128,6 +128,7 @@ namespace ProcSense.VR.Voice
             yield return Interpreter(Auth(), text, Tablet.EnabledActionIds(), turns, r => result = r);
             if (result.Reason == ProcSense.VR.Auth.HttpResult.SupersededReason) yield break;   // a newer utterance is being interpreted: nothing is said or started for this one (P3-API-04)
             Status = "Heard: " + text;
+            ProcSense.VR.Performance.ConversationScene.Instance?.OnSpoken(text, result.Addressee);   // the spoken turn shows in the conversation scene, opened by speech alone
             result.ActionIds = SpokenExamRules.StartableIds(result.ActionIds);          // a critical physical action is never started by speech, whatever was proposed
             string failed = result.FromService ? null : VoiceFeedback.CodeForReason(result.Reason);
             if (failed != null) Give(host, failed);                                       // the interpreter was not reached or not readable: say so; the conversation below still answers

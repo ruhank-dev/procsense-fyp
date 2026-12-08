@@ -149,5 +149,36 @@ def test_without_the_recogniser_the_route_gives_the_fallback_signal(world):
     assert rows(world.api)[0].fallback_reason == "ASR_UNAVAILABLE"
 
 
+def test_without_the_recogniser_the_route_uses_the_cloud_only_with_the_person_s_saved_consent(world, monkeypatch):
+    """DT-328: the hosted service has no faster-whisper; the route reads this person's stored cloud consent and only then sends the clip to the cloud model."""
+    import io
+    import wave
+
+    import httpx
+
+    from server.asr import cloud
+    from server.repositories import privacy
+    for k, v in {"CLOUD_PROVIDERS": "google", "GOOGLE_AI_API_KEY": "test-key", "CLOUD_TRAINEE_DATA_APPROVED": "1", "CLOUD_SYNTHETIC_DEPLOYMENT": "0"}.items():
+        monkeypatch.setenv(k, v)
+    calls = []
+    mock = httpx.MockTransport(lambda r: calls.append(r) or httpx.Response(200, json={"choices": [{"message": {"content": "Any allergies?"}}]}))
+    real = cloud.CloudAsr
+    monkeypatch.setattr(cloud, "CloudAsr", lambda: real(transport=mock))
+    s = AsrService()
+    s.available = lambda: False                                       # type: ignore[method-assign]
+    world.api.client.app.dependency_overrides[asr_router.get_asr] = lambda: s
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(b"\0\0" * 16000)
+    clip = buf.getvalue()
+
+    assert world.post(clip).json()["error"] == "ASR_UNAVAILABLE" and calls == []     # no cloud consent saved yet: menus, nothing sent
+    world.api.seed(lambda sess: privacy.record_consent(sess, world.me, "cloud", True))
+    r = world.post(clip).json()
+    assert (r["ok"], r["fallback"], r["text"]) == (True, False, "Any allergies?") and len(calls) == 1
+    world.api.seed(lambda sess: privacy.record_consent(sess, world.me, "cloud", False))
+    assert world.post(clip).json()["fallback"] is True and len(calls) == 1               # withdrawn: nothing more sent
+
+
 def test_every_ai_route_including_this_one_starts_an_audit_record(world):
     assert audit.unaudited_ai_routes(world.api.client.app) == []

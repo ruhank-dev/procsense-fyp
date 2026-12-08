@@ -45,17 +45,28 @@ namespace ProcSense.VR.Performance
         public void OnVerbal(SimAction action, PerformanceSpec spec)
         {
             if (!ActionPerformer.Enabled) return;
-            var who = FindCharacter(spec.Role);
-            if (!IsOpen || Role != spec.Role) Open(spec.Role, who);
+            bool reopened = !IsOpen || Role != spec.Role;
+            if (reopened) Open(spec.Role, FindCharacter(spec.Role));
             string said = Phrasebook.SayOnce(action, LabelOf(action));
-            if (InteractionMode.Voice && !ChoicesInVoiceMode)
-            {
-                var talk = FindAnyObjectByType<ProcSense.VR.Voice.TeamConversation>();
-                var heard = talk != null ? talk.Turns.LastOrDefault(t => t.Speaker == "trainee") : null;
-                if (heard != null && !string.IsNullOrEmpty(heard.Text)) said = heard.Text;          // the words the trainee actually spoke
-            }
-            Add("You", said);
+            if (_heard != null && _heardFrame == Time.frameCount) said = reopened ? _heard : null;   // spoken: OnSpoken already showed the words the trainee said (again only if the scene changed character)
+            _heard = null;
+            if (said != null) Add("You", said);
             if (Character != null) ProcSense.VR.Views.CharacterReactions.For(Character)?.Trigger(ProcSense.VR.Views.CharacterReactions.State.Acknowledge, 1.2f);
+        }
+
+        private string _heard;
+        private int _heardFrame = -1;
+
+        /// <summary>Voice mode (DT-328): the trainee spoke. The scene opens with the person spoken to (the addressee, else the one already in the scene, else the patient), even without a menu, and the
+        /// transcript shows the words as said. An action the sentence starts in the same frame does not add them twice.</summary>
+        public void OnSpoken(string text, string addressee)
+        {
+            if (!ActionPerformer.Enabled || !InteractionMode.Voice || string.IsNullOrWhiteSpace(text)) return;
+            string role = addressee == "anaesthesia" ? "anaesthetist" : !string.IsNullOrEmpty(addressee) ? addressee : IsOpen ? Role : "patient";
+            if (!IsOpen || Role != role) Open(role, FindCharacter(role));
+            Add("You", text);
+            _heard = text.Trim();
+            _heardFrame = Time.frameCount;
         }
 
         public void Open(string role, Interactable character)

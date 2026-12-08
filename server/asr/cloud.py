@@ -12,10 +12,7 @@ import wave
 
 import httpx
 
-try:
-    from llm import client as llm_client, routing
-except ImportError:
-    from server.llm import client as llm_client, routing
+from server.llm import client as llm_client, routing   # one copy of the consent flag: the routes set it through server.llm.routing
 
 DEFAULT_MODEL = "gemini-flash-lite-latest"
 PROMPT = ("You transcribe short spoken instructions and questions from a doctor or nurse in a pre-operative ward (English). Reply with exactly the words spoken, nothing else: no quotes, no notes, no "

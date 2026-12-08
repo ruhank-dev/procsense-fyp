@@ -54,7 +54,7 @@ namespace ProcSense.VR.Voice
         private int _generation;
         private SimulationHost _subscribed;
 
-        private void OnEnable() { if (Voices != null) { Voices.Spoke += OnSpoke; Voices.Busy = () => Speaking; } }
+        private void OnEnable() { DeviceSpeech.Warm(); if (Voices != null) { Voices.Spoke += OnSpoke; Voices.Busy = () => Speaking; } }
         private void OnDisable() { if (Voices != null) { Voices.Spoke -= OnSpoke; Voices.Busy = null; } UnsubscribeHost(); }
 
         private void Update()

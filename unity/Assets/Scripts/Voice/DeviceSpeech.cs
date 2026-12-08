@@ -49,7 +49,7 @@ namespace ProcSense.VR.Voice
                 float pitch = role == "patient" ? (sex == "F" ? 1.15f : .9f) : role == "nurse" ? 1.1f : .95f;
                 _tts.Call<int>("setPitch", pitch);
                 _tts.Call<int>("setSpeechRate", .95f);
-                _tts.Call<int>("speak", text, 0, null, "procsense-" + (++_id));
+                using (var none = new AndroidJavaObject("android.os.Bundle")) _tts.Call<int>("speak", text, 0, none, "procsense-" + (++_id));   // QUEUE_FLUSH: a new line cuts the old one; a real Bundle, as JNI cannot match a null argument to it
                 return Seconds(text);
             }
             catch (Exception e) { Debug.LogWarning("[ProcSense] device speech failed: " + e.Message); return 0f; }

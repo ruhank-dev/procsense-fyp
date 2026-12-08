@@ -69,6 +69,35 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Speaking_opens_the_scene_with_the_person_spoken_to_and_shows_the_words_once()
+        {
+            yield return Boot();
+            var before = ProcSense.VR.Settings.GameSettings.Current.interactionMode;
+            ProcSense.VR.Settings.InteractionMode.Set(ProcSense.VR.Settings.InteractionModeSetting.Voice);
+            try
+            {
+                var scene = ConversationScene.Instance;
+                Assert.IsFalse(ConversationScene.IsOpen);
+                scene.OnSpoken("Hello, I'm one of the doctors. Can I check your name?", null);
+                Assert.IsTrue(ConversationScene.IsOpen, "speech alone opens the scene, no menu needed");
+                Assert.AreEqual("patient", scene.Role);
+                Assert.AreEqual("Hello, I'm one of the doctors. Can I check your name?", scene.Lines.Last().text, "the spoken words, as said");
+                scene.OnVerbal(new SimAction("introduce_self", "patient", Channel.Vr), PerformanceTable.For(new SimAction("introduce_self", "patient")));
+                Assert.AreEqual(1, scene.Lines.Count(l => l.who == "You"), "the action the sentence started does not repeat it");
+                scene.OnSpoken("Sister, is the theatre ready?", "nurse");
+                Assert.AreEqual("nurse", scene.Role, "talking to someone else moves the scene to them");
+                Assert.IsTrue(ShowsChoicesButton(), "voice mode offers 'Show choices instead'");
+                scene.ChoicesInVoiceMode = true; scene.Redraw();
+                yield return null;                                                              // the old card is destroyed at the end of the frame
+                Assert.IsFalse(ShowsChoicesButton(), "after switching, the choices are buttons");
+            }
+            finally { ProcSense.VR.Settings.InteractionMode.Set(before); }
+        }
+
+        private static bool ShowsChoicesButton() =>
+            Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None).Any(t => t.text == "Show choices instead" && t.transform.root == ConversationScene.Instance.transform.root);
+
+        [UnityTest]
         public IEnumerator A_decision_plays_a_cinematic_card()
         {
             yield return Boot();
