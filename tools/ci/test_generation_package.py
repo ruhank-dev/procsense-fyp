@@ -94,7 +94,7 @@ class Pool(unittest.TestCase):
 
 
 class Engine(unittest.TestCase):
-    def test_generated_packages_play_through_the_real_engine_and_the_gate_refuses_assessment(self):
+    def test_generated_packages_play_through_the_real_engine_in_both_modes(self):
         with tempfile.TemporaryDirectory() as t:
             seen = set()
             for seed in range(40, 46):
@@ -107,9 +107,8 @@ class Engine(unittest.TestCase):
             self.assertGreater(len(seen), 3)
             fixture = ROOT / "tests" / "fixtures" / "generated" / "GEN-S1-0003-001.package.json"
             out = Path(t) / "o.json"
-            refused = cli("run", "--scenario", str(fixture), "--seed", "42", "--mode", "assessment", "--actions", str(ROOT / "tests" / "golden" / "VAR-S1-G_correct.actions.json"), "--out", str(out))
-            self.assertNotEqual(refused.returncode, 0)
-            self.assertIn("STATUS_TOO_LOW", refused.stdout + refused.stderr)
+            quiz = cli("run", "--scenario", str(fixture), "--seed", "42", "--mode", "assessment", "--actions", str(ROOT / "tests" / "golden" / "VAR-S1-G_correct.actions.json"), "--out", str(out))
+            self.assertEqual(quiz.returncode, 0, quiz.stdout + quiz.stderr)   # ADR-0033: a generated case may be played in the examination
             played = cli("run", "--scenario", str(fixture), "--seed", "42", "--actions", str(ROOT / "tests" / "golden" / "VAR-S1-G_correct.actions.json"), "--out", str(out))
             self.assertEqual(played.returncode, 0, played.stdout + played.stderr)
             log = out.with_suffix(".session.jsonl")
