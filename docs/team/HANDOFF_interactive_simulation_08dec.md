@@ -44,15 +44,15 @@ Unity (`unity/Assets/Scripts/`):
   - `PackageClient`: the `Prepare` call.
 - Tests: `Tests/EditMode/PerformanceTests.cs`, `Tests/PlayMode/PerformanceSceneTests.cs` and `TestDefaults.cs`.
 
-**Not verified yet:** the Unity compile and the Unity tests have **not** finished a run on this code. Expect a few compile errors. Nothing has been tried on the Quest.
+**Verified on 08 Dec 2026 UTC (local runs, not CI):** the Unity project compiles. All 612 EditMode tests pass, including the 4 new `PerformanceTests`. The 10 PlayMode tests for the new scenes, the context panel, the interaction mode and the settings panel pass. Not yet run: the full PlayMode suite. Nothing has been tried on the Quest.
 
 ## 3. Who does what
 
 Each person: create your own branch from `feature/interactive-simulation`, for example `feat/sannan-voice-fallbacks`, and open a pull request back into `feature/interactive-simulation`. Not into `main`.
 
 ### Ruhan: Unity build health, hosted setup, merging
-1. Run `python tools/ci/unity_check.py compile` and fix any errors in `Performance/`, `DeviceSpeech`, `InteractionMode` and the other edited files.
-2. Run the EditMode `PerformanceTests` and the PlayMode `PerformanceSceneTests`. Also run the existing `InteractionModeTests`, `SettingsPanelTests` and `ContextPanelTests`: the voice gate can affect them.
+1. Done: compile fixed (a corrupted `DeviceSpeech.cs.meta`), and the EditMode suite and the new PlayMode tests pass.
+2. Run the full PlayMode suite once on an idle machine.
 3. On Render, set the environment variables in section 5, including a free Google AI Studio key.
 4. Check how each animation looks in the Editor. Write a short ADR or change report for this feature.
 5. Review and merge the team's PRs into the feature branch. When CI is green, merge the feature branch into `main`.
