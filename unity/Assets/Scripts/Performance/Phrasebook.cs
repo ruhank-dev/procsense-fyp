@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ProcSense.Core.Actions;
 
 namespace ProcSense.VR.Performance
@@ -40,7 +41,7 @@ namespace ProcSense.VR.Performance
         private static readonly Dictionary<string, string> LastPick = new Dictionary<string, string>();
         public static Random Dice = new Random();
 
-        public static bool Has(string verb) => verb != null && Lines.ContainsKey(verb);
+        public static bool Has(string verb) => verb != null && (Lines.ContainsKey(verb) || Generated().ContainsKey(verb));
 
         /// <summary>One way of saying the action, different from the last one used for the same verb. For "ask" the topic is put into a question.</summary>
         public static string Say(SimAction action, string fallbackLabel = "")
@@ -51,6 +52,8 @@ namespace ProcSense.VR.Performance
                 string topic = action.Params.TryGetValue("topic", out var t) && !string.IsNullOrEmpty(t) ? t.Replace('_', ' ') : "that";
                 return Pick("ask:" + topic, new[] { "Can you tell me about your " + topic + "?", "I'd like to ask about your " + topic + ".", "What can you tell me about your " + topic + "?", "Tell me a bit about your " + topic + ", please." });
             }
+            var generated = Generated();
+            if (generated.TryGetValue(action.Verb, out var many) && many.Length > 0) return Fill(Pick(action.Verb, many));
             return Lines.TryGetValue(action.Verb, out var options) ? Pick(action.Verb, options) : fallbackLabel;
         }
 
@@ -63,6 +66,46 @@ namespace ProcSense.VR.Performance
             if (action != null && ReferenceEquals(action, _lastAction)) return _lastSaid;
             _lastAction = action;
             return _lastSaid = Say(action, fallbackLabel);
+        }
+
+        private static Dictionary<string, string[]> _generated;
+
+        /// <summary>Eight or so wordings per conversation, in Resources/Performance/phrasebook.json: {name} is the patient's title and surname, {greeting} the time of day.
+        /// Empty when the file is missing; the short lists above are then used.</summary>
+        public static Dictionary<string, string[]> Generated()
+        {
+            if (_generated != null) return _generated;
+            _generated = new Dictionary<string, string[]>();
+            try
+            {
+                var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("Performance/phrasebook");
+                if (asset != null && ProcSense.Core.Content.MiniJson.Parse(asset.text) is Dictionary<string, object> root)
+                    foreach (var kv in root)
+                        if (kv.Value is List<object> list) _generated[kv.Key] = list.OfType<string>().Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("[ProcSense] phrasebook not read: " + e.Message); }
+            return _generated;
+        }
+
+        /// <summary>The patient's title and surname for {name} (from the case being played), and the time of day for {greeting}.</summary>
+        public static Func<string> PatientName = () =>
+        {
+            var id = ProcSense.VR.Bridge.SimulationHost.Instance?.Session?.Case?.Identity;
+            if (id == null || string.IsNullOrWhiteSpace(id.FullName)) return "";
+            var parts = id.FullName.Trim().Split(' ');
+            return string.IsNullOrWhiteSpace(id.Title) ? id.FullName.Trim() : id.Title.Trim().TrimEnd('.') + " " + parts[parts.Length - 1];
+        };
+
+        public static string Fill(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return line;
+            int h = DateTime.Now.Hour;
+            line = line.Replace("{greeting}", h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
+            string name = line.Contains("{name}") ? PatientName() : "";
+            if (string.IsNullOrEmpty(name)) line = line.Replace(", {name}", "").Replace(" {name},", ",").Replace("{name}, ", "").Replace(" {name}", "").Replace("{name}", "");
+            else line = line.Replace("{name}", name);
+            line = line.Trim();
+            return line.Length > 0 ? char.ToUpperInvariant(line[0]) + line.Substring(1) : line;
         }
 
         private static string Pick(string key, string[] options)

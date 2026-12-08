@@ -44,7 +44,7 @@ namespace ProcSense.VR.Performance
             // physical procedures on the patient
             { "request_medication", new PerformanceSpec(PerformanceKind.Inject, "syringe", BodyTarget.Forearm, "patient", "Giving the medicine") },
             { "request_fluids", new PerformanceSpec(PerformanceKind.Inject, "syringe", BodyTarget.Forearm, "patient", "Starting the fluids") },
-            { "request_iv_access", new PerformanceSpec(PerformanceKind.Cannulate, "iv_cannula_kit", BodyTarget.Forearm, "patient", "Inserting the cannula", true) },
+            { "request_iv_access", new PerformanceSpec(PerformanceKind.Cannulate, "iv_cannula_kit", BodyTarget.Finger, "patient", "Inserting the cannula", true)   /* the back of the hand: a usual site, and skin the trainee can see */ },
             { "take_sample", new PerformanceSpec(PerformanceKind.Sample, "syringe", BodyTarget.Forearm, "patient", "Taking blood") },
             { "send_samples", new PerformanceSpec(PerformanceKind.SendSample, "", BodyTarget.None, "", "Samples sent to the laboratory") },
             { "measure_temperature", new PerformanceSpec(PerformanceKind.Thermometer, "tympanic_thermometer", BodyTarget.Ear, "patient", "Measuring the temperature") },

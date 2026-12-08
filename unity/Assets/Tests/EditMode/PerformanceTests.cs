@@ -26,7 +26,7 @@ namespace ProcSense.Tests.EditMode
         public void A_physical_action_gets_equipment_and_a_body_target_and_a_conversation_names_who_is_talked_to()
         {
             var cannula = PerformanceTable.For(new SimAction("request_iv_access", "patient"));
-            Assert.AreEqual(PerformanceKind.Cannulate, cannula.Kind); Assert.AreEqual(BodyTarget.Forearm, cannula.Target); Assert.IsTrue(cannula.Persistent);
+            Assert.AreEqual(PerformanceKind.Cannulate, cannula.Kind); Assert.AreEqual(BodyTarget.Finger, cannula.Target);   // the back of the hand Assert.IsTrue(cannula.Persistent);
             Assert.AreEqual(PerformanceKind.Inject, PerformanceTable.For(new SimAction("request_medication", "patient")).Kind);
             Assert.AreEqual(PerformanceKind.Thermometer, PerformanceTable.For(new SimAction("measure_temperature", "patient")).Kind);
             Assert.AreEqual("anaesthetist", PerformanceTable.For(new SimAction("tell_anaesthetist", "patient")).Role);
@@ -80,6 +80,29 @@ namespace ProcSense.Tests.EditMode
                 Assert.IsFalse(InteractionMode.Voice, "a stored voice choice without a sign-in plays with menus");
             }
             finally { InteractionMode.VoiceAllowed = allowed; InteractionMode.RequestSignIn = ask; InteractionMode.Set(before); }
+        }
+
+        [Test]
+        public void The_trainee_has_many_wordings_and_the_patients_name_is_filled_in_or_left_out_cleanly()
+        {
+            var many = Phrasebook.Generated();
+            Assert.GreaterOrEqual(many.Count, 20, "the wordings file is read");
+            Assert.IsTrue(many.Values.All(v => v.Length >= 6), "every conversation has at least six wordings");
+            var before = Phrasebook.PatientName;
+            try
+            {
+                Phrasebook.PatientName = () => "Mrs Khan";
+                Assert.AreEqual("Hello Mrs Khan, how are you?", Phrasebook.Fill("Hello {name}, how are you?"));
+                StringAssert.StartsWith("Good ", Phrasebook.Fill("{greeting}, {name}."));
+                Phrasebook.PatientName = () => "";
+                Assert.AreEqual("Hello, how are you?", Phrasebook.Fill("Hello {name}, how are you?"));
+                Assert.AreEqual("Thank you. That matches.", Phrasebook.Fill("Thank you, {name}. That matches."));
+                Assert.AreEqual("Can you hear me?", Phrasebook.Fill("{name}, can you hear me?"));
+            }
+            finally { Phrasebook.PatientName = before; }
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 40; i++) seen.Add(Phrasebook.Say(new ProcSense.Core.Actions.SimAction("ask_allergies", "patient")));
+            Assert.GreaterOrEqual(seen.Count, 5, "forty questions about allergies use at least five different wordings");
         }
     }
 }

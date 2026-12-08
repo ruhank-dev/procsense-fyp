@@ -181,7 +181,8 @@ namespace ProcSense.VR.Performance
             foreach (var i in Interactable.All)
             {
                 if (i == null || !i.isActiveAndEnabled || i.EntityType != role) continue;
-                if (best == null || head != null && Vector3.Distance(i.transform.position, head.position) < Vector3.Distance(best.transform.position, head.position)) best = i;
+                bool shown = ActionPerformer.IsShown(i), bestShown = best != null && ActionPerformer.IsShown(best);
+                if (best == null || shown && !bestShown || shown == bestShown && head != null && Vector3.Distance(i.transform.position, head.position) < Vector3.Distance(best.transform.position, head.position)) best = i;   // the body the trainee sees first, then the nearest
             }
             return best;
         }

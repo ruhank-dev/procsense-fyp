@@ -98,3 +98,8 @@ You built the server, accounts and the context panels, so this part is yours.
 - Do not drop or reset database tables, delete users, or copy test users into the hosted database.
 - No force-push and no `--no-verify`. Pushes to `main` run the full local CI (`.githooks/pre-push`).
 - Run `task ci`, or at least the tests for what you changed, before asking for a merge.
+
+## 7. Update 09 Dec 2026 UTC
+- Animations now target the patient that is drawn (the Rocketbox body, found by its Bip01 bone names), not the hidden stand-in; props rest on the measured skin. Checked frame by frame in the Editor (`PerformanceFrames`, run with `--frames-dir performance`).
+- Real cloud voice check from the laptop with the Gemini key: Gemini speech-to-text transcribed a spoken question word for word (3.4 s); Gemini Flash-Lite answered in the patient's role, differently worded each time (1 to 10 s). Not yet tried through the headset microphone.
+- Trainee lines: about 7 wordings per conversation with the patient's name and greeting filled in (DT-332).

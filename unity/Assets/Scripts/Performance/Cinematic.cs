@@ -15,7 +15,7 @@ namespace ProcSense.VR.Performance
         private static Canvas _bars;
         private static RectTransform _top, _bottom;
         private static float _shown;
-        private const float W = 1600, H = 1000, Bar = 150;
+        private const float W = 6000, H = 1000, Bar = 150;     // wider than any headset's field of view at 0.6 m, so the bars run past both edges
 
         public static bool BarsShown => _bars != null && _shown > .01f;
 

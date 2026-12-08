@@ -114,10 +114,24 @@ namespace ProcSense.VR.Performance
         public static Vector3 HandPoint(Transform head) => head.position + head.right * .18f - Vector3.up * .32f + Flat(head.forward) * .32f;
         private static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude < 1e-6f ? Vector3.forward : v.normalized; }
 
+        /// <summary>The patient the trainee sees. The bay holds several patient bodies (one per profile, and a hidden stand-in that only takes clicks); props go on the one being drawn.</summary>
         private static Transform PatientRoot()
         {
-            foreach (var i in Interactable.All) if (i != null && i.EntityType == "patient" && i.isActiveAndEnabled) return i.transform;
-            return null;
+            Transform any = null;
+            foreach (var i in Interactable.All)
+            {
+                if (i == null || i.EntityType != "patient" || !i.isActiveAndEnabled) continue;
+                if (IsShown(i)) return i.transform;
+                if (any == null) any = i.transform;
+            }
+            return any;
+        }
+
+        /// <summary>The character has a body drawn now (some renderer under it is on).</summary>
+        public static bool IsShown(Interactable i)
+        {
+            foreach (var r in i.GetComponentsInChildren<Renderer>()) if (r.enabled && !(r is ParticleSystemRenderer)) return true;
+            return false;
         }
 
         /// <summary>The point on the patient's body an action is aimed at, and the bone it belongs to (null without a humanoid rig).</summary>
@@ -125,11 +139,11 @@ namespace ProcSense.VR.Performance
         {
             var root = PatientRoot();
             if (root == null) return (head.position + Flat(head.forward) * .7f - Vector3.up * .3f, null);
-            var animator = root.GetComponentInChildren<Animator>();
-            Transform B(HumanBodyBones b) => animator != null && animator.avatar != null && animator.avatar.isHuman ? animator.GetBoneTransform(b) : null;
+            Transform B(HumanBodyBones b) => Bone(root, b);
             Vector3 toward(Vector3 p, float d) => p + (head.position - p).normalized * d;
             var hips = B(HumanBodyBones.Hips); var chest = B(HumanBodyBones.Chest) ?? B(HumanBodyBones.Spine); var h = B(HumanBodyBones.Head);
             Vector3 centre = root.position + Vector3.up * .8f;
+            var (front, up) = BodyFrame(root, head.position);
             switch (target)
             {
                 case BodyTarget.Forearm:
@@ -140,14 +154,113 @@ namespace ProcSense.VR.Performance
                 case BodyTarget.Finger:
                 {
                     var (_, hand) = Nearer(B(HumanBodyBones.LeftLowerArm), B(HumanBodyBones.LeftHand), B(HumanBodyBones.RightLowerArm), B(HumanBodyBones.RightHand), head.position);
-                    return hand != null ? (toward(hand.position, .03f), hand) : (centre, root);
+                    return hand != null ? (OnSurface(root, hand.position, Vector3.up, .03f, .05f), hand) : (centre, root);   // the back of the hand, on the skin
                 }
                 case BodyTarget.Ear: return h != null ? (h.position + (head.position - h.position).normalized * .09f, h) : (centre + Vector3.up * .3f, root);
-                case BodyTarget.Face: return h != null ? (toward(h.position, .11f), h) : (centre + Vector3.up * .3f, root);
-                case BodyTarget.Chest: return chest != null ? (toward(chest.position, .12f), chest) : (centre, root);
-                case BodyTarget.Abdomen: return hips != null && chest != null ? (toward(Vector3.Lerp(hips.position, chest.position, .4f), .13f), hips) : (centre, root);
+                case BodyTarget.Face:
+                {
+                    var le = B(HumanBodyBones.LeftEye); var re = B(HumanBodyBones.RightEye);
+                    if (le != null && re != null) return ((le.position + re.position) * .5f - up * .045f + front * .03f, h ?? le);   // over the nose and mouth: just below the eyes, in front of the face
+                    var neck = B(HumanBodyBones.Neck);
+                    if (h != null && neck != null)
+                    {
+                        var headAxis = (h.position - neck.position).normalized;                                  // the pillow tilts the head: the face looks partly toward the feet
+                        var faceFront = (front - Vector3.Dot(front, headAxis) * headAxis).normalized;
+                        var nose = FarthestSkin(root, h.position + headAxis * .07f, .13f, front);               // the nose tip: the skin near the head that stands out most in front of the body
+                        if (nose.HasValue) return (nose.Value - headAxis * .015f + front * .012f, h);            // the mask's centre: over nose and mouth, resting on them
+                        return (OnSurface(root, h.position + headAxis * .06f, faceFront, .1f, .05f), h);
+                    }
+                    return h != null ? (OnSurface(root, h.position, front, .1f), h) : (centre + Vector3.up * .3f, root);
+                }
+                case BodyTarget.Chest: return chest != null ? (OnSurface(root, chest.position, front, .12f), chest) : (centre, root);                               // on the front of the chest
+                case BodyTarget.Abdomen: return hips != null && chest != null ? (OnSurface(root, Vector3.Lerp(hips.position, chest.position, .4f), front, .13f), hips) : (centre, root);
                 default: return (centre, root);
             }
+        }
+
+        /// <summary>The point on the skin in front of a bone: the body's mesh is measured along the front direction near the bone (within 12 cm), so props rest on the gown or face instead of
+        /// inside the body. Without a mesh, the bone plus the given depth.</summary>
+        /// <summary>The point of the patient's drawn skin within <paramref name="radius"/> of <paramref name="near"/> that lies farthest along <paramref name="dir"/>, or null without a mesh.</summary>
+        public static Vector3? FarthestSkin(Transform root, Vector3 near, float radius, Vector3 dir)
+        {
+            Vector3? best = null; float bestD = float.NegativeInfinity;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (smr.sharedMesh == null || !smr.enabled) continue;
+                var baked = new Mesh();
+                smr.BakeMesh(baked, true);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var v in baked.vertices)
+                {
+                    var w = m.MultiplyPoint3x4(v);
+                    if ((w - near).sqrMagnitude > radius * radius) continue;
+                    float d = Vector3.Dot(w, dir);
+                    if (d > bestD) { bestD = d; best = w; }
+                }
+                Destroy(baked);
+            }
+            return best;
+        }
+
+        /// <summary>The depth the last <see cref="OnSurface"/> measured (-1: no skin found), for the visual check.</summary>
+        public static float LastSurfaceDepth;
+
+        public static Vector3 OnSurface(Transform root, Vector3 bone, Vector3 front, float fallbackDepth, float radius = .12f)
+        {
+            float best = float.NegativeInfinity;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (smr.sharedMesh == null || !smr.enabled) continue;
+                var baked = new Mesh();
+                smr.BakeMesh(baked, true);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);   // BakeMesh(useScale: true) already applied the renderer's scale
+                foreach (var v in baked.vertices)
+                {
+                    var w = m.MultiplyPoint3x4(v);
+                    var d = w - bone;
+                    if ((d - Vector3.Dot(d, front) * front).sqrMagnitude > radius * radius) continue;   // only the skin right in front of this bone
+                    best = Mathf.Max(best, Vector3.Dot(d, front));
+                }
+                Destroy(baked);
+            }
+            LastSurfaceDepth = float.IsNegativeInfinity(best) ? -1f : best;
+            return bone + front * (float.IsNegativeInfinity(best) || best < .02f ? fallbackDepth : best + .01f);
+        }
+
+        private static readonly Dictionary<HumanBodyBones, string> RocketboxNames = new Dictionary<HumanBodyBones, string>
+        {
+            { HumanBodyBones.Hips, "Bip01 Pelvis" }, { HumanBodyBones.Spine, "Bip01 Spine" }, { HumanBodyBones.Chest, "Bip01 Spine2" }, { HumanBodyBones.Neck, "Bip01 Neck" }, { HumanBodyBones.Head, "Bip01 Head" },
+            { HumanBodyBones.LeftUpperLeg, "Bip01 L Thigh" }, { HumanBodyBones.RightUpperLeg, "Bip01 R Thigh" },
+            { HumanBodyBones.LeftLowerArm, "Bip01 L Forearm" }, { HumanBodyBones.RightLowerArm, "Bip01 R Forearm" }, { HumanBodyBones.LeftHand, "Bip01 L Hand" }, { HumanBodyBones.RightHand, "Bip01 R Hand" },
+        };
+
+        /// <summary>A bone of the patient's body: from a humanoid Animator when there is one, else by its Rocketbox name (the bay's patients carry a Bip01 rig without a humanoid avatar).</summary>
+        public static Transform Bone(Transform root, HumanBodyBones b)
+        {
+            if (root == null) return null;
+            var animator = root.GetComponentInChildren<Animator>();
+            if (animator != null && animator.avatar != null && animator.avatar.isHuman) return animator.GetBoneTransform(b);
+            if (!RocketboxNames.TryGetValue(b, out var name)) return null;
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == name) return t;
+            return null;
+        }
+
+        /// <summary>The way the front of the patient's body faces (up when lying, forward when sitting) and the way the body runs from hips to head. Without a humanoid rig: toward the eye, and up.</summary>
+        public static (Vector3 front, Vector3 up) BodyFrame(Transform root, Vector3 eye)
+        {
+            Transform B(HumanBodyBones b) => Bone(root, b);
+            var hips = B(HumanBodyBones.Hips); var chest = B(HumanBodyBones.Chest) ?? B(HumanBodyBones.Spine);
+            var l = B(HumanBodyBones.LeftUpperLeg); var r = B(HumanBodyBones.RightUpperLeg);
+            if (hips == null || chest == null || l == null || r == null)
+            {
+                var at = root != null ? root.position : eye;
+                var toward = eye - at; return (toward.sqrMagnitude > 1e-6f ? toward.normalized : Vector3.up, Vector3.up);
+            }
+            var up = (chest.position - hips.position).normalized;
+            var right = (r.position - l.position).normalized;
+            var front = Vector3.Cross(right, up).normalized;           // a humanoid facing +z: right +x, up +y, front +z
+            if (Vector3.Dot(front, Vector3.up) < -.3f) front = -front;  // a mirrored rig: the front never faces down into the mattress
+            return (front, up);
         }
 
         private static (Transform lower, Transform hand) Nearer(Transform ll, Transform lh, Transform rl, Transform rh, Vector3 eye)
@@ -254,32 +367,56 @@ namespace ProcSense.VR.Performance
         {
             var (point, bone) = Target(spec.Target, head);
             var prop = PropLibrary.Make(spec.Prop, .14f, new Color(.85f, .95f, .9f, .85f), PrimitiveType.Sphere, new Vector3(.1f, .06f, .08f)).transform;
+            foreach (var r in prop.GetComponentsInChildren<Renderer>()) PropLibrary.Tint(r.gameObject, new Color(.74f, .9f, .82f, 1f));   // the model's clear plastic hardly shows on the face: a pale green mask, as worn on the ward
             var start = HandPoint(head);
             prop.position = start;
-            yield return Move(prop, start, point, 1.1f, Quaternion.LookRotation(point - head.position));
+            var (front, up) = BodyFrame(PatientRoot(), head.position);
+            var rootT = PatientRoot(); var hb = Bone(rootT, HumanBodyBones.Head); var nb = Bone(rootT, HumanBodyBones.Neck);
+            var hAxis = hb != null && nb != null ? (hb.position - nb.position).normalized : up;
+            var fFront = (front - Vector3.Dot(front, hAxis) * hAxis).normalized;
+            yield return Move(prop, start, point, 1.1f, Quaternion.LookRotation(hAxis, fFront));   // the mask model lies flat (its cup opens along its own down axis): turned so it lies on the face, the top toward the forehead
             React(CharacterState.Nod);
             if (bone != null) { prop.SetParent(bone, true); prop.name = "Oxygen mask on"; Kept.Add(prop.gameObject); }
             else Destroy(prop.gameObject, 2f);
         }
 
         /// <summary>The hand presses the abdomen gently, quadrant by quadrant.</summary>
+        /// <summary>A trainee's hand in a blue examination glove, palm down, fingers along its forward axis (about 18 cm long).</summary>
+        private static Transform GlovedHand()
+        {
+            var glove = new Color(.33f, .52f, .86f);
+            var root = new GameObject("Performed gloved hand").transform;
+            PropLibrary.Shape(PrimitiveType.Sphere, root, new Vector3(0, 0, 0), new Vector3(.085f, .028f, .095f), glove);                    // the palm
+            float[] x = { -.03f, -.01f, .01f, .03f }; float[] len = { .06f, .075f, .07f, .055f };
+            for (int i = 0; i < 4; i++)
+            {
+                var f = PropLibrary.Shape(PrimitiveType.Capsule, root, new Vector3(x[i], -.004f, .045f + len[i] / 2f), new Vector3(.017f, len[i] / 2f, .017f), glove).transform;
+                f.localRotation = Quaternion.Euler(90, 0, 0);                                                                                   // a finger lies along the hand
+            }
+            var thumb = PropLibrary.Shape(PrimitiveType.Capsule, root, new Vector3(-.05f, -.006f, .015f), new Vector3(.02f, .028f, .02f), glove).transform;
+            thumb.localRotation = Quaternion.Euler(90, -40, 0);
+            PropLibrary.Shape(PrimitiveType.Cylinder, root, new Vector3(0, .002f, -.06f), new Vector3(.07f, .03f, .05f), glove).transform.localRotation = Quaternion.Euler(90, 0, 0);   // the cuff at the wrist
+            return root;
+        }
+
         private IEnumerator Press(PerformanceSpec spec, Transform head)
         {
             var (point, _) = Target(spec.Target, head);
-            var hand = PropLibrary.Shape(PrimitiveType.Sphere, null, Vector3.zero, new Vector3(.09f, .025f, .11f), new Color(.86f, .68f, .56f)).transform;   // a gloved hand, palm down
+            var hand = GlovedHand();
+            var facing = Quaternion.LookRotation(Flat(point - head.position), Vector3.up);          // palm down, fingers pointing away from the trainee across the body
             var start = HandPoint(head);
             hand.position = start;
-            yield return Move(hand, start, point + Vector3.up * .05f, .8f, Quaternion.identity);
+            yield return Move(hand, start, point + Vector3.up * .05f, .8f, facing);
             var across = Vector3.Cross(Vector3.up, (head.position - point).normalized).normalized;
             Vector3[] spots = { point - across * .06f, point + across * .06f, point + across * .06f + Vector3.up * .0f - (head.position - point).normalized * .05f, point - across * .06f - (head.position - point).normalized * .05f };
             foreach (var spot in spots)
             {
-                yield return Move(hand, hand.position, spot + Vector3.up * .04f, .25f, Quaternion.identity);
-                yield return Move(hand, hand.position, spot, .3f, Quaternion.identity);
-                yield return Move(hand, hand.position, spot + Vector3.up * .04f, .25f, Quaternion.identity);
+                yield return Move(hand, hand.position, spot + Vector3.up * .04f, .25f, facing);
+                yield return Move(hand, hand.position, spot, .3f, facing);
+                yield return Move(hand, hand.position, spot + Vector3.up * .04f, .25f, facing);
             }
             React(CharacterState.Wince);
-            yield return Move(hand, hand.position, start, .6f, Quaternion.identity);
+            yield return Move(hand, hand.position, start, .6f, facing);
             Destroy(hand.gameObject);
         }
 
@@ -300,7 +437,8 @@ namespace ProcSense.VR.Performance
             var torch = PropLibrary.Shape(PrimitiveType.Cylinder, null, Vector3.zero, new Vector3(.015f, .06f, .015f), new Color(.2f, .2f, .22f)).transform;
             var start = HandPoint(head);
             torch.position = start;
-            var aim = point + (head.position - point).normalized * .14f;
+            var (faceFront, _) = BodyFrame(PatientRoot(), head.position);
+            var aim = point + (faceFront + (head.position - point).normalized * .5f).normalized * .16f;   // in front of the face, a little toward the trainee
             yield return Move(torch, start, aim, .8f, Quaternion.LookRotation(point - aim) * Quaternion.Euler(90, 0, 0));
             var lightGo = new GameObject("Pen torch light"); var l = lightGo.AddComponent<Light>();
             l.type = LightType.Spot; l.range = .6f; l.spotAngle = 25f; l.intensity = 3f; l.color = new Color(1f, .97f, .9f);

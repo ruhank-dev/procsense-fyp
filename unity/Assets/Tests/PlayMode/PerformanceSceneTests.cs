@@ -102,6 +102,44 @@ namespace ProcSense.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator The_scene_closes_when_the_trainee_walks_away_or_nothing_happens_for_a_while()
+        {
+            yield return Boot();
+            var host = SimulationHost.Instance;
+            Assert.IsTrue(host.Apply(new SimAction("introduce_self", "patient", Channel.Vr)).Accepted);
+            yield return null; yield return null;
+            var scene = ConversationScene.Instance;
+            Assert.IsTrue(ConversationScene.IsOpen);
+            var head = ActionPerformer.HeadSource();
+            Assert.IsNotNull(head);
+            var patient = scene.Character;
+            var where = patient.transform.position;
+            patient.transform.position = head.position + new Vector3(ConversationScene.WalkAway + 3f, 0, 0);   // the trainee is now well away from the patient
+            yield return null;
+            Assert.IsFalse(ConversationScene.IsOpen, "walking away closes the scene");
+            patient.transform.position = where;
+            scene.Open("patient", patient);
+            Assert.IsTrue(ConversationScene.IsOpen);
+            typeof(ConversationScene).GetField("_lastActivity", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(scene, Time.unscaledTime - ConversationScene.IdleSeconds - 1f);           // as if nothing was said for longer than the idle limit
+            yield return null;
+            Assert.IsFalse(ConversationScene.IsOpen, "a quiet scene closes by itself");
+        }
+
+        [UnityTest]
+        public IEnumerator The_examination_offers_every_choice_without_greying_any()
+        {
+            yield return Boot();
+            int practice = ConversationScene.ChoicesFor("patient").Count;
+            SimulationHost.Instance.StartSession("VAR-S1-A", 42, ProcSense.Core.SessionMode.Assessment);
+            yield return null; yield return null;
+            Assert.IsFalse(ProcSense.VR.Bridge.ModeGate.PracticeAids, "an assessment has no practice aids");
+            int exam = ConversationScene.ChoicesFor("patient").Count;
+            Assert.Greater(exam, 0);
+            Assert.GreaterOrEqual(exam, practice, "nothing is filtered out in the examination, so the choices give no hint");
+        }
+
+        [UnityTest]
         public IEnumerator Speaking_opens_the_scene_with_the_person_spoken_to_and_shows_the_words_once()
         {
             yield return Boot();
