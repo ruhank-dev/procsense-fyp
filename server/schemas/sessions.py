@@ -46,6 +46,11 @@ class PackageOffer(BaseModel):
     focus: list[str] = []   # the weak areas the case was chosen for, in words (empty when the history shows none)
 
 
+class PrepareReply(BaseModel):
+    waiting: int          # cases already prepared for this family, level and mode
+    started: bool         # a background build was started now
+
+
 class PackageReply(BaseModel):
     package_hash: str
     outcome: Literal["stored", "already_stored"]

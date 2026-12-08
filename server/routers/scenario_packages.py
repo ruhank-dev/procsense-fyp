@@ -20,10 +20,12 @@ from server.config import Settings, get_settings
 from server.generation import history as generation_history
 from server.lan.notices import get_hub
 from server.ratelimit import RateLimiter
+from server.generation import prefetch
 from server.repositories import generation_history as history_table
+from server.repositories import prepared_cases
 from server.repositories import sessions as repository
 from server.schemas.headset_notice import Notice
-from server.schemas.sessions import PackageOffer, PackageReply, PackageRequest
+from server.schemas.sessions import PackageOffer, PackageReply, PackageRequest, PrepareReply
 
 router = APIRouter(tags=["scenario packages"])
 log = logging.getLogger("procsense.generation")
@@ -113,18 +115,35 @@ def generate_package(body: PackageRequest, user: CurrentUser = Depends(current_u
 
 
 def _generate_modular(body: PackageRequest, user: CurrentUser, db: DbSession, settings: Settings, entries: list) -> PackageOffer:
-    from server.generation import live
+    """A case prepared ahead when one is waiting (handed over at once), else one built now; either way the next one starts building in the background (DT-327)."""
     engine = settings.generator_engine()
     if not engine:
         _tell(body, 1.0, "pool_fallback")
         raise HTTPException(status_code=503, detail={"code": "engine_not_configured"})
-    result = live.build(body.scenario, body.level, entries, engine, mode=body.mode, exclude=set(body.exclude_fingerprints), trainee=user.profile.pseudonym)
-    for rejected in result.rejected:
-        log.warning("generated case refused: modules=%s reason=%s", ",".join(rejected["modules"]), rejected["reason"][:400])
-    if result.package is None:
-        _tell(body, 1.0, "pool_fallback")
-        raise HTTPException(status_code=404, detail={"code": "pool_fallback", "fallback": "no_valid_case"})
-    return _offer(body, db, settings, result.package, result.focus, issued=body.mode == "assessment")   # a practice case carries its step list: no assessment with it
+    uid, who = user.profile.user_id, user.profile.pseudonym
+    row = prepared_cases.take(db, uid, body.scenario, body.level, body.mode) if settings.prepare_ahead > 0 else None
+    if row is not None:
+        db.commit()
+    else:
+        row, result = prefetch.build_and_keep(db, uid, who, body.scenario, body.level, body.mode, engine, extra_exclude=set(body.exclude_fingerprints), served=True)
+        if row is None:
+            _tell(body, 1.0, "pool_fallback")
+            raise HTTPException(status_code=404, detail={"code": "pool_fallback", "fallback": "no_valid_case"})
+    prefetch.schedule(uid, who, body.scenario, body.level, body.mode, engine, settings.prepare_ahead)
+    _tell(body, 1.0, "ready")
+    return PackageOffer(package_hash=row.package_hash, scenario=row.scenario, level=row.level, case_id=row.case_id, spine=row.spine, focus=list(row.focus))
+
+
+@router.post("/scenario-packages/prepare", response_model=PrepareReply, status_code=202)
+def prepare_package(body: PackageRequest, user: CurrentUser = Depends(current_user), db: DbSession = Depends(db_session), settings: Settings = Depends(get_settings)) -> PrepareReply:
+    """Warm up (DT-327): start building this person's next case for a family, level and mode in the background, so /generate can hand it over at once. Answers at once; nothing is built twice."""
+    _active_member(user)
+    if not settings.live_generation or settings.scenario_generator != "modular":
+        raise HTTPException(status_code=503, detail={"code": "generation_off"})
+    engine = settings.generator_engine()
+    waiting = prepared_cases.waiting(db, user.profile.user_id, body.scenario, body.level, body.mode)
+    started = prefetch.schedule(user.profile.user_id, user.profile.pseudonym, body.scenario, body.level, body.mode, engine, settings.prepare_ahead) if engine else False
+    return PrepareReply(waiting=waiting, started=started)
 
 
 def _offer(body: PackageRequest, db: DbSession, settings: Settings, pkg: dict, focus: list[str] | None = None, issued: bool = False) -> PackageOffer:

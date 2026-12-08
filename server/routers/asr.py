@@ -5,16 +5,21 @@ returned as `low_confidence: true` so the client says "Say again" and credits no
 """
 from __future__ import annotations
 
+import asyncio
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy.orm import Session as DbSession
 
 from server import ai_features
 from server.asr.service import AsrService, MAX_SECONDS
+from server.auth.dependencies import db_session
 from server.config import Settings, get_settings
 from server.middleware.audit import AiCallRecord, audited
+from server.repositories import privacy as privacy_repository
 from server.routers import ai_gateway
+from server.llm import routing
 
 router = APIRouter(tags=["speech recognition"])
 MAX_BYTES = 2 * 1024 * 1024
@@ -38,7 +43,8 @@ def get_asr() -> AsrService:
 
 
 @router.post("/asr/organisations/{organisation_id}/transcribe", response_model=AsrOut)
-async def transcribe(request: Request, call: AiCallRecord = Depends(audited("asr")), settings: Settings = Depends(get_settings), svc: AsrService = Depends(get_asr)) -> AsrOut:
+async def transcribe(request: Request, call: AiCallRecord = Depends(audited("asr")), settings: Settings = Depends(get_settings), svc: AsrService = Depends(get_asr),
+                     db: DbSession = Depends(db_session)) -> AsrOut:
     body = await request.body()
     if not body or len(body) > MAX_BYTES:
         raise HTTPException(status_code=413 if body else 422, detail="clip_missing_or_too_large")
@@ -50,7 +56,8 @@ async def transcribe(request: Request, call: AiCallRecord = Depends(audited("asr
         return AsrOut(ok=False, fallback=True, error="FEATURE_OFF")
     if not ai_gateway._limiter(settings).allow(call.user_id):
         raise HTTPException(status_code=429, detail="too_many_ai_calls")
-    r = svc.transcribe(body)
+    with routing.consent(privacy_repository.cloud_consent(db, call.user_id)):       # used only by the cloud recogniser, when this host has none (DT-328)
+        r = await asyncio.to_thread(svc.transcribe, body) if not svc.available() else svc.transcribe(body)
     if not r.ok and r.error in ("ASR_UNAVAILABLE", "FFMPEG_MISSING"):
         call.fell_back(r.error)
         return AsrOut(ok=False, fallback=True, error=r.error)

@@ -71,19 +71,20 @@ namespace ProcSense.VR.Voice
             if (SuppressAuto || !AnswerMenuQuestions || action == null || outcome == null || action.Verb != "ask" || !outcome.Accepted) return;
             string topic = outcome.Effects.Where(e => e.StartsWith("answered:")).Select(e => e.Substring("answered:".Length)).FirstOrDefault();
             if (topic == null) return;
-            Ask(QuestionFor(topic), topic);
+            Ask(ProcSense.VR.Performance.Phrasebook.SayOnce(action, QuestionFor(topic)), topic);   // varied wording each time, so the conversation does not read like a form
         }
 
         public static string QuestionFor(string topic) => "Can you tell me about your " + topic.Replace('_', ' ') + "?";
 
         /// <summary>Starts a turn. <paramref name="askedTopic"/> is the history topic the engine released for the question, or null; <paramref name="addressee"/> is who the interpreter heard spoken to, or null.</summary>
-        public void Ask(string question, string askedTopic, string addressee = null)
+        public void Ask(string question, string askedTopic, string addressee = null, string authoredFallback = null)
         {
             if (string.IsNullOrWhiteSpace(question)) return;
-            StartCoroutine(Run(question.Trim(), askedTopic, addressee));
+            StartCoroutine(Run(question.Trim(), askedTopic, addressee, authoredFallback));
         }
 
-        public IEnumerator Run(string question, string askedTopic, string addressee = null)
+        /// <summary><paramref name="authoredFallback"/>: the patient's approved line for this action, said instead when the service cannot answer (offline, refused, too slow).</summary>
+        public IEnumerator Run(string question, string askedTopic, string addressee = null, string authoredFallback = null)
         {
             var host = Host();
             if (host == null || host.Session == null) { Status = "The voices are off in this session."; yield break; }
@@ -105,6 +106,11 @@ namespace ProcSense.VR.Voice
                 if (ExamStaffVoices) policy.Apply(answer.Replies, question, addressee);           // only a role spoken to, only its examination line, whatever the service sent
                 else answer.Replies.RemoveAll(r => r.Role != "patient");
                 answer.Replies.RemoveAll(r => r.Role != "patient" && !examRoles.Contains(r.Role));
+            }
+            if (!answer.FromService && !string.IsNullOrWhiteSpace(authoredFallback))
+            {
+                answer.Replies.RemoveAll(r => r.Role == "patient");
+                answer.Replies.Insert(0, new TeamReply("patient", authoredFallback) { Intent = "answer_question", Source = "fallback" });
             }
             if (!practice && answer.Replies.Count == 0) answer.Replies.Add(new TeamReply("patient", TeamDialogueClient.NotSure) { Intent = "answer_question", Source = "fallback" });
             Last = answer;
@@ -167,6 +173,11 @@ namespace ProcSense.VR.Voice
             var host = Host();
             if (host != null && host.Session != null && host.Content != null && host.Content.CaseFiles.TryGetValue(host.Session.Case.Id, out var file) && !string.IsNullOrEmpty(file.Identity.Sex)) sex = file.Identity.Sex.Substring(0, 1);
             yield return TtsClient.Speak(Auth(), text, TtsClient.VoiceFor(role, sex), l => lines = l);
+            if ((lines == null || lines.Count == 0) && mine == _generation)
+            {
+                float seconds = DeviceSpeech.Speak(text, role, sex);                 // no voice from the service (the hosted one has none): the headset's own voice says it
+                if (seconds > 0) yield return new WaitForSeconds(seconds);
+            }
             if (lines != null && mine == _generation)
                 foreach (var line in lines)
                 {

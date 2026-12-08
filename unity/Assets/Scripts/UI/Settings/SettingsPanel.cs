@@ -98,7 +98,7 @@ namespace ProcSense.VR.UI.SettingsUi
             switch (tab)
             {
                 case Tab.Interaction:
-                    Row(at => Choice("Interaction", new[] { "Menus", "Voice" }, (int)s.interactionMode, at, i => { InteractionMode.Set((InteractionModeSetting)i); if (_explain != null) _explain.text = ModeText(); }));
+                    Row(at => Choice("Interaction", new[] { "Menus", "Voice" }, (int)s.interactionMode, at, i => { InteractionMode.TrySet((InteractionModeSetting)i); if (_explain != null) _explain.text = ModeText(); }));
                     Row(at => _explain = Explain(ModeText(), at));
                     Row(at => Switch("Spoken feedback when voice fails", s.voiceFeedback, at, v => GameSettings.Update(d => d.voiceFeedback = v)));
                     Row(at => Switch("Training: go back after a wrong step", s.guidedPractice, at, v => GameSettings.Update(d => d.guidedPractice = v)));
@@ -253,7 +253,7 @@ namespace ProcSense.VR.UI.SettingsUi
         private TMP_Text _explain;
 
         /// <summary>The one-line explanation of the interaction mode (P3-SET-04).</summary>
-        public static string ModeText() => InteractionMode.Voice
+        public static string ModeText() => InteractionMode.Notice.Length > 0 ? InteractionMode.Notice : InteractionMode.Voice
             ? "Voice: speak to the patient and the team; menus become reference cards. Your progress is not affected."
             : "Menus: point at panels and select actions. Your progress is not affected.";
 

@@ -107,12 +107,33 @@ namespace ProcSense.VR.Audio
             AddGeneratedPatient();
             var nurse = ProcSense.VR.Views.NurseWristbandController.Instance;
             bool visit = nurse != null && nurse.ObserveApplied(a, o);
+            bool rephrased = false;
             foreach (var l in Catalog.For(CaseId, a, o))
+            {
+                if (l.Speaker == "patient" && !l.Urgent && (rephrased || (rephrased = Rephrase(a, o, l)))) continue;   // the patient answers in fresh words (the authored line is the fallback)
                 if (visit && l.Speaker == "nurse") nurse.QueueSpeech(l); else Say(l);
+            }
             if (visit)
                 foreach (var l in Catalog.ForCase(CaseId).Where(l => !l.Template && l.Speaker == "nurse"))
                     if (l.Event.TryGetValue("nurse_state", out var raw) && raw is string state && o.Effects.Contains("nurse:" + state) &&
                         (!l.Event.TryGetValue("effect", out var effect) || effect is string e && o.Effects.Contains(e))) nurse.QueueSpeech(l);
+        }
+
+        /// <summary>Signed in and the dialogue service is there: a conversational action chosen from a menu gets the patient's answer written fresh for this case and this moment (grounded by the engine,
+        /// remembered across the conversation) instead of the same recorded line every time. Spoken actions are already answered by the conversation itself. Tests switch it off.</summary>
+        public static bool DynamicReplies = true;
+        private ProcSense.VR.Voice.TeamConversation _talk;
+
+        private bool Rephrase(SimAction a, ActionOutcome o, VoiceLine line)
+        {
+            if (!DynamicReplies || a == null || a.Verb == "ask" || !ProcSense.VR.Performance.Phrasebook.Has(a.Verb)) return false;
+            var auth = ProcSense.VR.Auth.AuthService.Current;
+            if (auth == null || !auth.IsSignedIn) return false;
+            if (_talk == null) _talk = FindAnyObjectByType<ProcSense.VR.Voice.TeamConversation>();
+            if (_talk == null || _talk.SuppressAuto || !_talk.isActiveAndEnabled) return false;
+            string topic = o.Effects.Where(e => e.StartsWith("answered:")).Select(e => e.Substring("answered:".Length)).FirstOrDefault();
+            _talk.Ask(ProcSense.VR.Performance.Phrasebook.SayOnce(a, line.Text), topic, null, line.Text);
+            return true;
         }
 
         private void OnChanged(ObservableState s)

@@ -16,7 +16,7 @@ from server.models.accounts import Cohort, CohortMember, ConsentRecord, Invitati
 from server.models.device_session import DeviceLogin, DeviceSession
 from server.models.privacy import AccessLog
 from server.models.sessions import LearnerProfile, Session, SessionBehaviour, SessionScoreItem
-from server.repositories import accounts, ai_audit, generation_history
+from server.repositories import accounts, ai_audit, generation_history, prepared_cases
 
 
 def _now() -> dt.datetime:
@@ -123,6 +123,7 @@ def delete_person(db: DbSession, user_id: uuid.UUID) -> uuid.UUID:
     db.execute(update(Session).where(Session.user_id == user_id).values(user_id=stand_in.user_id))
     ai_audit.move_to_stand_in(db, user_id, stand_in.user_id)
     generation_history.delete_of(db, user_id)
+    prepared_cases.delete_of(db, user_id)
     db.execute(update(Invitation).where(Invitation.invited_by == user_id).values(invited_by=None))
     db.execute(update(AccessLog).where(AccessLog.viewer_id == user_id).values(viewer_id=None, viewer_pseudonym="deleted"))
     db.execute(delete(AccessLog).where(AccessLog.subject_id == user_id))

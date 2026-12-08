@@ -108,7 +108,8 @@ class AsrService:
 
     def transcribe(self, audio: bytes) -> AsrResult:
         if not self.available():
-            return AsrResult(False, error="ASR_UNAVAILABLE")
+            from server.asr.cloud import CloudAsr                     # no recogniser on this host (the free hosted service): the cloud one, if this person's words may go there (DT-328)
+            return CloudAsr().transcribe(audio, MAX_SECONDS)
         decoded, err = decode(audio)
         if decoded is None:
             return AsrResult(False, error=err)

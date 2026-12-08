@@ -36,6 +36,7 @@ class Result:
     package: dict | None
     rejected: list[dict] = field(default_factory=list)
     focus: list[str] = field(default_factory=list)   # the weak areas this case was chosen for
+    modules: list[str] = field(default_factory=list)  # the problem modules the case combines
 
 
 def weaknesses(entries: list[H.HistoryEntry]) -> dict[str, int]:
@@ -47,11 +48,13 @@ def weaknesses(entries: list[H.HistoryEntry]) -> dict[str, int]:
     return {b: n for b, n in balance.items() if n > 0}
 
 
-def rank(scenario: str, level: str, entries: list[H.HistoryEntry], exclude: set[str], seed: int) -> list[list[str]]:
-    """Module combinations, best first: ones that practise weak behaviours and use problems not met lately; a combination already played comes only after every unplayed one."""
+def rank(scenario: str, level: str, entries: list[H.HistoryEntry], exclude: set[str], seed: int, recent_modules: list[str] | None = None) -> list[list[str]]:
+    """Module combinations, best first: ones that practise weak behaviours and use problems not met lately; a combination already played comes only after every unplayed one.
+    `recent_modules` are the problems of cases handed over or prepared but not yet played (DT-327): they count as met, so a case prepared ahead is not the same problems under a new name."""
     modules = modular.by_id()
     weak = weaknesses(entries)
     met = Counter(m for e in entries[-RECENT:] for m in e.levels.get("clinical", []))
+    met.update(recent_modules or [])
     played = {e.fingerprint for e in entries} | exclude
     dice = random.Random(seed)
     scored = []
@@ -96,12 +99,13 @@ def check(case: dict, pkg: dict, engine: list[str]) -> tuple[pathfinder.Result |
     return proof, ""
 
 
-def build(scenario: str, level: str, entries: list[H.HistoryEntry], engine: list[str], mode: str = "practice", exclude: set[str] | None = None, seed: int | None = None, trainee: str = "") -> Result:
+def build(scenario: str, level: str, entries: list[H.HistoryEntry], engine: list[str], mode: str = "practice", exclude: set[str] | None = None, seed: int | None = None, trainee: str = "",
+          recent_modules: list[str] | None = None) -> Result:
     seed = secrets.randbelow(1_000_000) if seed is None else seed
     request_id = hashlib.sha256(f"{trainee}|{scenario}|{level}|{mode}|{seed}".encode()).hexdigest()[:16]
     weak = weaknesses(entries)
     result = Result(None)
-    for attempt, ids in enumerate(rank(scenario, level, entries, exclude or set(), seed)[:MAX_ATTEMPTS]):
+    for attempt, ids in enumerate(rank(scenario, level, entries, exclude or set(), seed, recent_modules)[:MAX_ATTEMPTS]):
         case = modular.compose(ids, seed=seed, serial=attempt + 1)
         pkg = assemble(case, ids, seed, request_id)
         proof, why = check(case, pkg, engine)
@@ -111,6 +115,7 @@ def build(scenario: str, level: str, entries: list[H.HistoryEntry], engine: list
         if mode == "practice":
             pkg["training_path"] = [{"verb": r["verb"], **({"params": {k: str(v) for k, v in r["params"].items()}} if r.get("params") else {})} for r in proof.guide]
         pkg["quality"] = {"proof": {"steps": len(proof.guide), "end_state": pathfinder.END_STATES[case["expected_end_state"]], **pathfinder.credit_totals(case, proof.rows, engine)}}
+        result.modules = list(ids)
         result.package = package_module.seal(pkg, {"scenario": scenario, "level": level, "seed": seed, "exclusions": {}})
         result.focus = sorted({modular.by_id()[i]["focus"] for i in ids if any(b in weak for b in FOCUS_BEHAVIOURS.get(modular.by_id()[i]["focus"], ()))})
         break

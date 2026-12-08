@@ -59,6 +59,13 @@ namespace ProcSense.VR.Sync
         public static IEnumerator FetchGenerated(AuthService auth, string scenario, string level, string mode, Action<FetchedPackage> done) =>
             Fetch(auth, "/scenario-packages/generate", "{\"scenario\":\"" + scenario + "\",\"level\":\"" + level + "\",\"mode\":\"" + mode + "\"}", done);
 
+        /// <summary>Asks the service to build this person's next case in the background (DT-327); nothing comes back but whether it started. Never fails loudly: a warm-up is only an optimisation.</summary>
+        public static IEnumerator Prepare(AuthService auth, string scenario, string level, string mode)
+        {
+            if (auth == null || !auth.IsSignedIn) yield break;
+            yield return auth.Authorized("POST", "/scenario-packages/prepare", "{\"scenario\":\"" + scenario + "\",\"level\":\"" + level + "\",\"mode\":\"" + mode + "\"}", r => { });
+        }
+
         public static IEnumerator FetchNext(AuthService auth, string scenario, string level, Action<FetchedPackage> done) =>
             Fetch(auth, "/scenario-packages/next", "{\"scenario\":\"" + scenario + "\",\"level\":\"" + level + "\"}", done);
 

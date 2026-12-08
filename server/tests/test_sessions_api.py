@@ -266,11 +266,48 @@ def test_a_practice_case_cannot_be_used_for_an_assessment_and_generation_is_limi
     monkeypatch.setattr(live, "build", lambda scenario, level, entries, engine, mode, **kw: live.Result({"id": mode, "case": {"id": "GEN-1"}, "provenance": {"spine": "VAR-S1-A"}}))
     ask = lambda mode: api.client.post("/scenario-packages/generate", json={"scenario": "S1", "level": "beginner", "mode": mode}, headers=api.headers(setup.trainee))
     upload = lambda digest: api.client.post(setup.url(), content=make_file(mode="assessment", package=digest), headers=setup.h(setup.trainee))
+    from server.generation import prefetch
+    monkeypatch.setattr(prefetch, "spawn", lambda fn: None)                                       # no background build in this test
     practice, quiz = ask("practice"), ask("assessment")
     assert practice.status_code == 200 and quiz.status_code == 200, (practice.text, quiz.text)
     assert upload(practice.json()["package_hash"]).status_code == 422
     assert upload(quiz.json()["package_hash"]).status_code == 202
     assert ask("practice").status_code == 429
+
+
+def test_the_next_case_is_prepared_ahead_handed_over_at_once_and_never_the_same_problems(api, setup, monkeypatch):   # DT-327
+    from server import config
+    from server.generation import live, prefetch
+    for key, value in {"LIVE_GENERATION": "true", "ENGINE_CLI": "engine", "GENERATION_RATE_PER_HOUR": "50"}.items():
+        monkeypatch.setenv(key, value)
+    config.get_settings.cache_clear()
+    calls = []
+
+    def build(scenario, level, entries, engine, mode, exclude=None, recent_modules=None, **kw):
+        n = len(calls) + 1
+        calls.append({"exclude": set(exclude or ()), "recent": list(recent_modules or [])})
+        r = live.Result({"id": f"P{n}", "fingerprint": f"fp-{n}", "case": {"id": f"GEN-{n}"}, "provenance": {"spine": "VAR-S1-A"}})
+        r.modules = [f"m{n}a", f"m{n}b"]
+        return r
+    monkeypatch.setattr(live, "build", build)
+    queued = []
+    monkeypatch.setattr(prefetch, "spawn", queued.append)
+    ask = lambda: api.client.post("/scenario-packages/generate", json={"scenario": "S1", "level": "beginner", "mode": "practice"}, headers=api.headers(setup.trainee))
+    first = ask()
+    assert first.status_code == 200 and first.json()["case_id"] == "GEN-1" and len(calls) == 1          # nothing waiting: built now
+    assert len(queued) == 1
+    queued.pop()()                                                                                  # the background build runs
+    assert len(calls) == 2 and calls[1]["exclude"] >= {"fp-1"} and {"m1a", "m1b"} <= set(calls[1]["recent"])   # differs from what was handed over
+    warm = api.client.post("/scenario-packages/prepare", json={"scenario": "S1", "level": "beginner", "mode": "practice"}, headers=api.headers(setup.trainee))
+    assert warm.status_code == 202 and warm.json()["waiting"] == 1
+    queued.clear()
+    second = ask()
+    assert second.status_code == 200 and second.json()["case_id"] == "GEN-2" and len(calls) == 2     # handed over at once, no build in the request
+    assert len(queued) == 1
+    queued.pop()()
+    assert calls[2]["exclude"] >= {"fp-1", "fp-2"}
+    assert api.client.get(f"/scenario-packages/{second.json()['package_hash']}", headers=api.headers(setup.trainee)).status_code == 200
+    assert api.client.post("/scenario-packages/prepare", json={"scenario": "S1", "level": "beginner"}, headers={}).status_code == 401
 
 
 # ---------------------------------------------------------------- who may ask about a session

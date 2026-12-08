@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1506719c224645f39d8326e35a2e0d3d, type: 3}
+  m_Name: PropLibrary
+  m_EditorClassIdentifier: 
+  Props:
+  - Name: syringe
+    Prefab: {fileID: 2029708414200656279, guid: 05ef80fc787e0254088e211602d26398, type: 3}
+  - Name: iv_cannula_kit
+    Prefab: {fileID: 2991900475253454207, guid: 9fe8296fc6e34d24eb1342a0cf2cac38, type: 3}
+  - Name: tympanic_thermometer
+    Prefab: {fileID: 59978684553872048, guid: 50c94e6aa04bbf34ea5c138b1f259226, type: 3}
+  - Name: glucose_meter
+    Prefab: {fileID: 793321919108051352, guid: 8ad396391e27a0e4688f850efc77838c, type: 3}
+  - Name: simple_mask
+    Prefab: {fileID: 1114254045556474106, guid: 30f483ca377156f4abfdb4538eb04adc, type: 3}
+  - Name: stethoscope
+    Prefab: {fileID: 224859127920016547, guid: dcb822b7935fa974eba7d1da11184e14, type: 3}
+  - Name: clipboard_chart
+    Prefab: {fileID: 5048948312511090484, guid: 52612950f3faf1d4fa3d5e2e559d77c7, type: 3}
+  - Name: consent_form
+    Prefab: {fileID: 7941694626601158961, guid: 62737bccade99804a8fba98bd4853d97, type: 3}

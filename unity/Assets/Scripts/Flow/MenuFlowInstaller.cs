@@ -52,7 +52,10 @@ namespace ProcSense.VR.Flow
                 Panel.Build(Flow, _panelRoot.transform);
                 var boot = GetComponent<ProcSense.VR.Boot.BootLoader>();
                 if (boot != null && boot.LoginPrefab != null)
-                    Flow.OpenSignIn = closed => StartCoroutine(SignInOverlay.Run(boot.LoginPrefab, _panelRoot, () => { closed(); _placedFor = (MenuPhase)(-1); }));
+                {
+                    Flow.OpenSignIn = closed => StartCoroutine(SignInOverlay.Run(boot.LoginPrefab, _panelRoot, () => { closed(); _placedFor = (MenuPhase)(-1); WarmUp(); }));
+                    ProcSense.VR.Settings.InteractionMode.RequestSignIn = Flow.OpenSignIn;              // choosing voice in the settings asks for the same sign-in
+                }
                 // Quest test 28 Nov: "don't let the menus move with me". A change inside the same phase (a hint, the submit confirmation, a message) leaves the card where it is; a new phase places it.
                 Flow.Changed += () => { if (Flow.Phase != _placedFor) _placedFor = (MenuPhase)(-1); };
                 Grab = _panelRoot.AddComponent<ProcSense.VR.UI.Kit.PanelGrab>();
@@ -128,6 +131,15 @@ namespace ProcSense.VR.Flow
                 if (Physics.Raycast(head, ray.normalized, ray.magnitude, ~0, QueryTriggerInteraction.Ignore)) return true;
             }
             return false;
+        }
+
+        /// <summary>After a sign-in, the service starts building this person's first generated cases in the background (DT-327), so "Sign In to Get Generated" does not wait for a build.</summary>
+        private void WarmUp()
+        {
+            var auth = ProcSense.VR.Auth.AuthService.Current;
+            if (auth == null || !auth.IsSignedIn) return;
+            string mode = Flow.Mode == ProcSense.Core.SessionMode.Assessment ? "assessment" : "practice";
+            foreach (var family in new[] { "S1", "S2" }) StartCoroutine(ProcSense.VR.Sync.PackageClient.Prepare(auth, family, "beginner", mode));
         }
 
         public static float ClearDistance(Vector3 eyes, Vector3 forward, float wanted, float nearest = .6f, float gap = .12f, System.Collections.Generic.IEnumerable<ProcSense.VR.Interaction.Interactable> entities = null)
