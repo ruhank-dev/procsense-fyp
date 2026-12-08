@@ -139,7 +139,8 @@ namespace ProcSense.Tests.PlayMode
         public IEnumerator The_launcher_plays_the_package_when_it_is_accepted_and_keeps_the_authored_case_when_it_is_not()
         {
             yield return Boot();
-            var launcher = new GameObject("launcher").AddComponent<GeneratedScenarioLauncher>();
+            var launcher = Object.FindFirstObjectByType<GeneratedScenarioLauncher>();                 // Sys_Core carries it; a second one would answer the same request
+            Assert.IsNotNull(launcher);
             launcher.Runner = (host, scenario, level, done) => Fail(done);
             GeneratedScenarioRequest.Ask(SessionMode.Practice, "S2", "advanced");
             string authored = SimulationHost.Instance.Session.Case.Id;
