@@ -50,6 +50,7 @@ namespace ProcSense.VR.Views
                 for (int i = 0; i < transport.AdditionalBedsideVisuals.Length; i++)
                     if (profiles.Any(p => p.root == transport.AdditionalBedsideVisuals[i])) transport.AdditionalBedsideVisuals[i] = next.root;
             GiveMouth(next.root);
+            pendingSettle = next.root; settleFrame = Time.frameCount;
             Active = next.key;
             return Active;
         }
@@ -64,8 +65,76 @@ namespace ProcSense.VR.Views
             var mouth = root.gameObject.AddComponent<PatientSpeechFace>(); mouth.Configure(faces); mouth.Gate = () => reactions.State.State == CharacterState.Speaking;
         }
 
+        private Transform pendingSettle; private int settleFrame;
+        private readonly HashSet<Transform> settled = new HashSet<Transform>();
+
+        /// <summary>DT-331: the body rests on the mattress. Once posed, the smallest gap between the skin (baked) and the mattress surface right under it (the mattress mesh, in 4 cm cells, so a raised
+        /// backrest counts where it is) is closed, sinking the body a centimetre and a half into the foam. At most 15 cm either way. Returns the distance moved down.</summary>
+        public static float Settle(Transform root)
+        {
+            const float Cell = .04f;
+            var top = new Dictionary<(int, int), float>();
+            foreach (var mf in FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                if (!mf.name.StartsWith("Soft mattress") || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                var r = mf.GetComponent<Renderer>(); if (r == null || !r.enabled || !mf.gameObject.activeInHierarchy) continue;
+                var m = mf.transform.localToWorldMatrix;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    var w = m.MultiplyPoint3x4(v); var key = (Mathf.FloorToInt(w.x / Cell), Mathf.FloorToInt(w.z / Cell));
+                    if (!top.TryGetValue(key, out var y) || w.y > y) top[key] = w.y;
+                }
+            }
+            if (top.Count == 0) return 0f;
+            MattressTop = top;
+            var gaps = new List<float>(); var hipGaps = new List<float>(); var headGaps = new List<float>();
+            Transform pelvis = null, head = null;
+            foreach (var t in root.GetComponentsInChildren<Transform>()) { if (t.name == "Bip01 Pelvis") pelvis = t; else if (t.name == "Bip01 Head") head = t; }
+            var mesh = new Mesh();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!smr.enabled || !smr.gameObject.activeInHierarchy) continue;
+                smr.BakeMesh(mesh);
+                var tr = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var v in mesh.vertices)
+                {
+                    var w = tr.MultiplyPoint3x4(v);
+                    if (top.TryGetValue((Mathf.FloorToInt(w.x / Cell), Mathf.FloorToInt(w.z / Cell)), out var y))
+                    {
+                        gaps.Add(w.y - y);
+                        if (pelvis != null && Flat(w - pelvis.position) < .3f) hipGaps.Add(w.y - y);         // the hips and back, which carry the weight
+                        if (head != null && Flat(w - head.position) < .14f) headGaps.Add(w.y - y);
+                    }
+                }
+            }
+            Destroy(mesh);
+            if (gaps.Count < 50) return 0f;
+            float gap = Low(hipGaps.Count >= 50 ? hipGaps : gaps);                                // the hips rest on the mattress (a raised backrest does not hold the body up off it)
+            float lift = gap + .015f;
+            if (headGaps.Count >= 20) lift = Mathf.Min(lift, Low(headGaps) + .02f);              // but the head never sinks more than 2 cm into the pillow or backrest
+            Debug.Log($"[PatientProfiles] skin-to-mattress gap: hips {(hipGaps.Count > 0 ? Low(hipGaps) : -1):0.000} m, head {(headGaps.Count > 0 ? Low(headGaps) : -1):0.000} m, whole body {Low(gaps):0.000} m");
+            if (Mathf.Abs(lift) < .004f || Mathf.Abs(lift) > .15f) return 0f;
+            root.position -= Vector3.up * lift;
+            if (root.GetComponent<RestingArms>() == null) root.gameObject.AddComponent<RestingArms>();
+            return lift;
+        }
+
+        /// <summary>The mattress surface height in 4 cm cells (world x, z), from the last settle; null before it.</summary>
+        public static Dictionary<(int, int), float> MattressTop;
+        public static float? TopAt(Vector3 p) => MattressTop != null && MattressTop.TryGetValue((Mathf.FloorToInt(p.x / .04f), Mathf.FloorToInt(p.z / .04f)), out var y) ? y : (float?)null;
+
+        private static float Low(List<float> v) { v.Sort(); return v[v.Count / 100]; }      // the lowest one per cent: a stray vertex at the mattress's rounded edge does not decide it
+        private static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
+
+        private static Bounds Encapsulate(Bounds a, Bounds b) { a.Encapsulate(b); return a; }
+
         private void Update()
         {
+            if (pendingSettle != null && Time.frameCount > settleFrame + 2)
+            {
+                if (settled.Add(pendingSettle)) Debug.Log($"[PatientProfiles] {pendingSettle.name} lowered onto the mattress by {Settle(pendingSettle):0.000} m");
+                pendingSettle = null;
+            }
             var host = SimulationHost.Instance; var now = host != null ? host.Session : null;
             if (ReferenceEquals(now, session)) return;
             session = now;

@@ -103,7 +103,15 @@ namespace ProcSense.VR.Performance
                     case PerformanceKind.Decision: body = Cinematic.DecisionCard(item.spec.Title, head); break;
                     default: body = null; break;
                 }
+                TraineeArm arm = null; GameObject tray = null;
+                if (body != null && item.spec.Kind != PerformanceKind.Decision)
+                {
+                    arm = TraineeArm.For(head);
+
+                }
                 if (body != null) yield return body;
+                if (arm != null) { arm.Follow(null); yield return new WaitForSeconds(.35f); arm.Hide(); }
+                if (tray != null) Destroy(tray);
                 caption?.Hide();
             }
             Current = null;
@@ -111,7 +119,11 @@ namespace ProcSense.VR.Performance
         }
 
         /// <summary>Where the trainee's working hand starts: low and to the right of the eyes.</summary>
-        public static Vector3 HandPoint(Transform head) => head.position + head.right * .18f - Vector3.up * .32f + Flat(head.forward) * .32f;
+        public static Vector3 HandPoint(Transform head) => head.position + Vector3.Cross(Vector3.up, Flat(head.forward)) * .24f - Vector3.up * .6f + Flat(head.forward) * .3f;      // the trolley at the trainee's right hip, just below sight
+
+        /// <summary>The trainee's hand reaches for this and takes hold of it (or, as a hand, is placed like it); nothing when no arm is shown.</summary>
+        private static IEnumerator Take(Transform t, bool asHand = false) => TraineeArm.Current != null && TraineeArm.Current.isActiveAndEnabled ? TraineeArm.Current.Take(t, asHand) : null;
+        private static void Let(Transform t = null) { if (TraineeArm.Current != null) TraineeArm.Current.Follow(t); }
         private static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude < 1e-6f ? Vector3.forward : v.normalized; }
 
         /// <summary>The patient the trainee sees. The bay holds several patient bodies (one per profile, and a hidden stand-in that only takes clicks); props go on the one being drawn.</summary>
@@ -276,7 +288,8 @@ namespace ProcSense.VR.Performance
             for (float s = 0; s < seconds; s += Time.deltaTime)
             {
                 if (t == null) yield break;
-                t.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0, 1, s / seconds));
+                float k = Mathf.SmoothStep(0, 1, s / seconds);
+                t.position = Vector3.Lerp(from, to, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * Mathf.Min(.05f, (to - from).magnitude * .15f));   // a hand moves in a slight arc, not a straight line
                 t.rotation = Quaternion.Slerp(t.rotation, rot, .2f);
                 yield return null;
             }
@@ -297,7 +310,8 @@ namespace ProcSense.VR.Performance
             var prop = PropLibrary.Make(spec.Prop, .12f, new Color(.92f, .95f, 1f), PrimitiveType.Cylinder, new Vector3(.015f, .06f, .015f)).transform;
             var start = HandPoint(head);
             var approach = point + (head.position - point).normalized * .09f + Vector3.up * .02f;
-            prop.position = start;
+            prop.position = start; prop.rotation = Quaternion.LookRotation(Flat(head.forward));
+            yield return Take(prop);
             yield return Move(prop, start, approach, .9f, Quaternion.LookRotation(point - approach));
             var swab = PropLibrary.Shape(PrimitiveType.Sphere, null, Vector3.zero, Vector3.one * .02f, Color.white).transform;    // the skin is cleaned first
             swab.position = point + Vector3.up * .01f;
@@ -348,6 +362,7 @@ namespace ProcSense.VR.Performance
             var prop = PropLibrary.Make(spec.Prop, spec.Kind == PerformanceKind.Glucose ? .1f : .14f, new Color(.95f, .95f, .97f)).transform;
             var start = HandPoint(head);
             prop.position = start;
+            yield return Take(prop);
             yield return Move(prop, start, point, 1f, Quaternion.LookRotation(point - start));
             var light = PropLibrary.Shape(PrimitiveType.Sphere, null, Vector3.zero, Vector3.one * .012f, new Color(.2f, 1f, .4f)).transform;
             light.position = point + (head.position - point).normalized * .05f + Vector3.up * .03f;
@@ -374,38 +389,25 @@ namespace ProcSense.VR.Performance
             var rootT = PatientRoot(); var hb = Bone(rootT, HumanBodyBones.Head); var nb = Bone(rootT, HumanBodyBones.Neck);
             var hAxis = hb != null && nb != null ? (hb.position - nb.position).normalized : up;
             var fFront = (front - Vector3.Dot(front, hAxis) * hAxis).normalized;
-            yield return Move(prop, start, point, 1.1f, Quaternion.LookRotation(hAxis, fFront));   // the mask model lies flat (its cup opens along its own down axis): turned so it lies on the face, the top toward the forehead
+            yield return Take(prop);
+            yield return Move(prop, start, point + fFront * .04f, .9f, Quaternion.LookRotation(hAxis, fFront));
+            yield return Move(prop, prop.position, point, .45f, Quaternion.LookRotation(hAxis, fFront));     // lowered onto the face, then the strap goes on
+            yield return new WaitForSeconds(.35f);
+            Let();   // the mask model lies flat (its cup opens along its own down axis): turned so it lies on the face, the top toward the forehead
             React(CharacterState.Nod);
             if (bone != null) { prop.SetParent(bone, true); prop.name = "Oxygen mask on"; Kept.Add(prop.gameObject); }
             else Destroy(prop.gameObject, 2f);
         }
 
         /// <summary>The hand presses the abdomen gently, quadrant by quadrant.</summary>
-        /// <summary>A trainee's hand in a blue examination glove, palm down, fingers along its forward axis (about 18 cm long).</summary>
-        private static Transform GlovedHand()
-        {
-            var glove = new Color(.33f, .52f, .86f);
-            var root = new GameObject("Performed gloved hand").transform;
-            PropLibrary.Shape(PrimitiveType.Sphere, root, new Vector3(0, 0, 0), new Vector3(.085f, .028f, .095f), glove);                    // the palm
-            float[] x = { -.03f, -.01f, .01f, .03f }; float[] len = { .06f, .075f, .07f, .055f };
-            for (int i = 0; i < 4; i++)
-            {
-                var f = PropLibrary.Shape(PrimitiveType.Capsule, root, new Vector3(x[i], -.004f, .045f + len[i] / 2f), new Vector3(.017f, len[i] / 2f, .017f), glove).transform;
-                f.localRotation = Quaternion.Euler(90, 0, 0);                                                                                   // a finger lies along the hand
-            }
-            var thumb = PropLibrary.Shape(PrimitiveType.Capsule, root, new Vector3(-.05f, -.006f, .015f), new Vector3(.02f, .028f, .02f), glove).transform;
-            thumb.localRotation = Quaternion.Euler(90, -40, 0);
-            PropLibrary.Shape(PrimitiveType.Cylinder, root, new Vector3(0, .002f, -.06f), new Vector3(.07f, .03f, .05f), glove).transform.localRotation = Quaternion.Euler(90, 0, 0);   // the cuff at the wrist
-            return root;
-        }
-
         private IEnumerator Press(PerformanceSpec spec, Transform head)
         {
             var (point, _) = Target(spec.Target, head);
-            var hand = GlovedHand();
+            var hand = new GameObject("Examining hand target").transform;
             var facing = Quaternion.LookRotation(Flat(point - head.position), Vector3.up);          // palm down, fingers pointing away from the trainee across the body
             var start = HandPoint(head);
-            hand.position = start;
+            hand.position = start; hand.rotation = facing;
+            yield return Take(hand, true);
             yield return Move(hand, start, point + Vector3.up * .05f, .8f, facing);
             var across = Vector3.Cross(Vector3.up, (head.position - point).normalized).normalized;
             Vector3[] spots = { point - across * .06f, point + across * .06f, point + across * .06f + Vector3.up * .0f - (head.position - point).normalized * .05f, point - across * .06f - (head.position - point).normalized * .05f };
@@ -426,8 +428,14 @@ namespace ProcSense.VR.Performance
             var (point, _) = Target(BodyTarget.Chest, head);
             var ring = PropLibrary.Shape(PrimitiveType.Cylinder, null, Vector3.zero, new Vector3(.12f, .002f, .12f), new Color(.4f, .8f, 1f, .5f)).transform;
             ring.position = point;
-            for (float s = 0; s < 4f; s += Time.deltaTime) { float k = .5f + .5f * Mathf.Sin(s * Mathf.PI * 2f / 1.6f); ring.localScale = new Vector3(.1f + .05f * k, .002f, .1f + .05f * k); yield return null; }
+            var hand = new GameObject("Hand on chest").transform;
+            var facing = Quaternion.LookRotation(Flat(point - head.position), Vector3.up);
+            hand.position = HandPoint(head); hand.rotation = facing;
+            yield return Take(hand, true);
+            yield return Move(hand, hand.position, point + Vector3.up * .025f, .8f, facing);
+            for (float s = 0; s < 4f; s += Time.deltaTime) { float k = .5f + .5f * Mathf.Sin(s * Mathf.PI * 2f / 1.6f); ring.localScale = new Vector3(.1f + .05f * k, .002f, .1f + .05f * k); hand.position = point + Vector3.up * (.022f + .008f * k); yield return null; }   // the hand rises and falls with each breath
             Destroy(ring.gameObject);
+            Let(); Destroy(hand.gameObject, 1f);
         }
 
         /// <summary>A pen torch lights the mouth.</summary>
@@ -437,6 +445,7 @@ namespace ProcSense.VR.Performance
             var torch = PropLibrary.Shape(PrimitiveType.Cylinder, null, Vector3.zero, new Vector3(.015f, .06f, .015f), new Color(.2f, .2f, .22f)).transform;
             var start = HandPoint(head);
             torch.position = start;
+            yield return Take(torch);
             var (faceFront, _) = BodyFrame(PatientRoot(), head.position);
             var aim = point + (faceFront + (head.position - point).normalized * .5f).normalized * .16f;   // in front of the face, a little toward the trainee
             yield return Move(torch, start, aim, .8f, Quaternion.LookRotation(point - aim) * Quaternion.Euler(90, 0, 0));
@@ -454,6 +463,7 @@ namespace ProcSense.VR.Performance
         {
             var pot = PropLibrary.Shape(PrimitiveType.Cylinder, null, Vector3.zero, new Vector3(.05f, .04f, .05f), new Color(.9f, .9f, .9f, .6f)).transform;
             pot.position = HandPoint(head) + Flat(head.forward) * .15f;
+            yield return Take(pot);
             var fill = PropLibrary.Shape(PrimitiveType.Cylinder, pot, new Vector3(0, -.9f, 0), new Vector3(.9f, .05f, .9f), new Color(.95f, .85f, .3f));
             for (float s = 0; s < 1.5f; s += Time.deltaTime) { fill.transform.localScale = new Vector3(.9f, Mathf.Lerp(.05f, .7f, s / 1.5f), .9f); fill.transform.localPosition = new Vector3(0, -1f + fill.transform.localScale.y, 0); yield return null; }
             var cap = PropLibrary.Shape(PrimitiveType.Cylinder, pot, new Vector3(0, 1.4f, 0), new Vector3(1.05f, .15f, 1.05f), new Color(.9f, .2f, .2f));
@@ -468,7 +478,10 @@ namespace ProcSense.VR.Performance
             var bag = PropLibrary.Shape(PrimitiveType.Cube, null, Vector3.zero, new Vector3(.12f, .18f, .02f), new Color(.8f, .9f, 1f, .6f)).transform;
             bag.position = HandPoint(head) + Flat(head.forward) * .1f;
             for (int i = 0; i < 3; i++) PropLibrary.Shape(PrimitiveType.Capsule, bag, new Vector3(-.3f + .3f * i, 0, 0), new Vector3(.18f, .35f, .5f), i == 0 ? new Color(.6f, .05f, .07f) : i == 1 ? new Color(.55f, .1f, .5f) : new Color(.9f, .7f, .1f));
-            yield return new WaitForSeconds(.8f);
+            yield return Take(bag);
+            yield return new WaitForSeconds(.5f);
+            yield return Move(bag, bag.position, bag.position + Vector3.up * .15f - head.right * .25f, .6f, bag.rotation);
+            Let();                                                                  // handed to the porter: it goes off toward the door on its own
             yield return Move(bag, bag.position, bag.position - Flat(head.forward) * 1.5f - head.right * .8f, 1.2f, bag.rotation);
             Destroy(bag.gameObject);
         }
@@ -480,8 +493,11 @@ namespace ProcSense.VR.Performance
             var at = head.position + Flat(head.forward) * .42f - Vector3.up * .22f;
             var face = Quaternion.LookRotation(at - head.position) * Quaternion.Euler(-30, 0, 0);
             paper.position = HandPoint(head); paper.rotation = face;
+            yield return Take(paper);
             yield return Move(paper, paper.position, at, .6f, face);
             var pen = PropLibrary.Shape(PrimitiveType.Cylinder, null, Vector3.zero, new Vector3(.008f, .06f, .008f), new Color(.1f, .15f, .5f)).transform;
+            pen.position = at - (face * Vector3.forward) * .05f; pen.rotation = face * Quaternion.Euler(30, 0, 0);
+            yield return Take(pen);
             var line = new GameObject("Ink").AddComponent<LineRenderer>();
             line.widthMultiplier = .0025f; line.useWorldSpace = true; line.material = new Material(Shader.Find("Sprites/Default")); line.startColor = line.endColor = new Color(.05f, .1f, .45f);
             var right = face * Vector3.right; var up = face * Vector3.up; var outward = -(face * Vector3.forward) * .006f;
@@ -498,6 +514,7 @@ namespace ProcSense.VR.Performance
                 pen.position = p + up * .03f; pen.rotation = face * Quaternion.Euler(30, 0, 0);
                 yield return null; yield return null;
             }
+            Let(paper);
             Destroy(pen.gameObject);
             yield return new WaitForSeconds(.5f);
             line.transform.SetParent(paper, true); line.useWorldSpace = false;
@@ -513,6 +530,7 @@ namespace ProcSense.VR.Performance
             var at = head.position + Flat(head.forward) * .45f - Vector3.up * .2f;
             var face = Quaternion.LookRotation(at - head.position);
             tablet.position = HandPoint(head); tablet.rotation = face;
+            yield return Take(tablet);
             yield return Move(tablet, tablet.position, at, .5f, face);
             var screen = PropLibrary.Shape(PrimitiveType.Cube, tablet, new Vector3(0, 0, -.6f), new Vector3(.92f, .9f, .1f), new Color(.85f, .92f, 1f));
             var bar = PropLibrary.Shape(PrimitiveType.Cube, tablet, new Vector3(0, .4f, -.8f), new Vector3(.9f, .08f, .1f), new Color(.3f, .6f, 1f)).transform;
@@ -528,6 +546,7 @@ namespace ProcSense.VR.Performance
             var start = HandPoint(head);
             var ear = head.position + head.right * .09f - Vector3.up * .02f;
             phone.position = start;
+            yield return Take(phone);
             yield return Move(phone, start, ear, .7f, Quaternion.LookRotation(head.right));
             for (int i = 0; i < 3; i++)
             {

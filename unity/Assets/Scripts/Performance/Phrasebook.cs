@@ -44,9 +44,14 @@ namespace ProcSense.VR.Performance
         public static bool Has(string verb) => verb != null && (Lines.ContainsKey(verb) || Generated().ContainsKey(verb));
 
         /// <summary>One way of saying the action, different from the last one used for the same verb. For "ask" the topic is put into a question.</summary>
+        /// <summary>Lines the live model wrote for the options on the card now (<see cref="TraineeLines"/>), by option id; each is used once.</summary>
+        public static readonly Dictionary<string, string> Live = new Dictionary<string, string>();
+
         public static string Say(SimAction action, string fallbackLabel = "")
         {
             if (action == null) return fallbackLabel;
+            string id = TraineeLines.IdOf(action.Verb, action.Params);
+            if (Live.TryGetValue(id, out var live) && !string.IsNullOrWhiteSpace(live)) { Live.Remove(id); return live; }
             if (action.Verb == "ask")
             {
                 string topic = action.Params.TryGetValue("topic", out var t) && !string.IsNullOrEmpty(t) ? t.Replace('_', ' ') : "that";

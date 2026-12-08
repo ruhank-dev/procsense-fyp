@@ -1,0 +1,5 @@
+# never pack local secrets or virtual environments into an image
+**/.env
+**/.env.*
+!**/.env.example
+**/.venv

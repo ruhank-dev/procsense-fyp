@@ -61,6 +61,8 @@ namespace ProcSense.VR.Performance
         }
 
         private string _heard;
+        private string _linesAsked;
+        private int _added;
         private int _heardFrame = -1;
 
         /// <summary>Voice mode (DT-328): the trainee spoke. The scene opens with the person spoken to (the addressee, else the one already in the scene, else the patient), even without a menu, and the
@@ -86,6 +88,7 @@ namespace ProcSense.VR.Performance
             {
                 character.GetComponentInParent<ProcSense.VR.Views.PatientReactions>()?.Address();
                 character.GetComponentInParent<ProcSense.VR.Views.CharacterPresenter>()?.Address();
+                if (character.EntityType != "patient" && head != null) StaffApproach.Begin(character, head);      // staff turn to the trainee and come over to talk
             }
             Hook();
             _lastActivity = Time.unscaledTime;
@@ -95,6 +98,7 @@ namespace ProcSense.VR.Performance
         public void Close()
         {
             Unhook();
+            if (Character != null) StaffApproach.End(Character);
             if (_canvas != null) Destroy(_canvas.gameObject);
             _canvas = null; _transcript = null;
             Character = null; Role = "";
@@ -115,10 +119,21 @@ namespace ProcSense.VR.Performance
 
         private static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
 
+        /// <summary>The trainee's words for the options on the card, written for this moment (once per change of card or conversation).</summary>
+        private void RequestLines()
+        {
+            if (!isActiveAndEnabled || Choices.Count == 0) return;
+            string asked = Role + "|" + _added + "|" + string.Join(",", Choices.Select(c => c.Id));
+            if (asked == _linesAsked) return;
+            _linesAsked = asked;
+            StartCoroutine(TraineeLines.Fetch(Role, Lines.ToList(), Choices.ToList()));
+        }
+
         public void Add(string who, string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
-            Lines.Add((who, text.Trim()));
+            Lines.Add((who, text.Trim())); _added++;
+            if (who != "You" && IsOpen) RequestLines();                             // someone answered: the trainee's next words are written again to follow on from it
             while (Lines.Count > MaxLines) Lines.RemoveAt(0);
             _lastActivity = Time.unscaledTime;
             if (_transcript != null) _transcript.text = TranscriptText();          // a new line changes only the transcript: no rebuilt card on the Quest each time someone speaks
@@ -242,6 +257,7 @@ namespace ProcSense.VR.Performance
             y += 350;
             Choices.Clear();
             Choices.AddRange(ChoicesFor(Role));
+            RequestLines();
             if (voice)
             {
                 Kit.Text(t, "Say", "You can say:", new Vector2(28, y), new Vector2(W - 56, 40), TextStyle.Caption, UiTheme.Current.HintText);

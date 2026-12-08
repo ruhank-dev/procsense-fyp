@@ -25,6 +25,8 @@ from sqlalchemy.orm import Session as DbSession
 from server.middleware.audit import AiCallRecord, audited
 from server.routers import ai_gateway
 from server.schemas.voice_turn import TurnFields
+from server.schemas.trainee_lines import TraineeLinesIn, TraineeLinesOut
+from server.dialogue import trainee_lines
 
 router = APIRouter(tags=["dialogue"])
 
@@ -212,3 +214,22 @@ def _authored(d: Dialogue, ctx: dict, staff_ctxs: dict, body: TeamIn, lines: dic
     """The authored lines without any model call: the patient's authored answer for the fact asked (when the Core released it) or cannot_recall, and for each role the first allowed intent's approved line."""
     out = {"patient": d._fallback("patient", ctx, shown, body.asked_fact, body.authored, {}, reasons)}
     return out                                            # no model chose anything for the staff: they stay silent
+
+
+@router.post("/dialogue/organisations/{organisation_id}/trainee-lines", response_model=TraineeLinesOut)
+def trainee_lines_route(body: TraineeLinesIn, call: AiCallRecord = Depends(audited("dialogue_trainee_lines")), settings: Settings = Depends(get_settings), d: Dialogue = Depends(get_dialogue),
+                        db: DbSession = Depends(db_session)) -> TraineeLinesOut:
+    """The trainee's words for the options on the conversation card, written for this moment. Signed-in, audited, rate limited; a model that is off, busy or wrong gives no lines (the card keeps its written ones)."""
+    call.set_prompt("dialogue.trainee_lines:v1", context_id=body.case[:40])
+    call.set_input(" | ".join(o.meaning for o in body.options))
+    started = time.monotonic()
+    if not ai_features.enabled("patient_dialogue"):
+        call.fell_back("FEATURE_OFF")
+        return TraineeLinesOut(lines={}, source="fallback")
+    if not ai_gateway._limiter(settings).allow(call.user_id):
+        raise HTTPException(status_code=429, detail="too_many_ai_calls")
+    with routing.consent(privacy_repository.cloud_consent(db, call.user_id)):
+        lines, audit = trainee_lines.write(d.client, body.speaking_to, body.patient, body.case, [t.model_dump() for t in body.turns], [o.model_dump() for o in body.options], d.model, d.timeout)
+    if not lines:
+        call.fell_back(str((audit or {}).get("error") or "REJECTED")[:40])
+    return TraineeLinesOut(lines=lines, source="model" if lines else "fallback", model=str((audit or {}).get("model", "")), ms=round((time.monotonic() - started) * 1000))

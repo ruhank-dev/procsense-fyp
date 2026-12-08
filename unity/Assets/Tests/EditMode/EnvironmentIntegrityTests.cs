@@ -79,7 +79,7 @@ namespace ProcSense.Tests.EditMode
                 foreach (var r in smr) foreach (var m in r.sharedMaterials) { Assert.NotNull(m, path + ": null material"); Assert.AreNotEqual("Hidden/InternalErrorShader", m.shader.name, path); }
             }
             foreach (var clip in new[] { "Idle_Loop", "Sitting_Idle_Loop", "Walk_Loop", "Idle_Talking_Loop", "Sitting_Talking_Loop", "Walk_Formal_Loop" })
-                Assert.NotNull(AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>("Assets/Animations/Characters/RB_" + clip + ".controller"), "controller RB_" + clip);
+                Assert.NotNull(AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>("Assets/Animations/Characters/RB_" + clip + ".controller") ?? AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>("Assets/Resources/Animations/RB_" + clip + ".controller"), "controller RB_" + clip);   // the walk and talking loops live in Resources: staff load them at run time to walk over and talk
         }
 
         [Test]

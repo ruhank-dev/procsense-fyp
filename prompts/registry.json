@@ -669,6 +669,24 @@
       "num_predict": 80,
       "think": false,
       "gateway": false
+    },
+    {
+      "id": "dialogue.trainee_lines",
+      "version": 1,
+      "role": "live",
+      "file": "dialogue/trainee_lines_v1.txt",
+      "sha256": "f4e967ef59c90f5f641469d51c592d6590932f02299339b6f93f2f2f1fc3b1e5",
+      "schema": null,
+      "variables": [
+        "speaking_to",
+        "patient",
+        "case",
+        "turns",
+        "options"
+      ],
+      "num_predict": 400,
+      "think": false,
+      "gateway": false
     }
   ]
 }
