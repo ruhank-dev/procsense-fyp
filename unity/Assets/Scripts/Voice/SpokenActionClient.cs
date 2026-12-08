@@ -23,7 +23,11 @@ namespace ProcSense.VR.Voice
         public string Model = "";
         public string Reason = "";
         /// <summary>The cloud model reads the words with measured precision and its actions are started at once. A local model only proposes (it started a wrong action in 10 of 100 sentences in the measurement): the trainee confirms.</summary>
-        public bool NeedsConfirmation => FromService && !Cloud && ActionIds.Count > 0;
+        /// Owner decision 8 Dec 2026 (Quest test): a question to the patient is asked at once even from the local model, since a wrong question costs nothing; anything else is still confirmed.
+        public bool NeedsConfirmation => FromService && !Cloud && ActionIds.Count > 0 && !ActionIds.All(IsQuestion);
+
+        /// <summary>A history question to the patient (ask_allergies, ask:medicines and the like).</summary>
+        public static bool IsQuestion(string id) => id != null && id.StartsWith("ask", StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -67,7 +71,7 @@ namespace ProcSense.VR.Voice
             if (auth == null || !auth.IsSignedIn || string.IsNullOrWhiteSpace(utterance)) { done(new SpokenActionResult { Reason = "NOT_SIGNED_IN" }); yield break; }
             HttpResult answer = default;
             yield return auth.Authorized("POST", Route + auth.OrganisationId + "/action", RequestBody(utterance, available, turns, ProcSense.VR.Interaction.AddresseeTarget.Choose(utterance)), r => answer = r);
-            done(answer.Ok ? Parse(answer.Body) : new SpokenActionResult { Reason = answer.NetworkError ? "NO_NETWORK" : "HTTP_" + answer.Status });
+            done(answer.Ok ? Parse(answer.Body) : new SpokenActionResult { Reason = answer.FailureReason });
         }
     }
 }

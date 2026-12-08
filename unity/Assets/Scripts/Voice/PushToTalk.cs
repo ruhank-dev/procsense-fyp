@@ -21,22 +21,53 @@ namespace ProcSense.VR.Voice
         private AudioClip _clip;
         private string _device;
 
+        /// <summary>True when the app may record. On the Quest the microphone is a runtime permission: without it Unity records silence.</summary>
+        public static bool Allowed
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                return UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone);
+#else
+                return true;
+#endif
+            }
+        }
+
+        /// <summary>Shows the system microphone prompt if the permission is missing (Android only; nothing elsewhere).</summary>
+        public static void AskPermission()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!Allowed) UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+#endif
+        }
+
+        /// <summary>The recording rate: 16 kHz when the device takes it (0/0 caps mean any rate), else the nearest rate it supports; the encoder resamples to 16 kHz.</summary>
+        public static int PickRate(int min, int max) => min == 0 && max == 0 ? WavEncoder.SampleRate : Math.Max(min, Math.Min(max, WavEncoder.SampleRate));
+
         public bool Begin(out int sampleRate)
         {
             sampleRate = WavEncoder.SampleRate;
+            if (!Allowed) { AskPermission(); return false; }
             if (Microphone.devices.Length == 0) return false;
             _device = Microphone.devices[0];
-            _clip = Microphone.Start(_device, false, WavEncoder.MaxSeconds, WavEncoder.SampleRate);
+            Microphone.GetDeviceCaps(_device, out int min, out int max);
+            sampleRate = PickRate(min, max);
+            _clip = Microphone.Start(_device, false, WavEncoder.MaxSeconds, sampleRate);
             return _clip != null;
         }
 
         public float[] End()
         {
             if (_clip == null) return new float[0];
-            int heard = Math.Min(Microphone.GetPosition(_device), _clip.samples);
+            int position = Microphone.GetPosition(_device);
+            int heard = Math.Min(position, _clip.samples);
             Microphone.End(_device);
             var samples = new float[Math.Max(0, heard) * _clip.channels];
             if (samples.Length > 0) _clip.GetData(samples, 0);
+            float peak = 0f;
+            foreach (var s in samples) peak = Math.Max(peak, Math.Abs(s));
+            Debug.Log($"[Voice] mic '{_device}' rate {_clip.frequency} channels {_clip.channels} position {position} samples {samples.Length} peak {peak:0.0000} allowed {Allowed}");
             _clip = null;
             return samples;
         }
@@ -50,20 +81,6 @@ namespace ProcSense.VR.Voice
     public sealed class PushToTalk : MonoBehaviour
     {
         public IMicrophone Mic = new UnityMicrophone();
-        /// <summary>False when the headset has not yet allowed the microphone (it is then asked for). Without the permission Android hands out a silent recording. Replaced by tests.</summary>
-        public Func<bool> MicAllowed = AndroidMicrophonePermission;
-        public const string AllowMicrophone = "Allow the microphone, then hold the button and speak.";
-
-        private static bool AndroidMicrophonePermission()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone)) return true;
-            UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
-            return false;
-#else
-            return true;
-#endif
-        }
         public Func<AuthService> Auth = () => AuthService.Current;
         public event Action<string> Transcribed;
         public event Action<string> StatusChanged;
@@ -87,7 +104,12 @@ namespace ProcSense.VR.Voice
         private int _rate;
         private float _startedAt;
 
+        public const string MicPermissionMessage = "Allow the microphone (or Quest Settings > Apps > ProcSense > Permissions), then press Talk again.";
+
         private void Set(string status, bool retry = false) { Status = status; CanRetry = retry; StatusChanged?.Invoke(status); }
+
+        /// <summary>Asks for the microphone as soon as voice is available, so the prompt does not interrupt the first spoken request.</summary>
+        private void Start() { if (Mic is UnityMicrophone) UnityMicrophone.AskPermission(); }
 
         private void Feedback(string code)
         {
@@ -102,8 +124,7 @@ namespace ProcSense.VR.Voice
         {
             if (Recording) return false;
             if (Offline()) { Set(VoiceHealthState.OfflineBanner); return false; }
-            if (!MicAllowed()) { Set(AllowMicrophone, true); return false; }
-            if (!Mic.Begin(out _rate)) { Set("No microphone found: use the tablet."); return false; }
+            if (!Mic.Begin(out _rate)) { Set(UnityMicrophone.Allowed ? "No microphone found: use the tablet." : MicPermissionMessage); return false; }
             Recording = true;
             _startedAt = Time.realtimeSinceStartup;
             Set("Listening...");
@@ -138,6 +159,7 @@ namespace ProcSense.VR.Voice
             Set("Recognising...");
             AsrResult result = null;
             yield return AsrClient.Transcribe(Auth(), wav, r => result = r);
+            if (result.Error == HttpResult.SupersededReason) yield break;                // a newer clip is being recognised: this late answer is dropped (P3-API-04)
             if (result.Unavailable) { Feedback(VoiceFeedback.ServiceOffline); yield break; }
             if (!result.Usable) { Feedback(VoiceFeedback.AsrFailed); yield break; }
             LastFeedback = null;
@@ -162,10 +184,10 @@ namespace ProcSense.VR.Voice
         public void Build()
         {
             if (Canvas != null) return;
-            Canvas = UiKit.WorldCanvas("Push to talk", transform, new Vector2(420, 280), 0.0006f);
+            Canvas = UiKit.WorldCanvas("Push to talk", transform, new Vector2(420, 280), 0.001f);   // 0.0006 until the Quest test of 8 Dec 2026: the reply was too small to read
             TalkButton = UiKit.MakeButton(Canvas.transform, "Talk", new Vector2(20, 14), new Vector2(380, 70), 28f);
             _caption = TalkButton.GetComponentInChildren<TMP_Text>();
-            _status = UiKit.Label(Canvas.transform, "Status", "", new Vector2(20, 90), new Vector2(380, 60), 17, TextAlignmentOptions.TopLeft, UiKit.DimTextColor);
+            _status = UiKit.Label(Canvas.transform, "Status", "", new Vector2(20, 90), new Vector2(380, 60), 20, TextAlignmentOptions.TopLeft, UiKit.TextColor);
             TalkButton.onClick.AddListener(Toggle);
             SayAgainButton = UiKit.MakeButton(Canvas.transform, "Say again", new Vector2(20, 280), new Vector2(380, 50), 20f);
             SayAgainButton.onClick.AddListener(() => { if (Talk != null) Talk.SayAgain(); });

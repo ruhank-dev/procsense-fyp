@@ -32,10 +32,33 @@ namespace ProcSense.VR.Boot
         {
             ProcSense.VR.Bridge.SimulationHost.AutoStartFromConfig = !MenuStartsSession;
             if (loginSettings != null && loginSettings.ShouldShow()) yield return Login();
-            foreach (var scene in scenes) yield return Load(scene);
+            var card = LoadingCard.Show("Preparing the hospital");                                    // P3-MNU-06: the boot scenes, then the rooms the room loader streams in
+            for (int i = 0; i < scenes.Length; i++) yield return Load(scenes[i], p => card.Set(LoadShare * (i + p) / scenes.Length));
             if (GetComponent<ProcSense.VR.Flow.MenuFlowInstaller>() == null) gameObject.AddComponent<ProcSense.VR.Flow.MenuFlowInstaller>();   // Menu -> scenario -> Submit -> Results (P3-02)
             if (Application.isEditor && !Application.isBatchMode && ProcSense.VR.XR.EditorInputSettings.ShouldUseSimulator
                 && !string.IsNullOrEmpty(editorOnlyScene)) yield return Load(editorOnlyScene);
+            yield return WaitForRooms(card);
+            LoadingCard.Hide();
+        }
+
+        /// <summary>Share of the bar for the boot scenes; the rest is the adjoining rooms.</summary>
+        public const float LoadShare = .5f;
+        /// <summary>The longest the card waits for the room loader (a broken room must not keep the card up forever).</summary>
+        public const float RoomWaitSeconds = 60f;
+        private static readonly string[] Rooms = { "PatientBay", "Corridor", "OT" };
+
+        private static IEnumerator WaitForRooms(LoadingCard card)
+        {
+            float until = Time.unscaledTime + RoomWaitSeconds;
+            while (Time.unscaledTime < until)
+            {
+                var loader = FindAnyObjectByType<RoomLoader>();
+                if (loader == null || !loader.Busy) yield break;
+                int loaded = 0;
+                foreach (var room in Rooms) if (SceneManager.GetSceneByName(room).isLoaded) loaded++;
+                card.Set(LoadShare + (1f - LoadShare) * loaded / Rooms.Length);
+                yield return null;
+            }
         }
 
         private IEnumerator Login()
@@ -86,11 +109,12 @@ namespace ProcSense.VR.Boot
             yield return null;
         }
 
-        private static IEnumerator Load(string scene)
+        private static IEnumerator Load(string scene, System.Action<float> progress = null)
         {
-            if (SceneManager.GetSceneByName(scene).isLoaded) yield break;
+            if (SceneManager.GetSceneByName(scene).isLoaded) { progress?.Invoke(1f); yield break; }
             var op = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
-            while (op != null && !op.isDone) yield return null;
+            while (op != null && !op.isDone) { progress?.Invoke(op.progress / .9f); yield return null; }   // Unity reports 0 to 0.9 while loading
+            progress?.Invoke(1f);
         }
     }
 }

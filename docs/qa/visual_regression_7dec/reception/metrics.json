@@ -1,0 +1,50 @@
+[
+ {
+  "name": "re01_centered_front.png",
+  "mean_abs_diff": 4.827,
+  "pct_pixels_over_24": 0.314,
+  "psnr_db": 32.75
+ },
+ {
+  "name": "re02_desk_close.png",
+  "mean_abs_diff": 3.775,
+  "pct_pixels_over_24": 0.314,
+  "psnr_db": 34.02
+ },
+ {
+  "name": "re03_receptionist.png",
+  "mean_abs_diff": 3.183,
+  "pct_pixels_over_24": 0.491,
+  "psnr_db": 33.89
+ },
+ {
+  "name": "re04_tv_glass.png",
+  "mean_abs_diff": 4.425,
+  "pct_pixels_over_24": 0.303,
+  "psnr_db": 33.02
+ },
+ {
+  "name": "re05_glass_wall.png",
+  "mean_abs_diff": 4.123,
+  "pct_pixels_over_24": 0.187,
+  "psnr_db": 33.78
+ },
+ {
+  "name": "re06_behind_desk.png",
+  "mean_abs_diff": 0.797,
+  "pct_pixels_over_24": 0.414,
+  "psnr_db": 37.31
+ },
+ {
+  "name": "re07_plants_left.png",
+  "mean_abs_diff": 4.076,
+  "pct_pixels_over_24": 0.329,
+  "psnr_db": 33.32
+ },
+ {
+  "name": "re08_plants_right.png",
+  "mean_abs_diff": 4.046,
+  "pct_pixels_over_24": 0.379,
+  "psnr_db": 33.17
+ }
+]

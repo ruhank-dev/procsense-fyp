@@ -38,6 +38,14 @@ namespace ProcSense.Tests.EditMode
         private static void Run(IEnumerator routine) { while (routine.MoveNext()) if (routine.Current is IEnumerator inner) Run(inner); }
 
         [Test]
+        public void A_superseded_answer_is_reported_as_superseded_not_as_no_network_so_clients_drop_it_silently()
+        {
+            Assert.AreEqual(HttpResult.SupersededReason, new HttpResult(HttpResult.SupersededStatus, "superseded", true).FailureReason);
+            Assert.AreEqual("NO_NETWORK", new HttpResult(0, "", true).FailureReason);
+            Assert.AreEqual("HTTP_503", new HttpResult(503, "").FailureReason);
+        }
+
+        [Test]
         public void Routes_are_classified_and_get_their_time_budget_but_never_more_than_the_caller_allows()
         {
             Assert.AreEqual(RequestKind.Health, RequestBudgets.Classify("http://192.168.1.20:8000/health"));
@@ -47,7 +55,8 @@ namespace ProcSense.Tests.EditMode
             Assert.AreEqual(RequestKind.Dialogue, RequestBudgets.Classify("http://h/dialogue/x"));
             Assert.AreEqual(RequestKind.Tts, RequestBudgets.Classify("http://h/tts/organisations/o/speak"));
             Assert.AreEqual(RequestKind.Other, RequestBudgets.Classify("http://h/me"));
-            Assert.AreEqual(6, RequestBudgets.SecondsFor(RequestKind.Asr, 100));
+            Assert.AreEqual(10, RequestBudgets.SecondsFor(RequestKind.Asr, 100));
+            Assert.AreEqual(20, RequestBudgets.SecondsFor(RequestKind.Action, 100), "the demonstration laptop's model needs about 13 s");
             Assert.AreEqual(3, RequestBudgets.SecondsFor(RequestKind.Asr, 3), "the caller's shorter wait wins");
             Assert.AreEqual(100, RequestBudgets.SecondsFor(RequestKind.Other, 100));
         }
@@ -64,7 +73,7 @@ namespace ProcSense.Tests.EditMode
             Assert.AreEqual("Bearer user", first["Authorization"], "the signed-in user's header is left alone");
             Assert.AreEqual(ProcSense.Core.CoreInfo.Version, first["X-ProcSense-Engine"]);
             Assert.AreEqual("1", first["X-Request-Id"]); Assert.AreEqual("2", inner.Sent[1].Headers["X-Request-Id"]);
-            Assert.AreEqual(8, inner.Sent[0].Timeout); Assert.AreEqual(10, inner.Sent[1].Timeout);
+            Assert.AreEqual(20, inner.Sent[0].Timeout); Assert.AreEqual(25, inner.Sent[1].Timeout);
         }
 
         [Test]

@@ -153,13 +153,18 @@ namespace ProcSense.Tests.PlayMode
             Rig();
             Identify(_host);
             _router.Interpreter = (auth, text, available, turns, done) => Answer(done, new[] { "ask:alcohol" }, "patient", false);
-            int before = _host.Session.Log.Count;
             yield return Speak("And what about drink?");
-            Assert.AreEqual(before, _host.Session.Log.Count);                                                       // nothing started by itself
-            CollectionAssert.AreEqual(new[] { "ask:alcohol" }, _router.Suggestions);
-            Assert.IsTrue(_router.Confirm("ask:alcohol"));
-            Assert.IsTrue(_host.Session.Observable.DisclosedFacts.Any(f => f.Topic == "alcohol"));
-            Assert.IsFalse(_router.Confirm("ask:alcohol"));                                                         // a suggestion is used once
+            Assert.IsTrue(_host.Session.Observable.DisclosedFacts.Any(f => f.Topic == "alcohol"), "owner decision 8 Dec 2026: a question to the patient is asked at once");
+            Assert.IsEmpty(_router.Suggestions);
+
+            _router.Interpreter = (auth, text, available, turns, done) => Answer(done, new[] { "teach_back" }, "patient", false);
+            int before = _host.Session.Log.Count;
+            yield return Speak("Can you tell me back what we discussed?");
+            Assert.AreEqual(before, _host.Session.Log.Count);                                                       // anything else: nothing started by itself
+            CollectionAssert.AreEqual(new[] { "teach_back" }, _router.Suggestions);
+            _router.Confirm("teach_back");
+            Assert.Greater(_host.Session.Log.Count, before, "confirmed, it is started");
+            Assert.IsFalse(_router.Confirm("teach_back"));                                                          // a suggestion is used once
         }
 
         [UnityTest]

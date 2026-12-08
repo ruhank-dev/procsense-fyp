@@ -1,0 +1,74 @@
+[
+ {
+  "name": "pb01_wide_from_door.png",
+  "mean_abs_diff": 4.128,
+  "pct_pixels_over_24": 0.581,
+  "psnr_db": 32.4
+ },
+ {
+  "name": "pb02_opposite.png",
+  "mean_abs_diff": 4.452,
+  "pct_pixels_over_24": 1.823,
+  "psnr_db": 30.06
+ },
+ {
+  "name": "pb03_bed.png",
+  "mean_abs_diff": 3.263,
+  "pct_pixels_over_24": 0.772,
+  "psnr_db": 33.48
+ },
+ {
+  "name": "pb04_patient_face.png",
+  "mean_abs_diff": 3.559,
+  "pct_pixels_over_24": 1.328,
+  "psnr_db": 31.56
+ },
+ {
+  "name": "pb05_patient_gown.png",
+  "mean_abs_diff": 3.225,
+  "pct_pixels_over_24": 1.95,
+  "psnr_db": 31.38
+ },
+ {
+  "name": "pb06_gown_side_low.png",
+  "mean_abs_diff": 2.019,
+  "pct_pixels_over_24": 0.264,
+  "psnr_db": 36.76
+ },
+ {
+  "name": "pb07_tv_wall.png",
+  "mean_abs_diff": 3.858,
+  "pct_pixels_over_24": 0.284,
+  "psnr_db": 32.91
+ },
+ {
+  "name": "pb08_sofa.png",
+  "mean_abs_diff": 3.112,
+  "pct_pixels_over_24": 0.29,
+  "psnr_db": 34.82
+ },
+ {
+  "name": "pb09_window.png",
+  "mean_abs_diff": 3.955,
+  "pct_pixels_over_24": 0.488,
+  "psnr_db": 32.56
+ },
+ {
+  "name": "pb10_ceiling.png",
+  "mean_abs_diff": 7.597,
+  "pct_pixels_over_24": 0.648,
+  "psnr_db": 28.39
+ },
+ {
+  "name": "pb11_curtains.png",
+  "mean_abs_diff": 3.914,
+  "pct_pixels_over_24": 1.079,
+  "psnr_db": 30.86
+ },
+ {
+  "name": "pb12_equipment_right.png",
+  "mean_abs_diff": 3.842,
+  "pct_pixels_over_24": 1.152,
+  "psnr_db": 30.06
+ }
+]

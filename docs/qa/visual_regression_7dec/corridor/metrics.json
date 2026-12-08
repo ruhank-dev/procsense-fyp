@@ -1,0 +1,74 @@
+[
+ {
+  "name": "co01_full_from_north.png",
+  "mean_abs_diff": 4.406,
+  "pct_pixels_over_24": 0.518,
+  "psnr_db": 32.71
+ },
+ {
+  "name": "co02_full_from_reception.png",
+  "mean_abs_diff": 2.554,
+  "pct_pixels_over_24": 0.0,
+  "psnr_db": 37.5
+ },
+ {
+  "name": "co03_mid_west_wall.png",
+  "mean_abs_diff": 3.728,
+  "pct_pixels_over_24": 0.205,
+  "psnr_db": 33.77
+ },
+ {
+  "name": "co04_mid_east_wall.png",
+  "mean_abs_diff": 5.538,
+  "pct_pixels_over_24": 1.289,
+  "psnr_db": 29.46
+ },
+ {
+  "name": "co05_doors_xray.png",
+  "mean_abs_diff": 3.952,
+  "pct_pixels_over_24": 0.296,
+  "psnr_db": 33.28
+ },
+ {
+  "name": "co06_door_bay.png",
+  "mean_abs_diff": 4.362,
+  "pct_pixels_over_24": 0.144,
+  "psnr_db": 33.89
+ },
+ {
+  "name": "co07_door_ot.png",
+  "mean_abs_diff": 5.402,
+  "pct_pixels_over_24": 0.831,
+  "psnr_db": 30.41
+ },
+ {
+  "name": "co08_bulletin_board.png",
+  "mean_abs_diff": 3.712,
+  "pct_pixels_over_24": 0.245,
+  "psnr_db": 34.2
+ },
+ {
+  "name": "co09_nurses.png",
+  "mean_abs_diff": 4.799,
+  "pct_pixels_over_24": 1.113,
+  "psnr_db": 30.68
+ },
+ {
+  "name": "co10_ceiling_long.png",
+  "mean_abs_diff": 5.409,
+  "pct_pixels_over_24": 0.103,
+  "psnr_db": 32.36
+ },
+ {
+  "name": "co11_floor_skirting.png",
+  "mean_abs_diff": 4.27,
+  "pct_pixels_over_24": 0.312,
+  "psnr_db": 32.44
+ },
+ {
+  "name": "co12_north_glass.png",
+  "mean_abs_diff": 3.747,
+  "pct_pixels_over_24": 0.338,
+  "psnr_db": 33.62
+ }
+]

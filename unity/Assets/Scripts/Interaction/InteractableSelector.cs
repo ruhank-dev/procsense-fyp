@@ -181,8 +181,16 @@ namespace ProcSense.VR.Interaction
             // than the person, or the hand is inside the person's selection box (distance 0).
             if (!OnControl(hit.gameObject)) return false;
             bool inOpenWindow = ContextPanel.Open != null && hit.gameObject.transform.IsChildOf(ContextPanel.Open.transform);
-            return inOpenWindow || hit.distance <= entityAt || entityAt < .05f;
+            bool onMenuCard = hit.gameObject.GetComponentInParent<ProcSense.VR.Flow.FlowPanel>() != null;
+            return ButtonWins(inOpenWindow, onMenuCard, hit.distance, entityAt);
         }
+
+        /// <summary>
+        /// Whether a button under the ray takes the trigger instead of the entity. Quest test 8 Dec 2026: the consent card stood half inside the patient, so her box was nearer than
+        /// "Agree" and the trigger opened her window; a button on the menu card (login, consent, menus) always wins, like one in the open window.
+        /// </summary>
+        public static bool ButtonWins(bool inOpenWindow, bool onMenuCard, float buttonAt, float entityAt) =>
+            inOpenWindow || onMenuCard || buttonAt <= entityAt || entityAt < .05f;
 
         /// <summary>True for a UI object that does something when pressed (a Selectable or inside one); a panel's background or a label is not.</summary>
         public static bool OnControl(GameObject ui) =>

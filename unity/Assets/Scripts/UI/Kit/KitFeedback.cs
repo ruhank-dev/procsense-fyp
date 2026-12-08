@@ -61,7 +61,15 @@ namespace ProcSense.VR.UI.Kit
         private Image _mic;
         private float _t;
 
-        public void Init(ProgressRing ring, Image mic) { Ring = ring; _mic = mic; Set(Mode.Idle); }
+        public void Init(ProgressRing ring, Image mic)
+        {
+            Ring = ring; _mic = mic;
+            // Quest test 8 Dec 2026: the kit places by the top-left corner, so the arc turned around that corner and the whole ring went round in circles. Turn and pulse about the centre.
+            var r = ring.rectTransform;
+            r.anchoredPosition += new Vector2((.5f - r.pivot.x) * r.sizeDelta.x, (.5f - r.pivot.y) * r.sizeDelta.y);
+            r.pivot = new Vector2(.5f, .5f);
+            Set(Mode.Idle);
+        }
 
         public void Set(Mode mode)
         {

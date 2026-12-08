@@ -79,6 +79,13 @@ def test_real_sign_in_beside_the_device_header_is_not_the_demo_user(demo):
     assert r.status_code == 401, "a real (here invalid) login is judged as itself, never replaced by the demo user"
 
 
+def test_paired_again_after_signing_in_is_still_the_demo_user(demo):
+    # Quest test 8 Dec 2026: the sign-in kept the old pairing token as its bearer, the header carried the new one, and voice was refused
+    old, new = _pair(demo, "old"), _pair(demo, "new")
+    r = demo.get("/pairing/demo-identity", headers={"X-ProcSense-Device": new, "Authorization": f"Bearer {old}"})
+    assert r.status_code == 200
+
+
 def test_no_demo_user_without_the_synthetic_declaration(monkeypatch, tmp_path):
     _env(monkeypatch, tmp_path)
     with TestClient(create_app()) as client:

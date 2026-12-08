@@ -44,6 +44,9 @@ def device_for(request: Request, settings: Settings) -> str | None:
     if not (settings.lan_profile and settings.cloud_synthetic_deployment) or settings.app_env == "prod":
         return None
     token, other_bearer = _token(request)
+    # Quest test 8 Dec 2026: signed in, then paired again; the sign-in still carried the old pairing token as its bearer, so every AI call was refused (401). Two tokens of this laptop are one headset.
+    if other_bearer and get_store().device_id_for(other_bearer) is not None:
+        other_bearer = ""
     if other_bearer or not token or token.startswith(device_tokens.ACCESS_PREFIX):
         return None
     return get_store().device_id_for(token)

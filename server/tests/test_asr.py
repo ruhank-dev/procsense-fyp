@@ -58,6 +58,15 @@ def test_a_clip_is_transcribed_with_the_vocabulary_prompt_and_the_settings_of_th
     assert "Pre-operative checks" in kw["initial_prompt"]
 
 
+def test_the_laptop_loads_the_recogniser_at_start_so_the_first_talk_is_not_late(monkeypatch):
+    # Quest test 8 Dec 2026: loading on first use took 9 s, past the headset's 6 s budget
+    from server import main
+    s = service([seg("hello")])
+    monkeypatch.setattr(asr_router, "get_asr", lambda: s)
+    main._warm_asr()
+    assert s._model is not None
+
+
 def test_a_clip_over_15_seconds_and_non_audio_are_refused_without_calling_the_model():
     s = service([seg("x")])
     assert s.transcribe(b"LONG").error == "CLIP_TOO_LONG"

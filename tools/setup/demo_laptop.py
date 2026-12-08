@@ -160,6 +160,7 @@ def main(argv: list[str]) -> int:
     from server.lan.pairing import get_store
     os.environ.update(env)
     os.environ["LAN_PROFILE"] = "true"
+    os.environ["ASR_WARM_AT_START"] = "1"   # the recogniser loads at start, so the first Talk is inside the headset's wait (Quest test 8 Dec 2026)
     os.environ.setdefault("LAN_PAIRING_FILE", str(ROOT / "server" / ".demo-pairing.json"))
     scheme, extra = "http", []
     if use_tls:

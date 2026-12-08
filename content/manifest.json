@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "content_hash": "6f4b699cb56764f835deaf7170c4f15aa473c46d90b34c9270c2d5e6c9f6ae13",
+ "content_hash": "1a684b8b4be139572a0e5a6fbfdd411073dece90d7f3b91ff08c5548ae407d33",
  "files": 769,
- "bytes": 19206454,
+ "bytes": 19206464,
  "per_folder": {
   "(root)": 65,
   "adversarial": 1,
@@ -2127,8 +2127,8 @@
    "sha256": "77e9ddee1817324c2541f3ae6d2ba0049e29a560427d6609201fe76da5bf25af"
   },
   "equipment/equipment_states.json": {
-   "bytes": 17762,
-   "sha256": "18dbe4e6409a989592cea6cdd3bbee1ea286374efa9caf817258a9867f16fe5b"
+   "bytes": 17772,
+   "sha256": "8a7a483969c4edfcd5a54b674d194f08b256ec420b1b65c6b884effee3d1de19"
   },
   "eval/quiz_candidates.json": {
    "bytes": 18889,

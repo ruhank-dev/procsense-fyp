@@ -77,10 +77,37 @@ namespace ProcSense.Tests.EditMode
         }
 
         [Test]
+        public void A_button_on_the_menu_card_wins_even_when_the_patient_is_nearer()
+        {
+            // Quest test 8 Dec 2026: the consent card stood half inside the patient and "Agree" opened her window instead
+            Assert.IsTrue(InteractableSelector.ButtonWins(false, true, 1.2f, .8f), "the consent card's Agree");
+            Assert.IsFalse(InteractableSelector.ButtonWins(false, false, 3f, 1f), "a screen far behind the doctor does not block the doctor");
+            Assert.IsTrue(InteractableSelector.ButtonWins(true, false, 3f, 1f), "a button in the open window");
+        }
+
+        [Test]
+        public void The_menu_card_stands_in_front_of_a_person_who_has_no_collider()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var patient = GameObject.CreatePrimitive(PrimitiveType.Cube); patient.transform.position = new Vector3(0, 1.5f, 1.2f); patient.transform.localScale = new Vector3(.6f, .6f, .6f);
+            Object.DestroyImmediate(patient.GetComponent<Collider>());   // like a character: picked by its hitboxes, not physics
+            try
+            {
+                var p = Interactable.Mark(patient, "patient");
+                float clear = ProcSense.VR.Flow.MenuFlowInstaller.ClearDistance(new Vector3(0, 1.5f, 0), Vector3.forward, 1.5f, entities: new[] { p });
+                Assert.That(clear, Is.LessThan(.9f), "in front of her near side (0.9 m), not through her");
+                Assert.That(clear, Is.GreaterThanOrEqualTo(.6f), "never nearer than 0.6 m");
+                Assert.AreEqual(1.5f, ProcSense.VR.Flow.MenuFlowInstaller.ClearDistance(new Vector3(0, 1.5f, 0), Vector3.back, 1.5f, entities: new[] { p }), 1e-4f, "nothing behind: the wanted distance");
+            }
+            finally { Object.DestroyImmediate(patient); }
+        }
+
+        [Test]
         public void Pointing_past_the_edge_of_a_big_box_at_a_small_thing_picks_the_small_thing()
         {
             // the trainee points over the patient at the monitor behind her (the click-through run of 30 Nov opened the patient). Since 1 Dec the boxes fit the body (Interactable.Hitboxes)
             // and the first box the ray touches is picked, so a ray that clears her body reaches the monitor.
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);   // the wall check ray-casts the physics world: a room left open by an earlier test must not be in it
             var patient = GameObject.CreatePrimitive(PrimitiveType.Cube); patient.transform.position = new Vector3(0, 1, 2); patient.transform.localScale = new Vector3(2f, 1f, 2f);
             var monitor = GameObject.CreatePrimitive(PrimitiveType.Cube); monitor.transform.position = new Vector3(.8f, 1.65f, 3.4f); monitor.transform.localScale = Vector3.one * .3f;
             var nurse = GameObject.CreatePrimitive(PrimitiveType.Cube); nurse.transform.position = new Vector3(0, 1, 6);

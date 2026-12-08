@@ -13,7 +13,7 @@ namespace ProcSense.VR.Voice
     /// </summary>
     public sealed class VoiceIndicator : MonoBehaviour
     {
-        public const float EchoSeconds = 3f, TimeoutSeconds = 8f;
+        public const float EchoSeconds = 3f, TimeoutSeconds = 30f;   // 8 s until the Quest test of 8 Dec 2026: the laptop's answers take about 13 s
         public static readonly Vector3 HeadOffset = new Vector3(0f, -.3f, 1f);
 
         public PushToTalk Talk { get; private set; }

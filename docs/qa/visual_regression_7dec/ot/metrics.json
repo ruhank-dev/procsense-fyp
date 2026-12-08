@@ -1,0 +1,38 @@
+[
+ {
+  "name": "ot01_wide_door.png",
+  "mean_abs_diff": 9.073,
+  "pct_pixels_over_24": 5.144,
+  "psnr_db": 20.02
+ },
+ {
+  "name": "ot02_corner_a.png",
+  "mean_abs_diff": 5.782,
+  "pct_pixels_over_24": 2.088,
+  "psnr_db": 25.91
+ },
+ {
+  "name": "ot03_corner_b.png",
+  "mean_abs_diff": 5.583,
+  "pct_pixels_over_24": 2.834,
+  "psnr_db": 25.86
+ },
+ {
+  "name": "ot04_ceiling.png",
+  "mean_abs_diff": 6.453,
+  "pct_pixels_over_24": 0.006,
+  "psnr_db": 30.93
+ },
+ {
+  "name": "ot05_table.png",
+  "mean_abs_diff": 3.237,
+  "pct_pixels_over_24": 0.035,
+  "psnr_db": 36.76
+ },
+ {
+  "name": "ot06_floor_walls.png",
+  "mean_abs_diff": 5.662,
+  "pct_pixels_over_24": 6.512,
+  "psnr_db": 27.57
+ }
+]
