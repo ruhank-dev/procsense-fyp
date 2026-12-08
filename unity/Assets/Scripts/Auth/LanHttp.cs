@@ -13,7 +13,8 @@ namespace ProcSense.VR.Auth
         /// <summary>Seconds the headset waits before it gives up and offers the menu (plan p3-18 section 5): ASR 6, spoken action and orders 8, dialogue 10, first TTS sentence 4, health 2. Tuned later with the DC-14/DC-15 measurements.</summary>
         public static int SecondsFor(RequestKind kind, int callerSeconds)
         {
-            int budget = kind switch { RequestKind.Health => 2, RequestKind.Asr => 6, RequestKind.Action => 8, RequestKind.Dialogue => 10, RequestKind.Tts => 4, _ => callerSeconds };
+            // Quest test 8 Dec 2026: on the demonstration laptop (4 GB GPU, half the model on the CPU) the spoken action and the reply took 13 s each and were dropped at 8 and 10 s
+            int budget = kind switch { RequestKind.Health => 2, RequestKind.Asr => 10, RequestKind.Action => 20, RequestKind.Dialogue => 25, RequestKind.Tts => 4, _ => callerSeconds };
             return Math.Max(1, Math.Min(callerSeconds, budget));
         }
 

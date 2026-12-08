@@ -184,10 +184,10 @@ namespace ProcSense.VR.Voice
         public void Build()
         {
             if (Canvas != null) return;
-            Canvas = UiKit.WorldCanvas("Push to talk", transform, new Vector2(420, 280), 0.0006f);
+            Canvas = UiKit.WorldCanvas("Push to talk", transform, new Vector2(420, 280), 0.001f);   // 0.0006 until the Quest test of 8 Dec 2026: the reply was too small to read
             TalkButton = UiKit.MakeButton(Canvas.transform, "Talk", new Vector2(20, 14), new Vector2(380, 70), 28f);
             _caption = TalkButton.GetComponentInChildren<TMP_Text>();
-            _status = UiKit.Label(Canvas.transform, "Status", "", new Vector2(20, 90), new Vector2(380, 60), 17, TextAlignmentOptions.TopLeft, UiKit.DimTextColor);
+            _status = UiKit.Label(Canvas.transform, "Status", "", new Vector2(20, 90), new Vector2(380, 60), 20, TextAlignmentOptions.TopLeft, UiKit.TextColor);
             TalkButton.onClick.AddListener(Toggle);
             SayAgainButton = UiKit.MakeButton(Canvas.transform, "Say again", new Vector2(20, 280), new Vector2(380, 50), 20f);
             SayAgainButton.onClick.AddListener(() => { if (Talk != null) Talk.SayAgain(); });

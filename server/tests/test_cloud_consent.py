@@ -151,6 +151,14 @@ def test_a_spoken_question_names_the_tablet_action_and_the_closed_list_decides(s
     assert j["actions"] == [] and j["source"] == "fallback"                                       # more than two, or a repeat, breaks the contract
 
 
+def test_a_busy_moment_with_every_action_enabled_is_still_heard(spoken):
+    # Quest test 8 Dec 2026: the headset sends every enabled action (dozens mid-case); a cap of 40 refused the request with 422 and voice never chose anything
+    many = ["ask:medicines"] + [f"not_spoken_{i}" for i in range(144)]
+    r = spoken.say({"actions": ["ask:medicines"], "addressee": "patient"}, available=many)
+    assert r.status_code == 200, r.text
+    assert r.json()["actions"][0]["id"] == "ask:medicines"
+
+
 def test_an_unavailable_model_gives_no_action_and_never_an_error(spoken):
     r = spoken.say(httpx.Response(500, text="down"))
     assert r.status_code == 200 and r.json()["actions"] == [] and r.json()["source"] == "fallback"

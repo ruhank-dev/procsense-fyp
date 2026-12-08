@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from contextlib import asynccontextmanager
 
@@ -28,9 +29,22 @@ def _sweep_on_start() -> None:
         logging.getLogger("procsense.verification").exception("the sweep at start failed")
 
 
+def _warm_asr() -> None:
+    """Quest test 8 Dec 2026: the recogniser loads on first use (9 s on the laptop's CPU), past the headset's 6 s budget, so the first Talk after a start always timed out. The laptop loads it at start."""
+    svc = asr.get_asr()
+    if not svc.available():
+        return
+    try:
+        svc._load()
+    except Exception:
+        logging.getLogger("procsense.asr").exception("loading the recogniser at start failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     threading.Thread(target=_sweep_on_start, name="verify-sweep", daemon=True).start()
+    if os.environ.get("ASR_WARM_AT_START") == "1":   # set by `task demo-laptop` only: tests that start the server must not load the real recogniser
+        threading.Thread(target=_warm_asr, name="asr-warm", daemon=True).start()
     yield
     get_hub().shutdown()    # a headset with the optional socket open hears that the laptop is stopping (P3-NET-12)
     get_writer().flush(5)   # the AI audit rows still waiting are written before the connection closes

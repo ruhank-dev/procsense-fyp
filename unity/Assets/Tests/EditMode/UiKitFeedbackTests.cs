@@ -83,6 +83,11 @@ namespace ProcSense.Tests.EditMode
             Assert.AreEqual(.25f, l.Ring.Value);
             l.Step(.2f);
             Assert.AreNotEqual(0f, l.Ring.rectTransform.localEulerAngles.z, "turning");
+            Vector3 Centre() => l.Ring.rectTransform.TransformPoint(l.Ring.rectTransform.rect.center);
+            var before = Centre();
+            l.Step(.3f);
+            Assert.Less(Vector3.Distance(before, Centre()), 1e-3f, "Quest test 8 Dec 2026: the arc turns in place, the ring does not go round in circles");
+            Assert.AreEqual(Vector2.zero, l.Ring.rectTransform.anchoredPosition - new Vector2(48, -48), "placed where the corner placement put it");
 
             Reduce(true);
             l.Set(KitListening.Mode.Listening);

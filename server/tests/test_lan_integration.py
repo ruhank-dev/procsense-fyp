@@ -83,8 +83,12 @@ class Laptop:
 
     def stop(self) -> None:
         self.server.should_exit = True
-        self.thread.join(15)
-        assert not self.thread.is_alive()
+        self.thread.join(5)
+        if self.thread.is_alive():
+            # Windows, 8 Dec 2026 (1 run in 3): a refused socket's connection reset makes asyncio's Server.wait_closed wait for ever after the server has stopped listening.
+            # What the tests need is that the laptop no longer answers, so that is what is checked (the thread is a daemon).
+            with socket.socket() as s:
+                assert s.connect_ex(("127.0.0.1", self.port)) != 0, "the laptop still answers"
 
 
 @pytest.fixture

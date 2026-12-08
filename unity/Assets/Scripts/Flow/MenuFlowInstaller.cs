@@ -127,10 +127,14 @@ namespace ProcSense.VR.Flow
             return false;
         }
 
-        public static float ClearDistance(Vector3 eyes, Vector3 forward, float wanted, float nearest = .6f, float gap = .12f)
+        public static float ClearDistance(Vector3 eyes, Vector3 forward, float wanted, float nearest = .6f, float gap = .12f, System.Collections.Generic.IEnumerable<ProcSense.VR.Interaction.Interactable> entities = null)
         {
-            if (Physics.Raycast(eyes, forward, out var hit, wanted + gap, ~0, QueryTriggerInteraction.Ignore)) return Mathf.Max(nearest, hit.distance - gap);
-            return wanted;
+            float clear = wanted;
+            if (Physics.Raycast(eyes, forward, out var hit, wanted + gap, ~0, QueryTriggerInteraction.Ignore)) clear = Mathf.Max(nearest, hit.distance - gap);
+            // Quest test 8 Dec 2026: the consent card stood half inside the patient. People have no collider (they are picked by their hitboxes), so the ray above missed her.
+            if (ProcSense.VR.Interaction.InteractableSelector.Pick(new Ray(eyes, forward), entities ?? ProcSense.VR.Interaction.Interactable.All, out float at) != null && at < clear + gap)
+                clear = Mathf.Max(nearest, Mathf.Min(clear, at - gap));
+            return clear;
         }
 
         private void Place()

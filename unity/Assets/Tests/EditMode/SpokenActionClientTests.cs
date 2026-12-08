@@ -29,7 +29,9 @@ namespace ProcSense.Tests.EditMode
             CollectionAssert.AreEqual(new[] { "introduce_self", "ask_allergies" }, r.ActionIds);
             Assert.IsTrue(r.FromService && r.Cloud && !r.NeedsConfirmation);
             var local = SpokenActionClient.Parse("{\"actions\":[{\"id\":\"ask:medicines\",\"verb\":\"ask\"}],\"addressee\":\"patient\",\"source\":\"model\",\"cloud\":false,\"model\":\"qwen3.5:4b-q4_K_M\"}");
-            Assert.IsTrue(local.NeedsConfirmation);                                                                // a local model proposes; the trainee confirms
+            Assert.IsFalse(local.NeedsConfirmation, "owner decision 8 Dec 2026: a question to the patient is asked at once");
+            var consent = SpokenActionClient.Parse("{\"actions\":[{\"id\":\"consent_discussion:risks\",\"verb\":\"consent_discussion\"}],\"addressee\":\"patient\",\"source\":\"model\",\"cloud\":false,\"model\":\"qwen3.5:4b-q4_K_M\"}");
+            Assert.IsTrue(consent.NeedsConfirmation);                                                              // anything else from a local model is proposed; the trainee confirms
         }
 
         [Test]

@@ -32,7 +32,7 @@ class Turn(BaseModel):
 
 class ActionIn(TurnFields):                     # + optional addressee, interaction_mode, session_mode, request_id (P3-API-02)
     utterance: str = Field(min_length=1, max_length=400)
-    available: list[str] = Field(default=[], max_length=40)
+    available: list[str] = Field(default=[], max_length=200)   # every action enabled on the headset (the catalogue has 145); only the spoken ones reach the model. 40 refused a busy case with 422 (Quest test 8 Dec 2026)
     turns: list[Turn] = Field(default=[], max_length=6)
 
 

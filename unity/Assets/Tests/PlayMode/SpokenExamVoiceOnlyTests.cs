@@ -145,12 +145,16 @@ namespace ProcSense.Tests.PlayMode
             foreach (var g in Gestures) Gesture(g);
             _router.Interpreter = (auth, text, available, turns, done) => Answer(done, new[] { "ask_allergies" }, cloud: false);
             yield return _router.Route("Any allergies?");
-            Assert.AreEqual(VoiceFeedback.NeedsConfirmation, _router.LastFeedback.Code);
-            StringAssert.Contains(_tablet.LabelOf("ask_allergies"), _router.LastFeedback.Subtitle);
-            Assert.IsFalse(_host.Session.Observable.DisclosedFacts.Any(f => f.Topic == "allergies"));                         // nothing yet
-            yield return _router.Route("Yes.");
-            Assert.IsTrue(_host.Session.Observable.DisclosedFacts.Any(f => f.Topic == "allergies"));                          // the spoken yes confirmed it
+            Assert.IsTrue(_host.Session.Observable.DisclosedFacts.Any(f => f.Topic == "allergies"), "owner decision 8 Dec 2026: a question to the patient is asked at once");
             Assert.AreEqual(0, _router.Suggestions.Count);
+
+            _router.Interpreter = (auth, text, available, turns, done) => Answer(done, new[] { "teach_back" }, cloud: false);
+            yield return _router.Route("Can you tell me back what we discussed?");
+            Assert.AreEqual(VoiceFeedback.NeedsConfirmation, _router.LastFeedback.Code);                                     // anything else is read back first
+            StringAssert.Contains(_tablet.LabelOf("teach_back"), _router.LastFeedback.Subtitle);
+            Assert.AreEqual(1, _router.Suggestions.Count);
+            yield return _router.Route("Yes.");
+            Assert.AreEqual(0, _router.Suggestions.Count, "the spoken yes confirmed it");
         }
     }
 }

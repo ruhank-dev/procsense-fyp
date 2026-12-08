@@ -80,11 +80,11 @@ namespace ProcSense.Tests.EditMode
         }
 
         [Test]
-        public void It_never_waits_longer_than_eight_seconds()
+        public void It_never_waits_longer_than_its_time_out()
         {
             _indicator.OnRecording(true);
             _indicator.OnRecording(false);
-            _indicator.Step(7.9f);
+            _indicator.Step(VoiceIndicator.TimeoutSeconds - .1f);
             Assert.AreEqual(KitListening.Mode.Processing, _indicator.State);
             _indicator.Step(.2f);
             Assert.AreEqual(KitListening.Mode.Idle, _indicator.State);
